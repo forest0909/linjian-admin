@@ -44,3 +44,5 @@
 `timeutil` 的 `TestUnixMilliToStringPtr` / `TestTimeToTimeString` 期望值改为按 `GetDefaultTimeLocation()` 格式化：被测函数固定转到默认时区，测试原来用机器本地时区，在 UTC 的 CI 上必然失败。
 
 `timeutil` 的 `TestTimeToDateString` 同样改为按 `GetDefaultTimeLocation()` 算期望日期：原来只在 UTC 16:00–24:00（默认时区已是次日）跑时失败，上一笔漏了这一个。
+
+2026-12-11：`auditutil.SignLogContent` 去掉 `tenantID` 参数（租户已删除）。签名内容里的 `tenant_id` 字段保留并恒为 0，删除前写入的日志行（当时 tenant_id 都是 0）签名字节不变，仍能验签。`TestSignLogContent` 加了按旧字节验签的断言。

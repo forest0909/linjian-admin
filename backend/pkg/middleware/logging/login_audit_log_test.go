@@ -274,7 +274,7 @@ func TestLoginAuditLogHandleDirectEmptySources(t *testing.T) {
 // 显式报错且产出 nil，而非半成品。
 func TestLoginAuditLogHashAndSignatureEdges(t *testing.T) {
 	assert.Equal(t, "", auditutil.HashLog(nil))
-	sig, err := auditutil.SignLogContent(nil, 0, 0, nil, "")
+	sig, err := auditutil.SignLogContent(nil, 0, nil, "")
 	assert.Error(t, err, "无私钥时签名必须显式报错")
 	assert.Nil(t, sig)
 }

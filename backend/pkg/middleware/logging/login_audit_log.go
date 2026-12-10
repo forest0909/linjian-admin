@@ -124,7 +124,7 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 
 	// 计算哈希和签名
 	loginAuditLog.LogHash = trans.Ptr(auditutil.HashLog(loginAuditLog))
-	signature, signErr := auditutil.SignLogContent(l.op.ecPrivateKey, loginAuditLog.GetTenantId(), loginAuditLog.GetUserId(), loginAuditLog.GetCreatedAt(), loginAuditLog.GetLogHash())
+	signature, signErr := auditutil.SignLogContent(l.op.ecPrivateKey, loginAuditLog.GetUserId(), loginAuditLog.GetCreatedAt(), loginAuditLog.GetLogHash())
 	if signErr != nil {
 		fmt.Printf("sign log content failed: %v\n", signErr)
 	}

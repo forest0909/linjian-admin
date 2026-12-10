@@ -65,23 +65,28 @@ func TestSignLogContent(t *testing.T) {
 
 	logHash := HashLog(newTestLog())
 
-	sig, err := SignLogContent(priv, 7, 42, newTestLog().CreatedAt, logHash)
+	sig, err := SignLogContent(priv, 42, newTestLog().CreatedAt, logHash)
 	require.NoError(t, err)
 	assert.NotEmpty(t, sig)
 	assert.Equal(t, 0x30, int(sig[0]), "签名应为 DER 序列（0x30 开头）")
 
 	// 签名必须可通过 DER 校验（与签名内容逐字节一致的重算路径）
-	scJSON := signContentJSON(7, 42, 1735689600, 0, logHash)
+	scJSON := signContentJSON(0, 42, 1735689600, 0, logHash)
 	ok := verifyECDSA(pub, scJSON, sig)
 	assert.True(t, ok, "签名必须能被标准 ecdsa 验签")
 
+	// 签名内容的字节和删除租户之前 tenant_id=0 时一致，旧日志行仍能验签
+	legacy := []byte(`{"tenant_id":0,"user_id":42,"sec":1735689600,"nanos":0,"log_hash":"` + logHash + `"}`)
+	assert.Equal(t, string(legacy), string(scJSON))
+	assert.True(t, verifyECDSA(pub, legacy, sig), "签名内容必须保留 tenant_id=0")
+
 	// 内容篡改后验签必须失败
-	ok = verifyECDSA(pub, signContentJSON(7, 42, 1735689600, 0, "tampered"), sig)
+	ok = verifyECDSA(pub, signContentJSON(0, 42, 1735689600, 0, "tampered"), sig)
 	assert.False(t, ok, "篡改 log_hash 后验签必须失败")
 }
 
 func TestSignLogContent_NilKeyErrors(t *testing.T) {
-	_, err := SignLogContent(nil, 1, 1, nil, "hash")
+	_, err := SignLogContent(nil, 1, nil, "hash")
 	assert.Error(t, err, "私钥缺失必须报错而非返回空签名")
 }
 

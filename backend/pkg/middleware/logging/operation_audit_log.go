@@ -127,7 +127,7 @@ func (o *OperationAuditLogMiddleware) Handle(ctx context.Context, htr *http.Tran
 	_ = statusCode
 
 	operationAuditLog.LogHash = trans.Ptr(auditutil.HashLog(operationAuditLog))
-	signature, signErr := auditutil.SignLogContent(o.op.ecPrivateKey, operationAuditLog.GetTenantId(), operationAuditLog.GetUserId(), operationAuditLog.GetCreatedAt(), operationAuditLog.GetLogHash())
+	signature, signErr := auditutil.SignLogContent(o.op.ecPrivateKey, operationAuditLog.GetUserId(), operationAuditLog.GetCreatedAt(), operationAuditLog.GetLogHash())
 	if signErr != nil {
 		fmt.Printf("sign log content failed: %v\n", signErr)
 	}
