@@ -90,9 +90,14 @@ func TestUpgradeDropTenantIDColumns_Postgres(t *testing.T) {
 	require.Equal(t, 1, recorded, "v4 只记录一次")
 
 	// 新唯一索引按 code 生效。
-	client.Position.Create().SetName("岗位A").SetCode("PG_UPGRADE_DUP").SaveX(ctx)
-	_, err = client.Position.Create().SetName("岗位B").SetCode("PG_UPGRADE_DUP").Save(ctx)
-	require.Error(t, err, "同 code 第二行应被新唯一索引拒绝")
+	// 直接写行：只验证唯一索引，不依赖外键指向的组织单元是否存在。
+	const insertPosition = "INSERT INTO sys_positions (name, code, org_unit_id) VALUES ($1, 'PG_UPGRADE_DUP', 1)"
+	_, err = db.ExecContext(ctx, "ALTER TABLE sys_positions DISABLE TRIGGER ALL")
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, insertPosition, "岗位A")
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, insertPosition, "岗位B")
+	require.ErrorContains(t, err, "uix_sys_positions_code", "同 code 第二行应被新唯一索引拒绝")
 }
 
 func pgColumnExists(t *testing.T, ctx context.Context, db *sql.DB, schema, table, column string) bool {
