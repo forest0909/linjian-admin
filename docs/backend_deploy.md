@@ -487,7 +487,7 @@ docker compose cp app/admin/service/data/geoip/GeoLite2-City.mmdb admin-service:
 docker compose restart admin-service
 ```
 
-数据库只在进程第一次用到时打开一次，放好文件后要重启服务。物理机（PM2）部署同理：放到服务工作目录下的 `data/geoip/`，或设 `GEOIP_DB_PATH`。
+数据库在进程第一次用到时整个读进内存（约 60MB），放好或换掉文件后要重启服务才生效；运行中覆盖文件不影响正在跑的进程。只认城市库（GeoLite2-City / GeoIP2-City），放成别的库会当作加载失败处理。物理机（PM2）部署同理：放到服务工作目录下的 `data/geoip/`，或设 `GEOIP_DB_PATH`。
 
 ## 多实例部署
 

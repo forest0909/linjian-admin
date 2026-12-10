@@ -2,7 +2,10 @@ package geolite
 
 import (
 	"errors"
+	"fmt"
 	"net"
+	"os"
+	"strings"
 
 	"github.com/oschwald/geoip2-golang"
 
@@ -17,11 +20,22 @@ type Client struct {
 	outputLanguage string
 }
 
-// NewClient 从 dbPath 打开 GeoLite2-City.mmdb。
+// NewClient 从 dbPath 读入 GeoLite2-City.mmdb。
+//
+// 整个文件读进内存，不用 geoip2.Open 的 mmap：mmap 下运维用 cp 原地覆盖文件时会先截断，
+// 正在运行的进程下一次查询就会收到 SIGBUS 退出。读进内存后，换文件要重启进程才生效。
+// 只接受城市库：放错成 ASN、Country 等其他库时在这里报错，不留到每次查询才失败。
 func NewClient(dbPath string) (*Client, error) {
-	db, err := geoip2.Open(dbPath)
+	data, err := os.ReadFile(dbPath)
 	if err != nil {
 		return nil, err
+	}
+	db, err := geoip2.FromBytes(data)
+	if err != nil {
+		return nil, err
+	}
+	if dbType := db.Metadata().DatabaseType; !strings.Contains(dbType, "City") {
+		return nil, fmt.Errorf("geoip database type %q is not a City database", dbType)
 	}
 	return &Client{db: db, outputLanguage: defaultOutputLanguage}, nil
 }

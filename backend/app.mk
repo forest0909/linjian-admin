@@ -102,12 +102,12 @@ endef
 # build golang application
 build: api openapi
 	$(reject_mock_tag)
-	go build -trimpath $(GOFLAGS) -ldflags "-s -w $(LDFLAGS)" -o ./bin/ ./...
+	go build -trimpath $(GOFLAGS) -ldflags "$(LDFLAGS) -s -w" -o ./bin/ ./...
 
 # build golang application only
 build_only:
 	$(reject_mock_tag)
-	go build -trimpath $(GOFLAGS) -ldflags "-s -w $(LDFLAGS)" -o ./bin/ ./...
+	go build -trimpath $(GOFLAGS) -ldflags "$(LDFLAGS) -s -w" -o ./bin/ ./...
 
 # run application
 run: api openapi
