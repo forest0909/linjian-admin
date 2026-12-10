@@ -177,9 +177,9 @@ func TestLogout_EachAcceptsOnlyItsOwnTokenType(t *testing.T) {
 func TestLogin_AppClientTypeRejectedWhenMiniappDisabled(t *testing.T) {
 	e := newAuthenticationServiceForTest(t)
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
-	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	e.seedStubUser(authSvcTestUserID, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 
 	ctx, req := e.loginHappyReq(t, context.Background(), authSvcTestUsername, constants.DefaultUserPassword)
 	req.ClientType = authenticationV1.ClientType_app.Enum()
@@ -203,8 +203,8 @@ func TestLegacyAdminSession_AccessRefreshRotate(t *testing.T) {
 	admin := authenticationV1.ClientType_admin
 
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedStubUser(authSvcTestUserID, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 
 	// refresh token 的格式没变。access token 换成不带 ct 的旧格式样本，覆盖同一个 Redis 键。
 	payload := &authenticationV1.UserTokenPayload{UserId: authSvcTestUserID, Username: trans.Ptr(authSvcTestUsername)}

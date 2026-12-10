@@ -7,7 +7,7 @@ import { runImportFile, generateImportTemplate, type ImportField } from '@/utils
 /**
  * 通用 Excel 导入弹窗：客户端模板下载 + xlsx 解析 + 逐行落库。
  * 落库经调用方注入的 createRow（页面既有 create 变体），
- * { data } 包裹/校验/租户隔离/审计全走既有链路。
+ * { data } 包裹/校验/审计全走既有链路。
  */
 export interface ImportModalProps {
   open: boolean;

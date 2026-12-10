@@ -93,13 +93,13 @@ func TestParseExportRequest(t *testing.T) {
 	})
 	t.Run("query passthrough", func(t *testing.T) {
 		w := httptest.NewRecorder()
-		r := httptest.NewRequest("GET", "http://x/export?query=%7B%22tenantId%22%3A1%7D", nil)
+		r := httptest.NewRequest("GET", "http://x/export?query=%7B%22userId%22%3A1%7D", nil)
 		_, req, ok := parseExportRequest(w, r, 500000)
 		if !ok {
 			t.Fatal("query must pass through")
 		}
 		qf, okQ := req.GetFilteringType().(*paginationV1.PagingRequest_Query)
-		if !okQ || qf.Query != `{"tenantId":1}` {
+		if !okQ || qf.Query != `{"userId":1}` {
 			t.Fatalf("query not passed through: %+v", req.GetFilteringType())
 		}
 	})

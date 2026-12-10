@@ -32,7 +32,7 @@ func TestUserRepoSqlite_UpdateMissingUserReturns404(t *testing.T) {
 	require.Zero(t, n, "no relation rows may be written for a missing user")
 }
 
-// 编辑表单把空邮箱提交成 ""：修复前第二个无邮箱用户撞 (tenant_id,email) 唯一索引，
+// 编辑表单把空邮箱提交成 ""：修复前第二个无邮箱用户撞 email 唯一索引，
 // SQLite 上还会返回 nil、昵称没改、角色却改了。
 func TestUserRepoSqlite_EmptyEmailNormalizedToNull(t *testing.T) {
 	repo := newUserRepoSqlite(t)
@@ -59,7 +59,7 @@ func TestUserRepoSqlite_EmptyEmailNormalizedToNull(t *testing.T) {
 	}
 }
 
-// 真正的唯一冲突（同租户同邮箱）映射为 409，Create 和 Update 都是。
+// 真正的唯一冲突（同邮箱）映射为 409，Create 和 Update 都是。
 func TestUserRepoSqlite_DuplicateEmailReturns409(t *testing.T) {
 	repo := newUserRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())

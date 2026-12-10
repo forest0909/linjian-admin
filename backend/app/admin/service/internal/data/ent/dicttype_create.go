@@ -135,20 +135,6 @@ func (_c *DictTypeCreate) SetNillableSortOrder(v *uint32) *DictTypeCreate {
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *DictTypeCreate) SetTenantID(v uint32) *DictTypeCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *DictTypeCreate) SetNillableTenantID(v *uint32) *DictTypeCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetTypeCode sets the "type_code" field.
 func (_c *DictTypeCreate) SetTypeCode(v string) *DictTypeCreate {
 	_c.mutation.SetTypeCode(v)
@@ -205,9 +191,7 @@ func (_c *DictTypeCreate) Mutation() *DictTypeMutation {
 
 // Save creates the DictType in the database.
 func (_c *DictTypeCreate) Save(ctx context.Context) (*DictType, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -234,7 +218,7 @@ func (_c *DictTypeCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *DictTypeCreate) defaults() error {
+func (_c *DictTypeCreate) defaults() {
 	if _, ok := _c.mutation.IsEnabled(); !ok {
 		v := dicttype.DefaultIsEnabled
 		_c.mutation.SetIsEnabled(v)
@@ -243,11 +227,6 @@ func (_c *DictTypeCreate) defaults() error {
 		v := dicttype.DefaultSortOrder
 		_c.mutation.SetSortOrder(v)
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := dicttype.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -331,10 +310,6 @@ func (_c *DictTypeCreate) createSpec() (*DictType, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SortOrder(); ok {
 		_spec.SetField(dicttype.FieldSortOrder, field.TypeUint32, value)
 		_node.SortOrder = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(dicttype.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.TypeCode(); ok {
 		_spec.SetField(dicttype.FieldTypeCode, field.TypeString, value)
@@ -599,9 +574,6 @@ func (u *DictTypeUpsertOne) UpdateNewValues() *DictTypeUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(dicttype.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(dicttype.FieldTenantID)
 		}
 		if _, exists := u.create.mutation.TypeCode(); exists {
 			s.SetIgnore(dicttype.FieldTypeCode)
@@ -1017,9 +989,6 @@ func (u *DictTypeUpsertBulk) UpdateNewValues() *DictTypeUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(dicttype.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(dicttype.FieldTenantID)
 			}
 			if _, exists := b.mutation.TypeCode(); exists {
 				s.SetIgnore(dicttype.FieldTypeCode)

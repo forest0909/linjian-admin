@@ -85,7 +85,6 @@ func (MembershipPosition) Mixin() []ent.Mixin {
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
 		mixin.OperatorID{},
-		mixin.TenantID[uint32]{},
 		mixin.Remark{},
 	}
 }
@@ -93,26 +92,12 @@ func (MembershipPosition) Mixin() []ent.Mixin {
 // Indexes of the MembershipPosition.
 func (MembershipPosition) Indexes() []ent.Index {
 	return []ent.Index{
-		// 在 tenant 维度上保证唯一性，避免全局记录冲突
-		index.Fields("tenant_id", "membership_id", "position_id").
+		index.Fields("membership_id", "position_id").
 			Unique().
-			StorageKey("uix_mp_tenant_membership_pos"),
+			StorageKey("uix_mp_membership_pos"),
 
-		// 常用查询：在租户范围内按 membership 查所有岗位
-		index.Fields("tenant_id", "membership_id").
-			StorageKey("idx_mp_tenant_membership"),
-
-		// 常用查询：在租户范围内按 position 查所有成员
-		index.Fields("tenant_id", "position_id").
-			StorageKey("idx_mp_tenant_position"),
-
-		// 快速查找某成员在租户下的主岗位
-		index.Fields("tenant_id", "membership_id", "is_primary").
-			StorageKey("idx_mp_tenant_membership_primary"),
-
-		// 按分配者查询（租户范围内或全局）
-		index.Fields("tenant_id", "assigned_by").
-			StorageKey("idx_mp_tenant_assigned_by"),
+		index.Fields("membership_id", "is_primary").
+			StorageKey("idx_mp_membership_primary"),
 		index.Fields("assigned_by").
 			StorageKey("idx_mp_assigned_by"),
 
@@ -121,18 +106,9 @@ func (MembershipPosition) Indexes() []ent.Index {
 			StorageKey("idx_mp_membership_id"),
 		index.Fields("position_id").
 			StorageKey("idx_mp_position_id"),
-		index.Fields("tenant_id").
-			StorageKey("idx_mp_tenant_id"),
 		index.Fields("is_primary").
 			StorageKey("idx_mp_is_primary"),
 		index.Fields("status").
 			StorageKey("idx_mp_status"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (MembershipPosition) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

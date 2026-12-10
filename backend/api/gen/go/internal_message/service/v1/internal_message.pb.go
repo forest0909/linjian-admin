@@ -148,7 +148,6 @@ type InternalMessage struct {
 	SenderName    *string                 `protobuf:"bytes,7,opt,name=sender_name,json=senderName,proto3,oneof" json:"sender_name,omitempty"`                                // 发送者名称
 	CategoryId    *uint32                 `protobuf:"varint,8,opt,name=category_id,json=categoryId,proto3,oneof" json:"category_id,omitempty"`                               // 分类ID
 	CategoryName  *string                 `protobuf:"bytes,9,opt,name=category_name,json=categoryName,proto3,oneof" json:"category_name,omitempty"`                          // 分类名称
-	TenantId      *uint32                 `protobuf:"varint,40,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                                    // 租户ID，0代表系统全局角色
 	CreatedBy     *uint32                 `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                // 创建者ID
 	UpdatedBy     *uint32                 `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                // 更新者ID
 	DeletedBy     *uint32                 `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"`                                // 删除者用户ID
@@ -250,13 +249,6 @@ func (x *InternalMessage) GetCategoryName() string {
 		return *x.CategoryName
 	}
 	return ""
-}
-
-func (x *InternalMessage) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
-	}
-	return 0
 }
 
 func (x *InternalMessage) GetCreatedBy() uint32 {
@@ -812,7 +804,8 @@ var File_internal_message_service_v1_internal_message_proto protoreflect.FileDes
 
 const file_internal_message_service_v1_internal_message_proto_rawDesc = "" +
 	"\n" +
-	"2internal_message/service/v1/internal_message.proto\x12\x1binternal_message.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1epagination/v1/pagination.proto\"\xc8\v\n" +
+	"2internal_message/service/v1/internal_message.proto\x12\x1binternal_message.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1epagination/v1/pagination.proto\"\xfd\n" +
+	"\n" +
 	"\x0fInternalMessage\x12&\n" +
 	"\x02id\x18\x01 \x01(\rB\x11\xe0A\x01\xbaG\v\x92\x02\b消息IDH\x00R\x02id\x88\x01\x01\x12-\n" +
 	"\x05title\x18\x02 \x01(\tB\x12\xbaG\x0f\x92\x02\f消息标题H\x01R\x05title\x88\x01\x01\x121\n" +
@@ -824,21 +817,20 @@ const file_internal_message_service_v1_internal_message_proto_rawDesc = "" +
 	"senderName\x88\x01\x01\x124\n" +
 	"\vcategory_id\x18\b \x01(\rB\x0e\xbaG\v\x92\x02\b分类IDH\aR\n" +
 	"categoryId\x88\x01\x01\x12<\n" +
-	"\rcategory_name\x18\t \x01(\tB\x12\xbaG\x0f\x92\x02\f分类名称H\bR\fcategoryName\x88\x01\x01\x12L\n" +
-	"\ttenant_id\x18( \x01(\rB*\xbaG'\x92\x02$租户ID，0代表系统全局角色H\tR\btenantId\x88\x01\x01\x125\n" +
+	"\rcategory_name\x18\t \x01(\tB\x12\xbaG\x0f\x92\x02\f分类名称H\bR\fcategoryName\x88\x01\x01\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\n" +
-	"R\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\tR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\vR\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\n" +
+	"R\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\fR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\vR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\rR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\fR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0eR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\rR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0fR\tdeletedAt\x88\x01\x01\"Y\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0eR\tdeletedAt\x88\x01\x01\"Y\n" +
 	"\x06Status\x12\t\n" +
 	"\x05DRAFT\x10\x00\x12\r\n" +
 	"\tPUBLISHED\x10\x01\x12\r\n" +
@@ -860,15 +852,13 @@ const file_internal_message_service_v1_internal_message_proto_rawDesc = "" +
 	"_sender_idB\x0e\n" +
 	"\f_sender_nameB\x0e\n" +
 	"\f_category_idB\x10\n" +
-	"\x0e_category_nameB\f\n" +
-	"\n" +
-	"_tenant_idB\r\n" +
+	"\x0e_category_nameB\r\n" +
 	"\v_created_byB\r\n" +
 	"\v_updated_byB\r\n" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_at\"w\n" +
+	"\v_deleted_atJ\x04\b(\x10)R\ttenant_id\"w\n" +
 	"\x1bListInternalMessageResponse\x12B\n" +
 	"\x05items\x18\x01 \x03(\v2,.internal_message.service.v1.InternalMessageR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\"\xcc\x01\n" +

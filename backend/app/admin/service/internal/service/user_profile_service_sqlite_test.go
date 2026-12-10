@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
+	kerrors "github.com/go-kratos/kratos/v2/errors"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 	gocrypto "go-wind-admin/third_party/go-utils/crypto"
@@ -37,6 +38,7 @@ import (
 	"go-wind-admin/third_party/go-utils/trans"
 	bLogger "go-wind-admin/third_party/kratos-bootstrap/logger"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	conf "go-wind-admin/third_party/kratos-bootstrap/api/gen/go/conf/v1"
 
@@ -527,4 +529,29 @@ func TestUserProfileServiceSqlite_ChangePassword_HistoryReplayRejected(t *testin
 	ok, verr := pc.Verify("NewPass@5678", hash)
 	require.NoError(t, verr)
 	require.True(t, ok, "被拒的回放不应改写凭证")
+}
+
+// TestUserProfileServiceSqlite_UpdateUser_UnknownMaskField 掩码里混进 User 上不存在的字段（旧客户端的 tenantId）：
+// 整个请求 400，不会被白名单悄悄丢掉后把昵称照常写进去；只含未知字段时同样 400。
+func TestUserProfileServiceSqlite_UpdateUser_UnknownMaskField(t *testing.T) {
+	env := newUserProfileServiceForTest(t)
+	opCtx := auth.NewContext(enttest.NewSystemContext(context.Background()), &authenticationV1.UserTokenPayload{UserId: 4242})
+
+	for _, paths := range [][]string{{"nickname", "tenantId"}, {"tenant_id"}} {
+		_, err := env.svc.UpdateUser(opCtx, &identityV1.UpdateUserRequest{
+			Data:       &identityV1.User{Nickname: trans.Ptr("不该写入")},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: paths},
+		})
+		require.Equal(t, 400, kerrors.Code(err), "掩码 %v 应返回 400：%v", paths, err)
+	}
+	require.Empty(t, env.stub.capturedUpdates, "被拒绝的请求不应触达仓储层")
+
+	// 白名单外但存在的字段（roleIds）照旧被丢掉，不报错
+	_, err := env.svc.UpdateUser(opCtx, &identityV1.UpdateUserRequest{
+		Data:       &identityV1.User{Nickname: trans.Ptr("新昵称"), RoleIds: []uint32{1}},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"nickname", "roleIds"}},
+	})
+	require.NoError(t, err)
+	require.Len(t, env.stub.capturedUpdates, 1)
+	require.Equal(t, []string{"nickname"}, env.stub.capturedUpdates[0].GetUpdateMask().GetPaths())
 }

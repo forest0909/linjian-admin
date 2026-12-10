@@ -54,7 +54,7 @@ func newDataScopeFixture(t *testing.T) *dataScopeFixture {
 		require.NoError(t, client.User.Create().SetID(id).
 			SetUsername("u"+string(rune('0'+id-10))).SetCreatedBy(10).Exec(sys))
 	}
-	// (tenant_id, user_id, is_primary) 唯一：14 的第二个单元记为主单元
+	// (user_id, is_primary) 唯一：14 的第二个单元记为主单元
 	for _, m := range []struct {
 		uid, unit uint32
 		primary   bool
@@ -79,7 +79,7 @@ func newDataScopeFixture(t *testing.T) *dataScopeFixture {
 }
 
 func scopedAs(uid uint64, scopes ...crudViewer.DataScope) context.Context {
-	ctx := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uid, 0, 0, "", scopes))
+	ctx := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uid, 0, "", scopes))
 	return WithDataScope(ctx)
 }
 
@@ -121,7 +121,7 @@ func TestUserDataScopeGuard(t *testing.T) {
 	}{
 		{"ALL", scopedAs(11, allScope), all},
 		{"系统上下文", WithDataScope(enttest.NewSystemContext(context.Background())), all},
-		{"未标记的 ctx 不过滤（内部查询）", crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(11, 0, 0, "", []crudViewer.DataScope{selfScope})), all},
+		{"未标记的 ctx 不过滤（内部查询）", crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(11, 0, "", []crudViewer.DataScope{selfScope})), all},
 		{"UNIT_ONLY[1] 本人 10", scopedAs(10, unitScope(1)), []uint32{10}},
 		{"UNIT_AND_CHILD[1,2] 本人 10", scopedAs(10, unitScope(1, 2)), []uint32{10, 11, 14}},
 		{"SELECTED[3] 本人 10 不在 3 里：看不到自己；created_by=10 不放行", scopedAs(10, unitScope(3)), []uint32{12, 14}},

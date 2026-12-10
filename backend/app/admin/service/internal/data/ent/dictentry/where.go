@@ -95,11 +95,6 @@ func IsEnabled(v bool) predicate.DictEntry {
 	return predicate.DictEntry(sql.FieldEQ(FieldIsEnabled, v))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldEQ(FieldTenantID, v))
-}
-
 // EntryValue applies equality check predicate on the "entry_value" field. It's identical to EntryValueEQ.
 func EntryValue(v string) predicate.DictEntry {
 	return predicate.DictEntry(sql.FieldEQ(FieldEntryValue, v))
@@ -478,56 +473,6 @@ func IsEnabledIsNil() predicate.DictEntry {
 // IsEnabledNotNil applies the NotNil predicate on the "is_enabled" field.
 func IsEnabledNotNil() predicate.DictEntry {
 	return predicate.DictEntry(sql.FieldNotNull(FieldIsEnabled))
-}
-
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uint32) predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldLTE(FieldTenantID, v))
-}
-
-// TenantIDIsNil applies the IsNil predicate on the "tenant_id" field.
-func TenantIDIsNil() predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldIsNull(FieldTenantID))
-}
-
-// TenantIDNotNil applies the NotNil predicate on the "tenant_id" field.
-func TenantIDNotNil() predicate.DictEntry {
-	return predicate.DictEntry(sql.FieldNotNull(FieldTenantID))
 }
 
 // EntryValueEQ applies the EQ predicate on the "entry_value" field.

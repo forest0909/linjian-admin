@@ -23,10 +23,8 @@ message OperatorMetadata {
     (gnostic.openapi.v3.property) = {description: "用户ID"}
   ]; // 用户ID
 
-  uint64 tenant_id = 3 [
-    json_name = "tid",
-    (gnostic.openapi.v3.property) = {description: "租户ID"}
-  ]; // 租户ID
+  reserved 3;
+  reserved "tenant_id";
 
   uint64 org_unit_id = 4 [
     json_name = "ouid",

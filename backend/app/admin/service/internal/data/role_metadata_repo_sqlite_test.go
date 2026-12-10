@@ -57,7 +57,7 @@ func TestRoleMetadataRepoSqlite_CreateGetExist(t *testing.T) {
 		RoleId:     trans.Ptr(roleID),
 		IsTemplate: trans.Ptr(false),
 		SyncPolicy: permissionV1.RoleMetadata_AUTO.Enum(),
-		Scope:      permissionV1.RoleMetadata_TENANT.Enum(),
+		Scope:      permissionV1.RoleMetadata_PLATFORM.Enum(),
 	}), "写入角色元数据应成功")
 	require.NoError(t, tx.Commit())
 
@@ -69,7 +69,7 @@ func TestRoleMetadataRepoSqlite_CreateGetExist(t *testing.T) {
 	require.NotNil(t, rows[0].SyncPolicy, "sync_policy 应经转换器落库")
 	require.Equal(t, entRoleMetadata.SyncPolicyAuto, *rows[0].SyncPolicy, "proto AUTO 应映射为 ent SyncPolicyAuto")
 	require.NotNil(t, rows[0].Scope, "scope 应经转换器落库")
-	require.Equal(t, entRoleMetadata.ScopeTenant, *rows[0].Scope, "proto TENANT 应映射为 ent ScopeTenant")
+	require.Equal(t, entRoleMetadata.ScopePlatform, *rows[0].Scope, "proto PLATFORM 应映射为 ent ScopePlatform")
 
 	// Get 命中：按 roleID 查询单条
 	got, err := repo.Get(ctx, roleID)
@@ -78,7 +78,7 @@ func TestRoleMetadataRepoSqlite_CreateGetExist(t *testing.T) {
 	require.False(t, got.GetIsTemplate(), "命中记录应为非模板")
 	// 读视图：两枚举字段经回填如实呈现（与上方 ent 行断言互为印证）。
 	require.Equal(t, permissionV1.RoleMetadata_AUTO, got.GetSyncPolicy(), "读视图应回填 sync_policy")
-	require.Equal(t, permissionV1.RoleMetadata_TENANT, got.GetScope(), "读视图应回填 scope")
+	require.Equal(t, permissionV1.RoleMetadata_PLATFORM, got.GetScope(), "读视图应回填 scope")
 
 	// 存在性与模板判定
 	exist, err := repo.IsExistByRoleID(ctx, roleID)
@@ -125,7 +125,7 @@ func TestRoleMetadataRepoSqlite_TemplateVersionUpgrade(t *testing.T) {
 		IsTemplate:      trans.Ptr(false),
 		TemplateVersion: trans.Ptr(int32(7)),
 		SyncPolicy:      permissionV1.RoleMetadata_AUTO.Enum(),
-		Scope:           permissionV1.RoleMetadata_TENANT.Enum(),
+		Scope:           permissionV1.RoleMetadata_PLATFORM.Enum(),
 	}))
 	require.NoError(t, tx.Commit())
 
@@ -157,10 +157,9 @@ func TestRoleMetadataRepoSqlite_TemplateVersionUpgrade(t *testing.T) {
 }
 
 // TestRoleMetadataRepoSqlite_Upsert 验证 Upsert 语义：
-// 冲突目标 (tenant_id, role_id) 与唯一索引 idx_role_metadata_tenant_role 一致后，
-// 首次调用走插入分支落新行；同键二次调用命中复合唯一索引走冲突更新分支
+// 冲突目标 role_id 与唯一索引 idx_role_metadata_role 一致，
+// 首次调用走插入分支落新行；同键二次调用命中唯一索引走冲突更新分支
 // （AddTemplateVersion(1) 使版本号 +1），且不新增行。
-// tenant_id 为可空列，显式给非空值才能确定性命中索引（NULL 在唯一索引中互异）。
 func TestRoleMetadataRepoSqlite_Upsert(t *testing.T) {
 	repo := newRoleMetadataRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
@@ -169,11 +168,10 @@ func TestRoleMetadataRepoSqlite_Upsert(t *testing.T) {
 
 	payload := &permissionV1.RoleMetadata{
 		RoleId:          trans.Ptr(roleID),
-		TenantId:        trans.Ptr(uint32(0)),
 		IsTemplate:      trans.Ptr(false),
 		TemplateVersion: trans.Ptr(int32(5)),
 		SyncPolicy:      permissionV1.RoleMetadata_AUTO.Enum(),
-		Scope:           permissionV1.RoleMetadata_TENANT.Enum(),
+		Scope:           permissionV1.RoleMetadata_PLATFORM.Enum(),
 	}
 
 	// 首次 Upsert：无冲突行 → 插入分支，版本号取载荷值
@@ -183,7 +181,7 @@ func TestRoleMetadataRepoSqlite_Upsert(t *testing.T) {
 	require.Len(t, rows, 1, "首次 Upsert 后应恰有 1 行")
 	require.Equal(t, int32(5), *rows[0].TemplateVersion, "插入分支版本号应为载荷值 5")
 
-	// 同键二次 Upsert：命中 (tenant_id, role_id) 复合唯一索引 → 冲突更新分支
+	// 同键二次 Upsert：命中 role_id 唯一索引 → 冲突更新分支
 	require.NoError(t, repo.Upsert(ctx, payload), "同键二次 Upsert 应走冲突更新分支不报错")
 	rows2, err := repo.entClient.Client().RoleMetadata.Query().All(ctx)
 	require.NoError(t, err)

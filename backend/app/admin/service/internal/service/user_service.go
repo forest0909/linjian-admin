@@ -185,7 +185,8 @@ func (s *UserService) fetchRelationInfo(
 			posIds = append(posIds, id)
 		}
 
-		positions, err := s.positionRepo.ListPositionByIds(ctx, posIds)
+		// 岗位名称按调用者的数据范围回填：范围外的岗位名称留空，和岗位接口看到的一致。
+		positions, err := s.positionRepo.ListPositionByIds(data.WithDataScope(ctx), posIds)
 		if err != nil {
 			s.log.Errorf(context.Background(), "query positions err: %v", err)
 			return err
@@ -232,6 +233,9 @@ func (s *UserService) bindRelations(
 		func(ou *identityV1.User) []uint32 { return ou.GetPositionIds() },
 		func(ou *identityV1.User, r []*identityV1.Position) {
 			for _, pos := range r {
+				if pos == nil { // 范围外的岗位没查到，名称留空，不塞空串
+					continue
+				}
 				ou.PositionNames = append(ou.PositionNames, pos.GetName())
 			}
 		},
@@ -339,9 +343,6 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 	}
 
 	req.Data.CreatedBy = trans.Ptr(operator.UserId)
-	// 单租户：用户固定落在租户 0，不接受调用方指定租户
-	req.Data.TenantId = nil
-
 	var roleIds []uint32
 	if len(req.Data.GetRoleIds()) > 0 {
 		roleIds = req.Data.GetRoleIds()
@@ -418,8 +419,7 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 			userCreateCredentialHook()
 		}
 		if err = s.userCredentialRepo.CreateWithTx(ctx, tx, &authenticationV1.UserCredential{
-			UserId:   user.Id,
-			TenantId: user.TenantId,
+			UserId: user.Id,
 
 			IdentityType: authenticationV1.UserCredential_USERNAME.Enum(),
 			Identifier:   req.Data.Username,
@@ -497,9 +497,6 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 	}
 
 	req.Data.Id = trans.Ptr(req.GetId())
-
-	// 单租户：用户固定落在租户 0，不接受调用方指定租户
-	req.Data.TenantId = nil
 
 	var roleIds []uint32
 	if len(req.Data.GetRoleIds()) > 0 {
@@ -580,7 +577,6 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 
 	resetsPassword := len(req.GetPassword()) > 0
 	if resetsPassword {
-		// 跨租户防护：非平台超级管理员重置密码前，校验目标用户真实租户。
 		// 防 IDOR：必须用 DB 中的目标用户名，而非请求体里可伪造的 username，
 		// 保证重置目标与请求 id 严格一致（避免 id=甲 + username=乙 实际重置了乙）。
 		targetUser, gerr := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
@@ -588,11 +584,6 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 		})
 		if gerr != nil {
 			return nil, gerr
-		}
-		if !operator.GetIsPlatformAdmin() && targetUser.GetTenantId() != operator.GetTenantId() {
-			s.log.Errorf(ctx, "operator [%d] (tenant %d) has no permission to reset password of cross-tenant user [%d] (tenant %d)",
-				operator.GetUserId(), operator.GetTenantId(), targetUser.GetId(), targetUser.GetTenantId())
-			return nil, adminV1.ErrorForbidden("no permission to reset password of user in other tenant")
 		}
 		targetUsername := targetUser.GetUsername()
 		targetID, newPassword := req.GetId(), req.GetPassword()
@@ -784,7 +775,7 @@ func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequ
 	// 禁止删除默认超级管理员：初始化时创建的平台级 admin（恒为 id=1，
 	// 即便后续改名也由 id 兜底保护）。误删会导致系统失去超级管理员且无法自动重建。
 	if target.GetId() == 1 ||
-		(target.GetUsername() == constants.DefaultAdminUserName && target.GetTenantId() == 0) {
+		target.GetUsername() == constants.DefaultAdminUserName {
 		s.log.Errorf(ctx, "operator [%d] attempted to delete default admin user [%d]",
 			operator.GetUserId(), target.GetId())
 		return nil, adminV1.ErrorBadRequest("default admin cannot be deleted")
@@ -829,13 +820,6 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 	})
 	if err != nil {
 		return nil, err
-	}
-
-	// 跨租户防护：非平台超级管理员只能重置本租户用户的密码
-	if !operator.GetIsPlatformAdmin() && u.GetTenantId() != operator.GetTenantId() {
-		s.log.Errorf(ctx, "operator [%d] (tenant %d) has no permission to reset password of cross-tenant user [%d] (tenant %d)",
-			operator.GetUserId(), operator.GetTenantId(), u.GetId(), u.GetTenantId())
-		return nil, adminV1.ErrorForbidden("no permission to reset password of user in other tenant")
 	}
 
 	// 权限上限：不能给权限比自己高的账号重置密码。检查和改密在同一个事务里，
@@ -886,25 +870,11 @@ func (s *UserService) createDefaultUser(ctx context.Context) error {
 		return err
 	}
 
-	switch constants.DefaultUserTenantRelationType {
-	default:
-		fallthrough
-	case constants.UserTenantRelationOneToOne:
-		// 创建默认用户角色关联关系
-		for _, userRole := range constants.DefaultUserRoles {
-			if err = s.userRepo.AssignUserRole(ctx, userRole); err != nil {
-				s.log.Errorf(ctx, "create default user role relation err: %v", err)
-				return err
-			}
-		}
-
-	case constants.UserTenantRelationOneToMany:
-		// 创建默认用户租户关联关系
-		for _, membership := range constants.DefaultMemberships {
-			if err = s.membershipRepo.AssignTenantMembershipWith(ctx, membership); err != nil {
-				s.log.Errorf(ctx, "create default user membership err: %v", err)
-				return err
-			}
+	// 创建默认用户角色关联关系
+	for _, userRole := range constants.DefaultUserRoles {
+		if err = s.userRepo.AssignUserRole(ctx, userRole); err != nil {
+			s.log.Errorf(ctx, "create default user role relation err: %v", err)
+			return err
 		}
 	}
 

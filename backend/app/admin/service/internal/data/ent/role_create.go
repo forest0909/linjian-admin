@@ -148,20 +148,6 @@ func (_c *RoleCreate) SetNillableSortOrder(v *uint32) *RoleCreate {
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *RoleCreate) SetTenantID(v uint32) *RoleCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *RoleCreate) SetNillableTenantID(v *uint32) *RoleCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
 func (_c *RoleCreate) SetStatus(v role.Status) *RoleCreate {
 	_c.mutation.SetStatus(v)
@@ -259,9 +245,7 @@ func (_c *RoleCreate) Mutation() *RoleMutation {
 
 // Save creates the Role in the database.
 func (_c *RoleCreate) Save(ctx context.Context) (*Role, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -288,14 +272,10 @@ func (_c *RoleCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *RoleCreate) defaults() error {
+func (_c *RoleCreate) defaults() {
 	if _, ok := _c.mutation.SortOrder(); !ok {
 		v := role.DefaultSortOrder
 		_c.mutation.SetSortOrder(v)
-	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := role.DefaultTenantID
-		_c.mutation.SetTenantID(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := role.DefaultStatus
@@ -313,7 +293,6 @@ func (_c *RoleCreate) defaults() error {
 		v := role.DefaultDataScope
 		_c.mutation.SetDataScope(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -428,10 +407,6 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SortOrder(); ok {
 		_spec.SetField(role.FieldSortOrder, field.TypeUint32, value)
 		_node.SortOrder = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(role.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(role.FieldStatus, field.TypeEnum, value)
@@ -780,9 +755,6 @@ func (u *RoleUpsertOne) UpdateNewValues() *RoleUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(role.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(role.FieldTenantID)
 		}
 	}))
 	return u
@@ -1293,9 +1265,6 @@ func (u *RoleUpsertBulk) UpdateNewValues() *RoleUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(role.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(role.FieldTenantID)
 			}
 		}
 	}))

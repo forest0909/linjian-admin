@@ -6,12 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go-wind-admin/third_party/go-crud/entgo/ent/menu"
+	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"go-wind-admin/third_party/go-crud/entgo/ent/menu"
-	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
 )
 
 // MenuUpdate is the builder for updating Menu entities.

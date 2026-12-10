@@ -73,10 +73,8 @@ message PermissionPolicy {
     }
   ]; // 结果缓存秒数（0=不缓存）
 
-  optional uint32 tenant_id = 8 [
-    json_name = "tenantId",
-    (gnostic.openapi.v3.property) = {description: "租户ID"}
-  ];  // 租户ID
+  reserved 8;
+  reserved "tenant_id";
 
   optional Status status = 9 [(gnostic.openapi.v3.property) = {description: "状态"}]; // 状态
 

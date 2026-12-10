@@ -50,7 +50,7 @@ func TestNewRefreshTokenAuthClaims_MinimalShape(t *testing.T) {
 	// 刷新令牌不得携带业务字段
 	for _, forbidden := range []string{
 		authn.ClaimFieldSubject,
-		ClaimFieldTenantID,
+		"tid",
 		ClaimFieldRoleCodes,
 		ClaimFieldDataScope,
 		ClaimFieldOrgUnitID,

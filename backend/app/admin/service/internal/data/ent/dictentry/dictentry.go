@@ -3,7 +3,6 @@
 package dictentry
 
 import (
-	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 )
@@ -29,8 +28,6 @@ const (
 	FieldSortOrder = "sort_order"
 	// FieldIsEnabled holds the string denoting the is_enabled field in the database.
 	FieldIsEnabled = "is_enabled"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldEntryValue holds the string denoting the entry_value field in the database.
 	FieldEntryValue = "entry_value"
 	// FieldNumericValue holds the string denoting the numeric_value field in the database.
@@ -68,7 +65,6 @@ var Columns = []string{
 	FieldDeletedBy,
 	FieldSortOrder,
 	FieldIsEnabled,
-	FieldTenantID,
 	FieldEntryValue,
 	FieldNumericValue,
 }
@@ -94,20 +90,11 @@ func ValidColumn(column string) bool {
 	return false
 }
 
-// Note that the variables below are initialized by the runtime
-// package on the initialization of the application. Therefore,
-// it should be imported in the main as follows:
-//
-//	import _ "go-wind-admin/app/admin/service/internal/data/ent/runtime"
 var (
-	Hooks  [1]ent.Hook
-	Policy ent.Policy
 	// DefaultSortOrder holds the default value on creation for the "sort_order" field.
 	DefaultSortOrder uint32
 	// DefaultIsEnabled holds the default value on creation for the "is_enabled" field.
 	DefaultIsEnabled bool
-	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
-	DefaultTenantID uint32
 	// EntryValueValidator is a validator for the "entry_value" field. It is called by the builders before save.
 	EntryValueValidator func(string) error
 	// IDValidator is a validator for the "id" field. It is called by the builders before save.
@@ -160,11 +147,6 @@ func BySortOrder(opts ...sql.OrderTermOption) OrderOption {
 // ByIsEnabled orders the results by the is_enabled field.
 func ByIsEnabled(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldIsEnabled, opts...).ToFunc()
-}
-
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
 // ByEntryValue orders the results by the entry_value field.

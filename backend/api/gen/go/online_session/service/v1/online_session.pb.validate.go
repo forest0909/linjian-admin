@@ -77,10 +77,6 @@ func (m *OnlineSession) validate(all bool) error {
 		// no validation rules for Username
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.ClientType != nil {
 		// no validation rules for ClientType
 	}

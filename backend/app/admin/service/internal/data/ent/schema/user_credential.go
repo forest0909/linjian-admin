@@ -187,54 +187,38 @@ func (UserCredential) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.TimeAt{},
 		mixin.AutoIncrementId{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
 // Indexes of the UserCredential.
 func (UserCredential) Indexes() []ent.Index {
 	return []ent.Index{
-		// 在租户范围内保证 (user_id, identity_type, identifier) 唯一
 		// 注意：若 identifier 允许 NULL，Postgres 需要在迁移中使用 partial unique index 来严格约束
-		index.Fields("tenant_id", "user_id", "identity_type", "identifier").
+		index.Fields("user_id", "identity_type", "identifier").
 			Unique().
-			StorageKey("idx_sys_user_cred_tenant_uid_identity_identifier"),
+			StorageKey("idx_sys_user_cred_uid_identity_identifier"),
 
-		// 按租户 + identifier 快速查找（例如登录时按 identifier 查询）
-		index.Fields("tenant_id", "identifier").
-			StorageKey("idx_sys_user_cred_tenant_identifier"),
+		index.Fields("identifier").
+			StorageKey("idx_sys_user_cred_identifier"),
 
-		// 按租户 + user_id，用于查找某用户的所有凭证
-		index.Fields("tenant_id", "user_id").
-			StorageKey("idx_sys_user_cred_tenant_user_id"),
+		index.Fields("user_id").
+			StorageKey("idx_sys_user_cred_user_id"),
 
-		// 在租户范围内保证第三方平台账号不重复
 		// 若 provider/provider_account_id 可为 NULL，请在迁移脚本中为 Postgres 创建 partial unique index
-		index.Fields("tenant_id", "provider", "provider_account_id").
+		index.Fields("provider", "provider_account_id").
 			Unique().
-			StorageKey("idx_sys_user_cred_tenant_provider_account"),
+			StorageKey("idx_sys_user_cred_provider_account"),
 
-		// 按租户 + provider，用于按平台聚合或过滤
-		index.Fields("tenant_id", "provider").
-			StorageKey("idx_sys_user_cred_tenant_provider"),
+		index.Fields("provider").
+			StorageKey("idx_sys_user_cred_provider"),
 
-		// 按租户 + 是否为主认证，用于快速定位主认证方式
-		index.Fields("tenant_id", "is_primary").
-			StorageKey("idx_sys_user_cred_tenant_is_primary"),
+		index.Fields("is_primary").
+			StorageKey("idx_sys_user_cred_is_primary"),
 
-		// 按租户 + 状态 + 创建时间，用于状态过滤与时间范围查询
-		index.Fields("tenant_id", "status", "created_at").
-			StorageKey("idx_sys_user_cred_tenant_status_created_at"),
+		index.Fields("status", "created_at").
+			StorageKey("idx_sys_user_cred_status_created_at"),
 
-		// 按租户 + 激活/重置令牌到期时间，用于按令牌过期查询
-		index.Fields("tenant_id", "activate_token_expires_at").
-			StorageKey("idx_sys_user_cred_tenant_activate_expires_at"),
+		index.Fields("activate_token_expires_at").
+			StorageKey("idx_sys_user_cred_activate_expires_at"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (UserCredential) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

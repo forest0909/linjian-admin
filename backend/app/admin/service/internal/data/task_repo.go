@@ -134,8 +134,7 @@ func (r *TaskRepo) Get(ctx context.Context, req *taskV1.GetTaskRequest) (*taskV1
 		whereCond = append(whereCond, task.IDEQ(req.GetId()))
 
 	case *taskV1.GetTaskRequest_TypeName:
-		// type_name 只在 (tenant_id, type_name) 上唯一：固定按租户 0 查，旧库遗留的 tenant_id>0 行不参与匹配
-		whereCond = append(whereCond, task.TypeNameEQ(req.GetTypeName()), task.TenantIDEQ(0))
+		whereCond = append(whereCond, task.TypeNameEQ(req.GetTypeName()))
 	}
 
 	dto, err := r.repository.Get(ctx, builder, req.GetViewMask(), whereCond...)
@@ -157,7 +156,6 @@ func (r *TaskRepo) Create(ctx context.Context, req *taskV1.CreateTaskRequest) (*
 	}
 
 	builder := r.entClient.Client().Task.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetNillableType(r.typeConverter.ToEntity(req.Data.Type)).
 		SetNillableTypeName(req.Data.TypeName).
 		SetNillableTaskPayload(payload).
@@ -177,7 +175,7 @@ func (r *TaskRepo) Create(ctx context.Context, req *taskV1.CreateTaskRequest) (*
 
 	t, err := builder.Save(ctx)
 	if err != nil {
-		// (tenant_id, type_name) 有唯一约束：同租户下重复创建同名任务属于用户可自行纠正的输入错误，
+		// type_name 有唯一约束：重复创建同名任务属于用户可自行纠正的输入错误，
 		// 返回 400 而非 500（读库预检查存在并发窗口，以约束冲突为准）。
 		if ent.IsConstraintError(err) {
 			r.log.Warnf(ctx, "insert task duplicated: %s", err.Error())
@@ -196,6 +194,11 @@ func (r *TaskRepo) Update(ctx context.Context, req *taskV1.UpdateTaskRequest) (*
 	}
 	if req.GetId() == 0 {
 		return nil, taskV1.ErrorBadRequest("id is required")
+	}
+
+	// 掩码在选分支之前校验：allow_missing 的创建分支不用掩码，否则不存在的字段会被静默忽略。
+	if err := entCrud.ValidateUpdateMask(req.Data, req.GetUpdateMask()); err != nil {
+		return nil, err
 	}
 
 	// 如果不存在则创建

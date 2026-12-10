@@ -32,10 +32,8 @@ func NewRoleOrgUnitRepo(ctx *bootstrap.Context, entClient *entCrud.EntClient[*en
 	return repo
 }
 
-// validateOrgUnitsInTenant 校验单元 ID 集合全部属于指定租户，拒绝跨租户注入。
-// 显式 tenant 谓词在平台上下文（TenantPrivacy 跳过注入）下仍然生效；
-// 租户上下文下与 TenantPrivacy 的注入叠加为双重防线。
-func (r *RoleOrgUnitRepo) validateOrgUnitsInTenant(ctx context.Context, tenantID uint32, orgUnitIDs []uint32) error {
+// validateOrgUnits 校验单元 ID 集合全部存在。
+func (r *RoleOrgUnitRepo) validateOrgUnits(ctx context.Context, orgUnitIDs []uint32) error {
 	distinct := make(map[uint32]struct{}, len(orgUnitIDs))
 	for _, id := range orgUnitIDs {
 		distinct[id] = struct{}{}
@@ -44,7 +42,6 @@ func (r *RoleOrgUnitRepo) validateOrgUnitsInTenant(ctx context.Context, tenantID
 	count, err := r.entClient.Client().OrgUnit.Query().
 		Where(
 			orgunit.IDIn(orgUnitIDs...),
-			orgunit.TenantIDEQ(tenantID),
 		).
 		Count(ctx)
 	if err != nil {
@@ -52,8 +49,7 @@ func (r *RoleOrgUnitRepo) validateOrgUnitsInTenant(ctx context.Context, tenantID
 		return permissionV1.ErrorInternalServerError("validate org units failed")
 	}
 	if count != len(distinct) {
-		r.log.Errorf(ctx, "org unit selection crosses tenant boundary: tenant=%d want=%d got=%d",
-			tenantID, len(distinct), count)
+		r.log.Errorf(ctx, "org unit selection contains missing units: want=%d got=%d", len(distinct), count)
 		return permissionV1.ErrorBadRequest("invalid org unit selection")
 	}
 	return nil
@@ -78,14 +74,14 @@ func (r *RoleOrgUnitRepo) CleanOrgUnits(
 
 // AssignOrgUnits 给角色分配组织单元授权（upsert，不删除既有）
 func (r *RoleOrgUnitRepo) AssignOrgUnits(ctx context.Context, tx *ent.Tx,
-	tenantID, operatorID uint32,
+	operatorID uint32,
 	roleID uint32, orgUnitIDs []uint32,
 ) error {
 	if len(orgUnitIDs) == 0 {
 		return nil
 	}
 
-	if err := r.validateOrgUnitsInTenant(ctx, tenantID, orgUnitIDs); err != nil {
+	if err := r.validateOrgUnits(ctx, orgUnitIDs); err != nil {
 		return err
 	}
 
@@ -94,13 +90,11 @@ func (r *RoleOrgUnitRepo) AssignOrgUnits(ctx context.Context, tx *ent.Tx,
 	for _, orgUnitID := range orgUnitIDs {
 		rou := tx.RoleOrgUnit.
 			Create().
-			SetTenantID(tenantID).
 			SetOrgUnitID(orgUnitID).
 			SetRoleID(roleID).
 			SetCreatedBy(operatorID).
 			SetCreatedAt(now).
 			OnConflictColumns(
-				roleorgunit.FieldTenantID,
 				roleorgunit.FieldRoleID,
 				roleorgunit.FieldOrgUnitID,
 			).
@@ -119,7 +113,7 @@ func (r *RoleOrgUnitRepo) AssignOrgUnits(ctx context.Context, tx *ent.Tx,
 
 // ReplaceOrgUnits 整体替换角色的组织单元授权：先清空既有授权，再插入新集合。
 func (r *RoleOrgUnitRepo) ReplaceOrgUnits(ctx context.Context, tx *ent.Tx,
-	tenantID, operatorID uint32,
+	operatorID uint32,
 	roleID uint32, orgUnitIDs []uint32,
 ) error {
 	if err := r.CleanOrgUnits(ctx, tx, roleID); err != nil {
@@ -130,7 +124,7 @@ func (r *RoleOrgUnitRepo) ReplaceOrgUnits(ctx context.Context, tx *ent.Tx,
 		return nil
 	}
 
-	return r.AssignOrgUnits(ctx, tx, tenantID, operatorID, roleID, orgUnitIDs)
+	return r.AssignOrgUnits(ctx, tx, operatorID, roleID, orgUnitIDs)
 }
 
 // ListOrgUnitIDs 列出角色的组织单元ID列表

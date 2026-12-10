@@ -887,9 +887,6 @@ func (_u *OrgUnitUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SortOrderCleared() {
 		_spec.ClearField(orgunit.FieldSortOrder, field.TypeUint32)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(orgunit.FieldTenantID, field.TypeUint32)
-	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(orgunit.FieldRemark, field.TypeString, value)
 	}
@@ -2035,9 +2032,6 @@ func (_u *OrgUnitUpdateOne) sqlSave(ctx context.Context) (_node *OrgUnit, err er
 	}
 	if _u.mutation.SortOrderCleared() {
 		_spec.ClearField(orgunit.FieldSortOrder, field.TypeUint32)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(orgunit.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(orgunit.FieldRemark, field.TypeString, value)

@@ -17,14 +17,13 @@ const maxDataScopeUnitIds = 256
 //
 // 语义（若依式角色级数据范围）：
 //   - 平台管理员（tokenPayload.IsPlatformAdmin，fillAdminFlags 在本函数之前按角色码置位）：
-//     整体 [ALL]。tenantID==0 不再短路——单租户下普通用户的租户也是 0。
+//     整体 [ALL]。
 //   - 任一角色 ALL → 整体 [ALL]。
 //   - 否则活动类型取并集（SELF 与 UNIT_* 可共存），UNIT_* 的单元目标集为
-//     各角色贡献的并集，全部按令牌租户过滤（登录上下文为 privacy.Allow，
-//     绕过租户隐私层，显式租户谓词是唯一防线）：
-//     UNIT_ONLY      → 用户所属单元（限本租户）
-//     UNIT_AND_CHILD → 用户所属单元及其全部后代（path 前缀展开，限本租户）
-//     SELECTED_UNITS → 角色配置的自定义单元集（纵深防御：二次租户过滤）
+//     各角色贡献的并集，只保留仍然存在的单元：
+//     UNIT_ONLY      → 用户所属单元
+//     UNIT_AND_CHILD → 用户所属单元及其全部后代（path 前缀展开）
+//     SELECTED_UNITS → 角色配置的自定义单元集
 //   - 退化（目标集超上限 / 无任何有效活动类型）→ [UNSPECIFIED]：
 //     viewer 构建侧将其剔除为空集，库规则按 "no data scope defined"
 //     fail-closed 拒绝，而非放行。
@@ -34,12 +33,11 @@ const maxDataScopeUnitIds = 256
 // refresh 流程同样走本函数，配置变更最迟随下次刷新令牌生效。
 func (s *AuthenticationService) aggregateDataScopes(
 	ctx context.Context,
-	tenantID uint32,
 	userID uint32,
 	roleIDs []uint32,
 	tokenPayload *authenticationV1.UserTokenPayload,
 ) {
-	// 平台管理员令牌整体全量。普通用户（含 tenantID==0）继续按角色聚合。
+	// 平台管理员令牌整体全量。普通用户按角色聚合。
 	if tokenPayload.GetIsPlatformAdmin() {
 		tokenPayload.DataScopes = []identityV1.DataScope{identityV1.DataScope_ALL}
 		tokenPayload.DataScope = trans.Ptr(identityV1.DataScope_ALL)
@@ -86,7 +84,7 @@ func (s *AuthenticationService) aggregateDataScopes(
 		}
 	}
 
-	// 阶段二：收集 UNIT 类目标集（全部经本租户过滤）。
+	// 阶段二：收集 UNIT 类目标集（只保留仍然存在的单元）。
 	unitTargets := make(map[uint64]struct{})
 
 	if needOwnUnits {
@@ -95,20 +93,20 @@ func (s *AuthenticationService) aggregateDataScopes(
 			s.log.Errorf(ctx, "aggregate data scopes: list own org units for user [%d] failed: %s", userID, err.Error())
 			return
 		}
-		tenantOwn, err := s.orgUnitRepo.ListOrgUnitIDsInTenant(ctx, tenantID, ownUnits)
+		existingOwn, err := s.orgUnitRepo.ListExistingOrgUnitIDs(ctx, ownUnits)
 		if err != nil {
 			s.log.Errorf(ctx, "aggregate data scopes: filter own org units for user [%d] failed: %s", userID, err.Error())
 			return
 		}
 		if needDescendants {
-			expanded, err := s.orgUnitRepo.ListSelfAndDescendantOrgUnitIds(ctx, tenantID, tenantOwn)
+			expanded, err := s.orgUnitRepo.ListSelfAndDescendantOrgUnitIds(ctx, existingOwn)
 			if err != nil {
 				s.log.Errorf(ctx, "aggregate data scopes: expand descendants for user [%d] failed: %s", userID, err.Error())
 				return
 			}
-			tenantOwn = expanded
+			existingOwn = expanded
 		}
-		for _, id := range tenantOwn {
+		for _, id := range existingOwn {
 			unitTargets[uint64(id)] = struct{}{}
 		}
 	}
@@ -120,13 +118,13 @@ func (s *AuthenticationService) aggregateDataScopes(
 			return
 		}
 		for _, ids := range configuredByRole {
-			// 纵深防御：配置集写入时已校验同租户，此处按令牌租户二次过滤。
-			inTenant, err := s.orgUnitRepo.ListOrgUnitIDsInTenant(ctx, tenantID, ids)
+			// 配置集写入时已校验单元存在，单元之后可能被删除，这里只保留仍然存在的。
+			existing, err := s.orgUnitRepo.ListExistingOrgUnitIDs(ctx, ids)
 			if err != nil {
 				s.log.Errorf(ctx, "aggregate data scopes: filter configured org units failed: %s", err.Error())
 				return
 			}
-			for _, id := range inTenant {
+			for _, id := range existing {
 				unitTargets[uint64(id)] = struct{}{}
 			}
 		}

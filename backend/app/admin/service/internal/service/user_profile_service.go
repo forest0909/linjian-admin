@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	entCrud "go-wind-admin/third_party/go-crud/entgo"
 	"go-wind-admin/third_party/go-utils/ossutil"
 	"go-wind-admin/third_party/go-utils/trans"
 	"go-wind-admin/third_party/kratos-bootstrap/bootstrap"
@@ -139,6 +140,11 @@ func (s *UserProfileService) UpdateUser(ctx context.Context, req *identityV1.Upd
 
 	req.Data.Id = trans.Ptr(operator.UserId)
 	req.Id = operator.UserId
+	// 先校验原始掩码里的字段是否存在：混进未知字段（比如旧客户端的 tenantId）整个请求 400，
+	// 不能被下面的白名单悄悄丢掉、把其余字段照常写进去。password 不是 User 的字段，和仓储一样不算未知。
+	if err = entCrud.ValidateUpdateMask(req.Data, req.GetUpdateMask(), "password"); err != nil {
+		return nil, err
+	}
 	// 个人资料只允许改资料字段。userRepo.Update 会按 mask 写角色、组织、岗位、状态等，
 	// 不收窄的话任何登录用户都能把自己的 roleIds 改成管理员角色。
 	paths := profileUpdatablePaths(req.GetUpdateMask().GetPaths())

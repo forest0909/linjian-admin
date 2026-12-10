@@ -310,7 +310,6 @@ func (s *RoleService) Delete(ctx context.Context, req *permissionV1.DeleteRoleRe
 // permissions / org_units / field_permissions 在 mask 为 nil 时仓库不替换。
 // org_units 不在 mask 里时保留原集合（页面只在 SELECTED_UNITS 档提交该字段）。
 // data_scope 为 nil 或 UNSPECIFIED 时回调跳过，不写。
-// tenant_id 是不可变列，更新回调不写非空值；mask 把它置空时空值路径会 SET NULL，这才算变更。
 func roleUpdateChangesGrant(old *permissionV1.Role, req *permissionV1.UpdateRoleRequest) bool {
 	if old == nil || req.GetData() == nil {
 		return false
@@ -321,7 +320,6 @@ func roleUpdateChangesGrant(old *permissionV1.Role, req *permissionV1.UpdateRole
 		roleDataScopeWouldChange(old, data, mask) ||
 		roleCodeWouldChange(old, data, mask) ||
 		roleTypeWouldChange(old, data, mask) ||
-		roleTenantWouldChange(old, data, mask) ||
 		rolePermissionsWouldChange(old, data, mask) ||
 		roleOrgUnitsWouldChange(old, data, mask) ||
 		roleFieldPermissionsWouldChange(old, data, mask)
@@ -402,14 +400,6 @@ func roleTypeWouldChange(old, data *permissionV1.Role, mask *fieldmaskpb.FieldMa
 		return true
 	}
 	return *old.Type != *data.Type
-}
-
-func roleTenantWouldChange(old, data *permissionV1.Role, mask *fieldmaskpb.FieldMask) bool {
-	// 更新回调没有 SetNillableTenantID，列本身也是 Immutable，非空新值不会落库。
-	if mask == nil || data.TenantId != nil || !roleMaskCovers(mask, "tenant_id") {
-		return false
-	}
-	return old.TenantId != nil
 }
 
 func rolePermissionsWouldChange(old, data *permissionV1.Role, mask *fieldmaskpb.FieldMask) bool {

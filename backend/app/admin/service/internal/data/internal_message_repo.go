@@ -167,7 +167,6 @@ func (r *InternalMessageRepo) Create(ctx context.Context, req *internalMessageV1
 	}
 
 	builder := r.entClient.Client().InternalMessage.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetNillableTitle(req.Data.Title).
 		SetNillableContent(req.Data.Content).
 		SetSenderID(req.Data.GetSenderId()).
@@ -197,6 +196,11 @@ func (r *InternalMessageRepo) Update(ctx context.Context, req *internalMessageV1
 	}
 	if req.GetId() == 0 {
 		return internalMessageV1.ErrorBadRequest("id is required")
+	}
+
+	// 掩码在选分支之前校验：allow_missing 的创建分支不用掩码，否则不存在的字段会被静默忽略。
+	if err := entCrud.ValidateUpdateMask(req.Data, req.GetUpdateMask()); err != nil {
+		return err
 	}
 
 	// 如果不存在则创建

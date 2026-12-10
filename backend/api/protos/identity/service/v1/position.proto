@@ -98,10 +98,8 @@ message Position {
     (gnostic.openapi.v3.property) = {description: "是否关键岗位"}
   ];  // 是否关键岗位
 
-  optional uint32 tenant_id = 20 [
-    json_name = "tenantId",
-    (gnostic.openapi.v3.property) = {description: "租户ID"}
-  ];  // 租户ID
+  reserved 20;
+  reserved "tenant_id";
 
   optional uint32 org_unit_id = 22 [
     json_name = "orgUnitId",

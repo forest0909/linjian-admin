@@ -61,10 +61,6 @@ func (m *LoginAuditLog) validate(all bool) error {
 		// no validation rules for Id
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.UserId != nil {
 		// no validation rules for UserId
 	}

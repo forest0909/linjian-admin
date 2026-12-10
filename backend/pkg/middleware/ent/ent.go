@@ -28,7 +28,6 @@ func Server() middleware.Middleware {
 
 			userViewer := viewer.NewUserContext(
 				data.GetUserId(),
-				data.GetTenantId(),
 				data.GetOrgUnitId(),
 				traceID,
 				appViewer.BuildDataScopes(

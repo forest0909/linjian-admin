@@ -34,8 +34,6 @@ type DictType struct {
 	IsEnabled *bool `json:"is_enabled,omitempty"`
 	// 排序值（越小越靠前）
 	SortOrder *uint32 `json:"sort_order,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 字典类型唯一编码
 	TypeCode *string `json:"type_code,omitempty"`
 	// 字典类型名称（中文，仅后台用）
@@ -71,7 +69,7 @@ func (*DictType) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case dicttype.FieldIsEnabled:
 			values[i] = new(sql.NullBool)
-		case dicttype.FieldID, dicttype.FieldCreatedBy, dicttype.FieldUpdatedBy, dicttype.FieldDeletedBy, dicttype.FieldSortOrder, dicttype.FieldTenantID:
+		case dicttype.FieldID, dicttype.FieldCreatedBy, dicttype.FieldUpdatedBy, dicttype.FieldDeletedBy, dicttype.FieldSortOrder:
 			values[i] = new(sql.NullInt64)
 		case dicttype.FieldTypeCode, dicttype.FieldTypeName:
 			values[i] = new(sql.NullString)
@@ -153,13 +151,6 @@ func (_m *DictType) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.SortOrder = new(uint32)
 				*_m.SortOrder = uint32(value.Int64)
-			}
-		case dicttype.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case dicttype.FieldTypeCode:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -253,11 +244,6 @@ func (_m *DictType) String() string {
 	builder.WriteString(", ")
 	if v := _m.SortOrder; v != nil {
 		builder.WriteString("sort_order=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

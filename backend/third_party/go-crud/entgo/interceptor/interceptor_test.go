@@ -9,8 +9,6 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
-
-	"go-wind-admin/third_party/go-crud/viewer"
 )
 
 // ---------------------------------------------------------------------------
@@ -32,35 +30,6 @@ type fakeQuery struct {
 
 func (f *fakeQuery) Where(ps ...fakePredicate) { f.preds = append(f.preds, ps...) }
 func (f *fakeQuery) Limit(n int)               { v := n; f.limit = &v }
-
-// stubViewer is a configurable viewer.Context.
-type stubViewer struct {
-	tid    uint64
-	system bool
-}
-
-func (s *stubViewer) UserID() uint64                { return 0 }
-func (s *stubViewer) TenantID() uint64              { return s.tid }
-func (s *stubViewer) OrgUnitID() uint64             { return 0 }
-func (s *stubViewer) Permissions() []string         { return nil }
-func (s *stubViewer) Roles() []string               { return nil }
-func (s *stubViewer) DataScope() []viewer.DataScope { return nil }
-func (s *stubViewer) TraceID() string               { return "" }
-func (s *stubViewer) HasPermission(_, _ string) bool {
-	return false
-}
-func (s *stubViewer) IsPlatformContext() bool { return s.tid == 0 }
-func (s *stubViewer) IsTenantContext() bool   { return s.tid > 0 }
-func (s *stubViewer) IsSystemContext() bool   { return s.system }
-func (s *stubViewer) ShouldAudit() bool       { return false }
-
-func tenantCtx(tid uint64) context.Context {
-	return viewer.WithContext(context.Background(), &stubViewer{tid: tid})
-}
-
-func systemCtx() context.Context {
-	return viewer.WithContext(context.Background(), &stubViewer{system: true})
-}
 
 // appliedTo builds a selector and applies the captured predicates to it,
 // returning the rendered SQL and its bound args.
@@ -84,58 +53,6 @@ func (c *capturingQuerier) Query(_ context.Context, q ent.Query) (ent.Value, err
 	c.calls++
 	c.gotQuery = q
 	return "ok", nil
-}
-
-// ---------------------------------------------------------------------------
-// injectTenantWhere
-// ---------------------------------------------------------------------------
-
-func TestInjectTenantWhere_NamedPredicateType(t *testing.T) {
-	q := &fakeQuery{}
-	if err := injectTenantWhere(q, 7); err != nil {
-		t.Fatalf("injectTenantWhere: %v", err)
-	}
-	if len(q.preds) != 1 {
-		t.Fatalf("expected 1 injected predicate, got %d", len(q.preds))
-	}
-	query, args := q.appliedTo(t)
-	if !strings.Contains(query, "tenant_id") {
-		t.Errorf("injected SQL must reference tenant_id, got %q", query)
-	}
-	if !strings.Contains(query, "IS NULL") == false && !strings.Contains(query, "=") {
-		t.Errorf("injected SQL must be an equality predicate, got %q", query)
-	}
-	if len(args) != 1 {
-		t.Fatalf("expected 1 bound arg, got %v", args)
-	}
-	if v, ok := args[0].(uint64); !ok || v != 7 {
-		t.Errorf("bound arg = %v (%T), want uint64(7)", args[0], args[0])
-	}
-}
-
-func TestInjectTenantWhere_NoWhereMethod(t *testing.T) {
-	// fail-closed: a query without a usable Where method must error.
-	if err := injectTenantWhere(struct{}{}, 7); err == nil {
-		t.Error("injectTenantWhere on a Where-less query must return an error")
-	}
-}
-
-func TestInjectTenantWhere_NonVariadicWhere(t *testing.T) {
-	q := &nonVariadicQuery{}
-	if err := injectTenantWhere(q, 7); err == nil {
-		t.Error("non-variadic Where must fail the signature check")
-	}
-}
-
-type nonVariadicQuery struct{ got int }
-
-func (n *nonVariadicQuery) Where(p fakePredicate) { n.got++ }
-
-func TestInjectTenantWhere_BadPredicateSignature(t *testing.T) {
-	q := &badPredicateQuery{}
-	if err := injectTenantWhere(q, 7); err == nil {
-		t.Error("Where with non-func predicate element must fail the signature check")
-	}
 }
 
 type badPredicateQuery struct{ got int }
@@ -172,86 +89,6 @@ func TestInjectSoftDeleteWhere_NoWhereMethod(t *testing.T) {
 func TestInjectSoftDeleteWhere_BadPredicateSignature(t *testing.T) {
 	if err := injectSoftDeleteWhere(&badPredicateQuery{}); err == nil {
 		t.Error("bad predicate signature must return an error")
-	}
-}
-
-// ---------------------------------------------------------------------------
-// TenantInterceptor
-// ---------------------------------------------------------------------------
-
-func TestTenantInterceptor_MissingViewerFailClosed(t *testing.T) {
-	next := &capturingQuerier{}
-	q := TenantInterceptor().Intercept(next)
-
-	fq := &fakeQuery{}
-	if _, err := q.Query(context.Background(), fq); err == nil {
-		t.Error("missing ViewerContext must fail-closed with an error")
-	}
-	if next.calls != 0 {
-		t.Error("fail-closed must not delegate to the next querier")
-	}
-	if len(fq.preds) != 0 {
-		t.Error("fail-closed must not inject predicates")
-	}
-}
-
-func TestTenantInterceptor_PlatformContextPassThrough(t *testing.T) {
-	next := &capturingQuerier{}
-	q := TenantInterceptor().Intercept(next)
-
-	fq := &fakeQuery{}
-	v, err := q.Query(tenantCtx(0), fq)
-	if err != nil {
-		t.Fatalf("platform context must pass through, got %v", err)
-	}
-	if v != "ok" {
-		t.Errorf("unexpected value %v, want the next querier's result", v)
-	}
-	if next.calls != 1 {
-		t.Errorf("next querier must be invoked once, got %d", next.calls)
-	}
-	if len(fq.preds) != 0 {
-		t.Errorf("platform context must not inject predicates, got %d", len(fq.preds))
-	}
-}
-
-func TestTenantInterceptor_SystemContextPassThrough(t *testing.T) {
-	next := &capturingQuerier{}
-	q := TenantInterceptor().Intercept(next)
-
-	fq := &fakeQuery{}
-	if _, err := q.Query(systemCtx(), fq); err != nil {
-		t.Fatalf("system context must pass through, got %v", err)
-	}
-	if len(fq.preds) != 0 {
-		t.Errorf("system context must not inject predicates, got %d", len(fq.preds))
-	}
-}
-
-func TestTenantInterceptor_TenantContextInjectsPredicate(t *testing.T) {
-	next := &capturingQuerier{}
-	q := TenantInterceptor().Intercept(next)
-
-	fq := &fakeQuery{}
-	if _, err := q.Query(tenantCtx(42), fq); err != nil {
-		t.Fatalf("tenant context query: %v", err)
-	}
-	if next.calls != 1 {
-		t.Fatalf("next querier must be invoked, got %d calls", next.calls)
-	}
-	// The next querier must still receive the same (now-filtered) query object.
-	if next.gotQuery != ent.Query(fq) {
-		t.Errorf("next querier must receive the original query, got %T", next.gotQuery)
-	}
-	if len(fq.preds) != 1 {
-		t.Fatalf("expected 1 injected predicate, got %d", len(fq.preds))
-	}
-	query, args := fq.appliedTo(t)
-	if !strings.Contains(query, "tenant_id") {
-		t.Errorf("injected SQL must reference tenant_id, got %q", query)
-	}
-	if len(args) != 1 || args[0] != uint64(42) {
-		t.Errorf("bound args = %v, want [uint64(42)]", args)
 	}
 }
 

@@ -24,8 +24,6 @@ type UserCredential struct {
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 	// 删除时间
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 关联主表的用户ID
 	UserID *uint32 `json:"user_id,omitempty"`
 	// 认证方式类型
@@ -68,7 +66,7 @@ func (*UserCredential) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case usercredential.FieldIsPrimary:
 			values[i] = new(sql.NullBool)
-		case usercredential.FieldID, usercredential.FieldTenantID, usercredential.FieldUserID:
+		case usercredential.FieldID, usercredential.FieldUserID:
 			values[i] = new(sql.NullInt64)
 		case usercredential.FieldIdentityType, usercredential.FieldIdentifier, usercredential.FieldCredentialType, usercredential.FieldCredential, usercredential.FieldStatus, usercredential.FieldExtraInfo, usercredential.FieldProvider, usercredential.FieldProviderAccountID, usercredential.FieldActivateTokenHash, usercredential.FieldResetTokenHash:
 			values[i] = new(sql.NullString)
@@ -115,13 +113,6 @@ func (_m *UserCredential) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
-			}
-		case usercredential.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case usercredential.FieldUserID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -284,11 +275,6 @@ func (_m *UserCredential) String() string {
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.UserID; v != nil {

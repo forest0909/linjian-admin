@@ -70,7 +70,6 @@ func TestMiniappPhoneLogin_Success(t *testing.T) {
 	require.Equal(t, "SOCIAL_OAUTH", string(*row.IdentityType))
 	require.Equal(t, "OAUTH_TOKEN", string(*row.CredentialType))
 	require.Equal(t, "ENABLED", string(*row.Status))
-	require.Equal(t, uint32(0), *row.TenantID)
 	require.Nil(t, row.Credential, "credential 字段不设置")
 	require.Nil(t, row.ExtraInfo)
 	var isNull bool
@@ -111,7 +110,7 @@ func TestMiniappPhoneLogin_AccountRejections(t *testing.T) {
 	disabled := e.seedUser("disabled", "13800000003")
 	e.client.User.UpdateOneID(disabled).SetStatus(user.StatusDisabled).ExecX(e.sys)
 	// 角色没有「访问后台」权限点。
-	plainRole := e.seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "no-backend", nil, nil, nil)
+	plainRole := e.seed.seedRole(t, permissionV1.Role_SYSTEM, "no-backend", nil, nil, nil)
 	noAccess := e.seedUser("noaccess", "13800000004", plainRole)
 
 	// 手机号没命中。
@@ -349,7 +348,7 @@ func TestMiniappSilentLogin(t *testing.T) {
 	require.Len(t, e.bindings(uid), 1, "续期不写绑定")
 
 	// 权限每次重新计算：多挂一个角色后续期，新令牌里有它。
-	extra := e.seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "extra-role", []uint32{e.permID}, nil, nil)
+	extra := e.seed.seedRole(t, permissionV1.Role_SYSTEM, "extra-role", []uint32{e.permID}, nil, nil)
 	e.client.UserRole.Create().SetUserID(uid).SetRoleID(extra).SaveX(e.sys)
 	resp, err = e.silentLogin("10.0.0.1", "openid-zs-0001")
 	require.NoError(t, err)
@@ -387,7 +386,7 @@ func TestMiniappPasswordLogin_PasswordChangedBeforeIssue(t *testing.T) {
 
 	// 登录已经读了版本、校验了旧密码，正要调微信的那一刻：管理员重置密码并完成吊销。
 	e.hook.beforeCode2Session = func() {
-		adminCtx := opCtx(e.sys, 9001, 0, true)
+		adminCtx := opCtx(e.sys, 9001, true)
 		_, err := e.users.EditUserPassword(adminCtx, &identityV1.EditUserPasswordRequest{
 			UserId: uid, NewPassword: encryptLoginPassword(t, newPassword),
 		})

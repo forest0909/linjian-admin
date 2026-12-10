@@ -140,7 +140,6 @@ func (<Entity>) Mixin() []ent.Mixin {
         // Optional extras:
         // mixin.IsEnabled{},         // bool is_enabled
         // mixin.SortOrder{},         // uint32 sort_order
-        // mixin.TenantID[uint32]{},  // legacy tenant_id column, always 0 — copy it if the sibling tables have it, never branch on it
     }
 }
 
@@ -156,7 +155,7 @@ func (<Entity>) Indexes() []ent.Index {
 
 For tree shape: add `mixin.Tree[<Entity>]{}` — it supplies both the `parent_id` (uint32, optional+nillable) field and the self-referential edge `edge.To("children", T.Type).From("parent").Unique().Field("parent_id")`. Do not hand-write either; no schema in this repo does. Precedent: `menu.go` / `org_unit.go` / `permission_group.go`. Two follow-ups: the mixin adds no index, so write `index.Fields("parent_id")` yourself (`menu.go:150`); `mixin.TreePath{}` optionally adds a `path` column (`/1/2/3/`), and `menu.go:106` has it commented out because Menu already owns a `path` field (the frontend route path) — the two names collide. Nothing outside generated ent code loads the edge (zero `WithChildren` usages), so the API returns a flat list and each frontend rebuilds the tree from `parentId`.
 
-**Row-level data scope (opt-in).** If the role data scope should limit which rows of the new table a user sees, give the table both `created_by` (`mixin.OperatorID{}`) and an `org_unit_id` column (`field.Uint32("org_unit_id").Optional().Nillable()` plus `index.Fields("org_unit_id")`), then make `Policy()` return `&TenantAndDataScopePolicy{}` (precedent: `schema/position.go`). Every query run with a user viewer is then filtered: ALL sees everything, 本部门 / 及以下 / 自定义 see rows whose `org_unit_id` is in the token's unit set, 仅本人 sees rows it created, and several scopes are OR-ed together. A missing column fails at query time, not at `make ent`. The policy only filters queries; for by-id Update/Delete, `Get` the row in the service first (the `Get` is filtered, so an out-of-scope id returns 404 before anything is written). Add a guard matrix test like `ent/data_scope_guard_test.go`. Details: `docs/data_scope_design.md` section 4.
+**Row-level data scope (opt-in).** If the role data scope should limit which rows of the new table a user sees, give the table both `created_by` (`mixin.OperatorID{}`) and an `org_unit_id` column (`field.Uint32("org_unit_id").Optional().Nillable()` plus `index.Fields("org_unit_id")`), then filter in the repository the way positions do: add a selector to `internal/data/data_scope_filter.go` (precedent: `positionScopeSelector`), call it from the repo's read methods (precedent: `PositionRepo.scopedQuery`), and wrap the ctx with `data.WithDataScope(ctx)` in the service for the reads exposed to users. Filtered reads then see: ALL everything, 本部门 / 及以下 / 自定义 rows whose `org_unit_id` is in the token's unit set, 仅本人 rows it created, several scopes OR-ed together. Only reads are filtered; for by-id Update/Delete, `Get` the row in the service first with the scoped ctx (an out-of-scope id returns 404 before anything is written). Add a matrix test like `data/position_data_scope_sqlite_test.go`. Details: `docs/data_scope_design.md` section 4.
 
 ## Step 5 — Generate Ent code
 

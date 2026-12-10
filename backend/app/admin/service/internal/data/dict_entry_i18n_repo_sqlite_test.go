@@ -44,13 +44,13 @@ func TestDictEntryI18nRepoSqlite_Upsert(t *testing.T) {
 	require.NoError(t, err)
 
 	// 首次：查无 → 插入分支
-	require.NoError(t, repo.Upsert(ctx, 0, 1, entry.ID, "zh-CN", &dictV1.DictEntryI18N{EntryLabel: "标签-首插"}))
+	require.NoError(t, repo.Upsert(ctx, 1, entry.ID, "zh-CN", &dictV1.DictEntryI18N{EntryLabel: "标签-首插"}))
 	cnt, err := entClient.Client().DictEntryI18n.Query().Count(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, cnt, "首次 Upsert 后应恰有 1 行")
 
 	// 同键二次：查得 → 更新分支，改写标签、不新增行
-	require.NoError(t, repo.Upsert(ctx, 0, 1, entry.ID, "zh-CN", &dictV1.DictEntryI18N{EntryLabel: "标签-更新"}))
+	require.NoError(t, repo.Upsert(ctx, 1, entry.ID, "zh-CN", &dictV1.DictEntryI18N{EntryLabel: "标签-更新"}))
 	cnt, err = entClient.Client().DictEntryI18n.Query().Count(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 1, cnt, "更新分支不得新增行")
@@ -59,7 +59,7 @@ func TestDictEntryI18nRepoSqlite_Upsert(t *testing.T) {
 	require.Equal(t, "标签-更新", got.GetEntryLabel(), "更新分支应改写标签")
 
 	// 另一语言代码：互不影响地独立落行
-	require.NoError(t, repo.Upsert(ctx, 0, 1, entry.ID, "en-US", &dictV1.DictEntryI18N{EntryLabel: "label-en"}))
+	require.NoError(t, repo.Upsert(ctx, 1, entry.ID, "en-US", &dictV1.DictEntryI18N{EntryLabel: "label-en"}))
 	cnt, err = entClient.Client().DictEntryI18n.Query().Count(ctx)
 	require.NoError(t, err)
 	require.Equal(t, 2, cnt, "另一语言代码应独立落 1 行（共 2 行）")
@@ -80,7 +80,7 @@ func TestDictEntryI18nRepoSqlite_ListAndGet(t *testing.T) {
 	// 造行：走生产链路 ReplaceByEntryID（事务内清旧插新）
 	tx, err := entClient.Client().Tx(ctx)
 	require.NoError(t, err)
-	require.NoError(t, repo.ReplaceByEntryID(ctx, tx, 0, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
+	require.NoError(t, repo.ReplaceByEntryID(ctx, tx, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
 		"zh-CN": {EntryLabel: "列表查询-标签"},
 	}))
 	require.NoError(t, tx.Commit())
@@ -120,7 +120,7 @@ func TestDictEntryI18nRepoSqlite_CleanByEntryIDTx(t *testing.T) {
 
 	seedTx, err := entClient.Client().Tx(ctx)
 	require.NoError(t, err)
-	require.NoError(t, repo.ReplaceByEntryID(ctx, seedTx, 0, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
+	require.NoError(t, repo.ReplaceByEntryID(ctx, seedTx, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
 		"zh-CN": {EntryLabel: "待清理-事务"},
 	}))
 	require.NoError(t, seedTx.Commit())
@@ -160,7 +160,7 @@ func TestDictEntryI18nRepoSqlite_CleanByEntryIDs(t *testing.T) {
 	for _, entry := range []*ent.DictEntry{entryA, entryB} {
 		seedTx, err := entClient.Client().Tx(ctx)
 		require.NoError(t, err)
-		require.NoError(t, repo.ReplaceByEntryID(ctx, seedTx, 0, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
+		require.NoError(t, repo.ReplaceByEntryID(ctx, seedTx, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
 			"zh-CN": {EntryLabel: "待清理"},
 		}))
 		require.NoError(t, seedTx.Commit())
@@ -194,7 +194,7 @@ func TestDictEntryI18nRepoSqlite_Truncate(t *testing.T) {
 
 	seedTx, err := entClient.Client().Tx(ctx)
 	require.NoError(t, err)
-	require.NoError(t, repo.ReplaceByEntryID(ctx, seedTx, 0, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
+	require.NoError(t, repo.ReplaceByEntryID(ctx, seedTx, 1, entry.ID, map[string]*dictV1.DictEntryI18N{
 		"zh-CN": {EntryLabel: "待清空"},
 	}))
 	require.NoError(t, seedTx.Commit())

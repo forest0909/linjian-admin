@@ -978,28 +978,23 @@ func TestRepositoryDelete_WithDB(t *testing.T) {
 // Cache-aware variants (degraded paths only - no redis server is contacted)
 // ---------------------------------------------------------------------------
 
-func newCacheCapableViewer(tid uint64) viewer.Context {
-	return &cacheKeyViewer{tid: tid}
+func newCacheCapableViewer(uid uint64) viewer.Context {
+	return &cacheKeyViewer{uid: uid}
 }
 
 type cacheKeyViewer struct {
-	tid       uint64
-	platform  bool
 	scopes    []viewer.DataScope
 	uid       uint64
 	orgUnitID uint64
 }
 
 func (s *cacheKeyViewer) UserID() uint64                 { return s.uid }
-func (s *cacheKeyViewer) TenantID() uint64               { return s.tid }
 func (s *cacheKeyViewer) OrgUnitID() uint64              { return s.orgUnitID }
 func (s *cacheKeyViewer) Permissions() []string          { return nil }
 func (s *cacheKeyViewer) Roles() []string                { return nil }
 func (s *cacheKeyViewer) DataScope() []viewer.DataScope  { return s.scopes }
 func (s *cacheKeyViewer) TraceID() string                { return "" }
 func (s *cacheKeyViewer) HasPermission(_, _ string) bool { return false }
-func (s *cacheKeyViewer) IsPlatformContext() bool        { return s.platform }
-func (s *cacheKeyViewer) IsTenantContext() bool          { return s.tid > 0 && !s.platform }
 func (s *cacheKeyViewer) IsSystemContext() bool          { return false }
 func (s *cacheKeyViewer) ShouldAudit() bool              { return false }
 
@@ -1048,7 +1043,7 @@ func TestRepositoryCacheKeys(t *testing.T) {
 	}
 
 	// data scope dimension changes the key
-	scopeViewer := &cacheKeyViewer{tid: 7, scopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{3}}}}
+	scopeViewer := &cacheKeyViewer{uid: 7, scopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{3}}}}
 	keyA, err := repo.generateListCacheKey(vc, &paginationV1.PagingRequest{})
 	if err != nil {
 		t.Fatalf("plain key failed: %v", err)

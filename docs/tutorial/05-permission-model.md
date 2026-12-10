@@ -24,10 +24,9 @@
 | 机制 | 管什么 | 层 |
 |---|---|---|
 | authz 引擎（casbin / opa / noop） | 用户能否调用某个**接口/操作** | HTTP 中间件 + 策略引擎 |
-| 数据范围 | 能看到哪些**业务行** | ent 查询隐私规则（逐表 opt-in） |
+| 数据范围 | 能看到哪些**业务行** | repo 层谓词（用户、组织单元、日志、岗位） |
 
 本章讲接口轴 + 前端可见性；数据范围见 [data_scope_design.md](../data_scope_design.md)。
-`tenant_id` 列是遗留设施，值固定为 0，不构成一条授权轴（见 [tenant_isolation.md](../tenant_isolation.md)）。
 字段级（字段轴）见本章第 5 节。
 
 ## 3. authz 引擎（接口级）

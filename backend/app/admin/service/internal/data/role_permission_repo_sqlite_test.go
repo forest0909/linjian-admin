@@ -79,7 +79,7 @@ func TestRolePermissionRepoSqlite_EnumReadViewBackfill(t *testing.T) {
 
 	// 行 C：经 AssignPermissions 只落关联三元组，status/effect 走列默认
 	//（ON/ALLOW，由 ent 的列默认机制在插入时应用）。
-	err = repo.AssignPermissions(ctx, tx, 0, 1, roleID, []uint32{8003})
+	err = repo.AssignPermissions(ctx, tx, 1, roleID, []uint32{8003})
 	require.NoError(t, err, "AssignPermissions 写入默认枚举行应成功")
 
 	require.NoError(t, tx.Commit())

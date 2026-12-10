@@ -296,7 +296,6 @@ type UserCredential struct {
 	state             protoimpl.MessageState         `protogen:"open.v1"`
 	Id                uint32                         `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`                                                                                                                   // 主键ID
 	UserId            *uint32                        `protobuf:"varint,2,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`                                                                                       // 关联主表的用户ID
-	TenantId          *uint32                        `protobuf:"varint,3,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                                                                                 // 租户ID
 	IdentityType      *UserCredential_IdentityType   `protobuf:"varint,10,opt,name=identity_type,json=identityType,proto3,enum=authentication.service.v1.UserCredential_IdentityType,oneof" json:"identity_type,omitempty"`         // 认证方式类型
 	Identifier        *string                        `protobuf:"bytes,11,opt,name=identifier,proto3,oneof" json:"identifier,omitempty"`                                                                                             // 身份唯一标识符
 	CredentialType    *UserCredential_CredentialType `protobuf:"varint,20,opt,name=credential_type,json=credentialType,proto3,enum=authentication.service.v1.UserCredential_CredentialType,oneof" json:"credential_type,omitempty"` // 凭证类型
@@ -355,13 +354,6 @@ func (x *UserCredential) GetId() uint32 {
 func (x *UserCredential) GetUserId() uint32 {
 	if x != nil && x.UserId != nil {
 		return *x.UserId
-	}
-	return 0
-}
-
-func (x *UserCredential) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
 	}
 	return 0
 }
@@ -1134,38 +1126,37 @@ var File_authentication_service_v1_user_credential_proto protoreflect.FileDescri
 
 const file_authentication_service_v1_user_credential_proto_rawDesc = "" +
 	"\n" +
-	"/authentication/service/v1/user_credential.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\x1a\x16redact/v1/redact.proto\"\xad\x18\n" +
+	"/authentication/service/v1/user_credential.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1epagination/v1/pagination.proto\x1a\x16redact/v1/redact.proto\"\xfe\x17\n" +
 	"\x0eUserCredential\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12;\n" +
-	"\auser_id\x18\x02 \x01(\rB\x1d\xbaG\x1a\x92\x02\x17关联主表的用户IDH\x00R\x06userId\x88\x01\x01\x120\n" +
-	"\ttenant_id\x18\x03 \x01(\rB\x0e\xbaG\v\x92\x02\b租户IDH\x01R\btenantId\x88\x01\x01\x12\xd1\x01\n" +
+	"\auser_id\x18\x02 \x01(\rB\x1d\xbaG\x1a\x92\x02\x17关联主表的用户IDH\x00R\x06userId\x88\x01\x01\x12\xd1\x01\n" +
 	"\ridentity_type\x18\n" +
-	" \x01(\x0e26.authentication.service.v1.UserCredential.IdentityTypeBo\xbaGl\x92\x02i认证方式类型，如用户名+密码、邮箱+密码、手机号+验证码、第三方平台认证等H\x02R\fidentityType\x88\x01\x01\x12\xa3\x02\n" +
+	" \x01(\x0e26.authentication.service.v1.UserCredential.IdentityTypeBo\xbaGl\x92\x02i认证方式类型，如用户名+密码、邮箱+密码、手机号+验证码、第三方平台认证等H\x01R\fidentityType\x88\x01\x01\x12\xa3\x02\n" +
 	"\n" +
-	"identifier\x18\v \x01(\tB\xfd\x01\xbaG\xf9\x01\x92\x02\xf5\x01身份唯一标识符，如果是密码登录，则是用户名；如果是邮箱登录，则是邮箱地址；如果是手机号登录，则是手机号；如果是第三方平台登录，则是第三方平台的唯一ID（如微信的OpenID）H\x03R\n" +
+	"identifier\x18\v \x01(\tB\xfd\x01\xbaG\xf9\x01\x92\x02\xf5\x01身份唯一标识符，如果是密码登录，则是用户名；如果是邮箱登录，则是邮箱地址；如果是手机号登录，则是手机号；如果是第三方平台登录，则是第三方平台的唯一ID（如微信的OpenID）H\x02R\n" +
 	"identifier\x88\x01\x01\x12\xad\x01\n" +
-	"\x0fcredential_type\x18\x14 \x01(\x0e28.authentication.service.v1.UserCredential.CredentialTypeBE\xbaGB\x92\x02?凭证类型，如加密密码、访问令牌、刷新令牌等H\x04R\x0ecredentialType\x88\x01\x01\x12\x9f\x02\n" +
+	"\x0fcredential_type\x18\x14 \x01(\x0e28.authentication.service.v1.UserCredential.CredentialTypeBE\xbaGB\x92\x02?凭证类型，如加密密码、访问令牌、刷新令牌等H\x03R\x0ecredentialType\x88\x01\x01\x12\x9f\x02\n" +
 	"\n" +
-	"credential\x18\x15 \x01(\tB\xf9\x01\xbaG\xef\x01\x92\x02\xeb\x01凭证，如果是密码登录，则是密码的hash值；如果是邮箱登录，则是邮箱的验证码；如果是手机号登录，则是手机号的验证码；如果是第三方平台登录，则是第三方平台的access_tokenڶ\x1a\x02z\x00H\x05R\n" +
+	"credential\x18\x15 \x01(\tB\xf9\x01\xbaG\xef\x01\x92\x02\xeb\x01凭证，如果是密码登录，则是密码的hash值；如果是邮箱登录，则是邮箱的验证码；如果是手机号登录，则是手机号的验证码；如果是第三方平台登录，则是第三方平台的access_tokenڶ\x1a\x02z\x00H\x04R\n" +
 	"credential\x88\x01\x01\x12\xa2\x01\n" +
 	"\n" +
-	"is_primary\x18\x1e \x01(\bB~\xbaG{\x92\x02x是否主认证方式，如果用户同时绑定了邮箱和手机号，那么可以指定邮箱为主要认证方式。H\x06R\tisPrimary\x88\x01\x01\x12a\n" +
-	"\x06status\x18\x1f \x01(\x0e20.authentication.service.v1.UserCredential.StatusB\x12\xbaG\x0f\x92\x02\f凭证状态H\aR\x06status\x88\x01\x01\x12\x87\x01\n" +
+	"is_primary\x18\x1e \x01(\bB~\xbaG{\x92\x02x是否主认证方式，如果用户同时绑定了邮箱和手机号，那么可以指定邮箱为主要认证方式。H\x05R\tisPrimary\x88\x01\x01\x12a\n" +
+	"\x06status\x18\x1f \x01(\x0e20.authentication.service.v1.UserCredential.StatusB\x12\xbaG\x0f\x92\x02\f凭证状态H\x06R\x06status\x88\x01\x01\x12\x87\x01\n" +
 	"\n" +
-	"extra_info\x18  \x01(\tBc\xbaG`\x92\x02]扩展信息，如果是第三方平台认证，可以记录第三方平台的用户信息。H\bR\textraInfo\x88\x01\x01\x12T\n" +
-	"\bprovider\x18! \x01(\tB3\xbaG0\x92\x02-第三方平台标识（如 google, wechat）H\tR\bprovider\x88\x01\x01\x12[\n" +
-	"\x13provider_account_id\x18\" \x01(\tB&\xbaG#\x92\x02 第三方平台的账号唯一IDH\n" +
-	"R\x11providerAccountId\x88\x01\x01\x125\n" +
+	"extra_info\x18  \x01(\tBc\xbaG`\x92\x02]扩展信息，如果是第三方平台认证，可以记录第三方平台的用户信息。H\aR\textraInfo\x88\x01\x01\x12T\n" +
+	"\bprovider\x18! \x01(\tB3\xbaG0\x92\x02-第三方平台标识（如 google, wechat）H\bR\bprovider\x88\x01\x01\x12[\n" +
+	"\x13provider_account_id\x18\" \x01(\tB&\xbaG#\x92\x02 第三方平台的账号唯一IDH\tR\x11providerAccountId\x88\x01\x01\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\vR\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\n" +
+	"R\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\fR\tupdatedBy\x88\x01\x01\x12S\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\vR\tupdatedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\rR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\fR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0eR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\rR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0fR\tdeletedAt\x88\x01\x01\"\xc5\x01\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0eR\tdeletedAt\x88\x01\x01\"\xc5\x01\n" +
 	"\fIdentityType\x12\f\n" +
 	"\bUSERNAME\x10\x00\x12\n" +
 	"\n" +
@@ -1217,9 +1208,7 @@ const file_authentication_service_v1_user_credential_proto_rawDesc = "" +
 	"\aBLOCKED\x10\x05\x12\r\n" +
 	"\tTEMPORARY\x10\x06B\n" +
 	"\n" +
-	"\b_user_idB\f\n" +
-	"\n" +
-	"_tenant_idB\x10\n" +
+	"\b_user_idB\x10\n" +
 	"\x0e_identity_typeB\r\n" +
 	"\v_identifierB\x12\n" +
 	"\x10_credential_typeB\r\n" +
@@ -1233,7 +1222,7 @@ const file_authentication_service_v1_user_credential_proto_rawDesc = "" +
 	"\v_updated_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_at\"s\n" +
+	"\v_deleted_atJ\x04\b\x03\x10\x04R\ttenant_id\"s\n" +
 	"\x1aListUserCredentialResponse\x12?\n" +
 	"\x05items\x18\x01 \x03(\v2).authentication.service.v1.UserCredentialR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\"\xaa\x03\n" +

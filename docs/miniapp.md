@@ -89,7 +89,7 @@ miniapp:
 
 ```sql
 DELETE FROM sys_user_credentials
-WHERE provider = 'wechat_miniapp' AND tenant_id = 0;
+WHERE provider = 'wechat_miniapp';
 ```
 
 ### 2.4 小程序后台要配的东西

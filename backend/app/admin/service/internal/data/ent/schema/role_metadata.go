@@ -79,14 +79,13 @@ func (RoleMetadata) Fields() []ent.Field {
 			Comment("作用域").
 			NamedValues(
 				"Platform", "PLATFORM",
-				"Tenant", "TENANT",
 			).
-			Default("TENANT").
+			Default("PLATFORM").
 			Optional().
 			Nillable(),
 
 		field.JSON("custom_overrides", &permissionV1.RoleOverride{}).
-			Comment("租户自定义覆盖项").
+			Comment("自定义覆盖项").
 			Default(&permissionV1.RoleOverride{}),
 	}
 }
@@ -97,39 +96,26 @@ func (RoleMetadata) Mixin() []ent.Mixin {
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
 		mixin.OperatorID{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
 // Indexes of the RoleMetadata.
 func (RoleMetadata) Indexes() []ent.Index {
 	return []ent.Index{
-		// 每个租户内 role_id 唯一（支持多租户隔离）
-		index.Fields("tenant_id", "role_id").
+		index.Fields("role_id").
 			Unique().
-			StorageKey("idx_role_metadata_tenant_role"),
+			StorageKey("idx_role_metadata_role"),
 
-		// 常用于查询某个适用对象的所有模版（按租户 + 是否为模版 + 适用对象）
-		index.Fields("tenant_id", "is_template", "template_for").
+		index.Fields("is_template", "template_for").
 			StorageKey("idx_role_metadata_template_lookup"),
 
-		// 常用于按作用域筛选并定位到对应角色的元数据（按租户隔离）
-		index.Fields("tenant_id", "scope", "role_id").
+		index.Fields("scope", "role_id").
 			StorageKey("idx_role_metadata_scope_role"),
 
-		// 便于按同步版本快速查询或筛选（例如增量同步，按租户）
-		index.Fields("tenant_id", "last_synced_version").
+		index.Fields("last_synced_version").
 			StorageKey("idx_role_metadata_last_synced_version"),
 
-		// 便于按最近同步时间排序/查询（按租户）
-		index.Fields("tenant_id", "last_synced_at").
+		index.Fields("last_synced_at").
 			StorageKey("idx_role_metadata_last_synced_at"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (RoleMetadata) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

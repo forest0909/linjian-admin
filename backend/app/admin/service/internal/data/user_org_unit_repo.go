@@ -183,7 +183,6 @@ func (r *UserOrgUnitRepo) AssignUserOrgUnits(
 		}
 		rm := tx.UserOrgUnit.
 			Create().
-			SetNillableTenantID(data.TenantId).
 			SetUserID(data.GetUserId()).
 			SetOrgUnitID(data.GetOrgUnitId()).
 			SetNillableStatus(r.statusConverter.ToEntity(data.Status)).
@@ -205,7 +204,6 @@ func (r *UserOrgUnitRepo) AssignUserOrgUnits(
 
 	return nil
 }
-
 
 // ListOrgUnitIDsByUserIDs 一次查出多个用户的org unit ID，按用户分组（不排除过期关联，与 ListOrgUnitIDs(…, false) 同口径）。
 // 给用户列表用：以前逐个用户调 ListOrgUnitIDs，一页 100 个用户就是 100 次查询。
@@ -230,6 +228,7 @@ func (r *UserOrgUnitRepo) ListOrgUnitIDsByUserIDs(ctx context.Context, userIDs [
 	}
 	return result, nil
 }
+
 // ListOrgUnitIDs 列出角色关联的组织单元ID列表
 func (r *UserOrgUnitRepo) ListOrgUnitIDs(ctx context.Context, userID uint32, excludeExpired bool) ([]uint32, error) {
 	if userID == 0 {

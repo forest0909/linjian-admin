@@ -106,20 +106,6 @@ func (_c *UserOrgUnitCreate) SetNillableDeletedBy(v *uint32) *UserOrgUnitCreate 
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *UserOrgUnitCreate) SetTenantID(v uint32) *UserOrgUnitCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *UserOrgUnitCreate) SetNillableTenantID(v *uint32) *UserOrgUnitCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetRemark sets the "remark" field.
 func (_c *UserOrgUnitCreate) SetRemark(v string) *UserOrgUnitCreate {
 	_c.mutation.SetRemark(v)
@@ -257,9 +243,7 @@ func (_c *UserOrgUnitCreate) Mutation() *UserOrgUnitMutation {
 
 // Save creates the UserOrgUnit in the database.
 func (_c *UserOrgUnitCreate) Save(ctx context.Context) (*UserOrgUnit, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -286,11 +270,7 @@ func (_c *UserOrgUnitCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserOrgUnitCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := userorgunit.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *UserOrgUnitCreate) defaults() {
 	if _, ok := _c.mutation.IsPrimary(); !ok {
 		v := userorgunit.DefaultIsPrimary
 		_c.mutation.SetIsPrimary(v)
@@ -299,7 +279,6 @@ func (_c *UserOrgUnitCreate) defaults() error {
 		v := userorgunit.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -379,10 +358,6 @@ func (_c *UserOrgUnitCreate) createSpec() (*UserOrgUnit, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(userorgunit.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(userorgunit.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(userorgunit.FieldRemark, field.TypeString, value)
@@ -789,9 +764,6 @@ func (u *UserOrgUnitUpsertOne) UpdateNewValues() *UserOrgUnitUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(userorgunit.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(userorgunit.FieldTenantID)
 		}
 	}))
 	return u
@@ -1351,9 +1323,6 @@ func (u *UserOrgUnitUpsertBulk) UpdateNewValues() *UserOrgUnitUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(userorgunit.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(userorgunit.FieldTenantID)
 			}
 		}
 	}))

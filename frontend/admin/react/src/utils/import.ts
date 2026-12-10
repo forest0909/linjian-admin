@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs';
 
 /**
  * Excel 导入工具（客户端解析）：模板生成、行解析与逐行落库。
- * 逐行走页面既有 create 变体——{ data } 包裹、proto 校验、租户隔离、
+ * 逐行走页面既有 create 变体——{ data } 包裹、proto 校验、
  * 审计埋点全部复用既有链路，与手工创建无差别。
  */
 

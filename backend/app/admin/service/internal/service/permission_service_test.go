@@ -10,8 +10,8 @@
 //   - SyncPermissions 菜单派生 + 接口派生：目录菜单成组、子菜单成权限、
 //     菜单路径一级段决定归属模块、接口代码前缀匹配模块后生成接口派生权限、
 //     权限-组关联（GroupID）与权限-菜单/权限-接口关联行落库、未分类默认组恒建。
-//   - List/Get 的租户范围限定：租户操作人无任何可见权限 → 空列表 / Forbidden；
-//     平台操作人全量可见 + GroupName 富集（组存在时回填组名）。
+//   - List/Get：操作人无任何可见权限 → 空列表 / Forbidden；
+//     平台管理员全量可见 + GroupName 富集（组存在时回填组名）。
 //   - Create/Update/Delete：参数校验、操作人盖章、单字段掩码更新、删除清空。
 //
 // 跳过项：真实 Casbin 策略引擎（authorizer 一律 noop 引擎 + 桩 provider）、
@@ -598,8 +598,7 @@ func TestPermissionService_SyncPermissions_InternalMessageSplit(t *testing.T) {
 	require.ElementsMatch(t, []string{"message:edit", "category:edit"}, granted, "旧授权应转给承接编码")
 }
 
-// TestPermissionService_ListAndGetTenantScoping 验证 List/Get 的租户范围限定
-// 与平台侧全量可见 + 组名富集。
+// TestPermissionService_ListAndGet 验证 List/Get 的全量可见与组名富集。
 func TestPermissionService_ListAndGet(t *testing.T) {
 	svc, _ := newPermissionServiceForTest(t)
 	ctx := enttest.NewSystemContext(context.Background())

@@ -77,7 +77,6 @@ var (
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
 		{Name: "sort_order", Type: field.TypeUint32, Nullable: true, Comment: "排序值（越小越靠前）", Default: 0},
 		{Name: "is_enabled", Type: field.TypeBool, Nullable: true, Comment: "是否启用", Default: true},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "entry_value", Type: field.TypeString, Comment: "字典项的实际值"},
 		{Name: "numeric_value", Type: field.TypeInt32, Nullable: true, Comment: "数值型值"},
 		{Name: "type_id", Type: field.TypeUint32, Nullable: true},
@@ -91,41 +90,21 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sys_dict_entries_sys_dict_types_entries",
-				Columns:    []*schema.Column{SysDictEntriesColumns[12]},
+				Columns:    []*schema.Column{SysDictEntriesColumns[11]},
 				RefColumns: []*schema.Column{SysDictTypesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_sys_dict_entries_tenant_type_value",
-				Unique:  true,
-				Columns: []*schema.Column{SysDictEntriesColumns[9], SysDictEntriesColumns[0], SysDictEntriesColumns[10]},
-			},
-			{
-				Name:    "idx_sys_dict_entries_tenant_type",
-				Unique:  false,
-				Columns: []*schema.Column{SysDictEntriesColumns[9], SysDictEntriesColumns[0]},
-			},
-			{
-				Name:    "idx_sys_dict_entries_tenant_entry_value",
-				Unique:  false,
-				Columns: []*schema.Column{SysDictEntriesColumns[9], SysDictEntriesColumns[10]},
-			},
-			{
 				Name:    "idx_sys_dict_entries_entry_value",
 				Unique:  false,
-				Columns: []*schema.Column{SysDictEntriesColumns[10]},
+				Columns: []*schema.Column{SysDictEntriesColumns[9]},
 			},
 			{
 				Name:    "idx_sys_dict_entries_numeric_value",
 				Unique:  false,
-				Columns: []*schema.Column{SysDictEntriesColumns[11]},
-			},
-			{
-				Name:    "idx_sys_dict_entries_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysDictEntriesColumns[9]},
+				Columns: []*schema.Column{SysDictEntriesColumns[10]},
 			},
 		},
 	}
@@ -140,7 +119,6 @@ var (
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
 		{Name: "description", Type: field.TypeString, Nullable: true, Comment: "描述"},
 		{Name: "sort_order", Type: field.TypeUint32, Nullable: true, Comment: "排序值（越小越靠前）", Default: 0},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "language_code", Type: field.TypeString, Nullable: true, Comment: "语言代码"},
 		{Name: "entry_label", Type: field.TypeString, Nullable: true, Comment: "字典项的显示标签"},
 		{Name: "entry_id", Type: field.TypeUint32, Nullable: true},
@@ -154,7 +132,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sys_dict_entry_i18n_sys_dict_entries_i18ns",
-				Columns:    []*schema.Column{SysDictEntryI18nColumns[12]},
+				Columns:    []*schema.Column{SysDictEntryI18nColumns[11]},
 				RefColumns: []*schema.Column{SysDictEntriesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -163,7 +141,7 @@ var (
 			{
 				Name:    "idx_sys_dict_entry_i18n_language_code",
 				Unique:  false,
-				Columns: []*schema.Column{SysDictEntryI18nColumns[10]},
+				Columns: []*schema.Column{SysDictEntryI18nColumns[9]},
 			},
 		},
 	}
@@ -178,7 +156,6 @@ var (
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
 		{Name: "is_enabled", Type: field.TypeBool, Nullable: true, Comment: "是否启用", Default: true},
 		{Name: "sort_order", Type: field.TypeUint32, Nullable: true, Comment: "排序值（越小越靠前）", Default: 0},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "type_code", Type: field.TypeString, Nullable: true, Comment: "字典类型唯一编码"},
 		{Name: "type_name", Type: field.TypeString, Nullable: true, Comment: "字典类型名称（中文，仅后台用）"},
 	}
@@ -190,13 +167,8 @@ var (
 		PrimaryKey: []*schema.Column{SysDictTypesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_sys_dict_types_tenant_type_code",
+				Name:    "uix_sys_dict_types_type_code",
 				Unique:  true,
-				Columns: []*schema.Column{SysDictTypesColumns[9], SysDictTypesColumns[10]},
-			},
-			{
-				Name:    "idx_sys_dict_types_tenant_id",
-				Unique:  false,
 				Columns: []*schema.Column{SysDictTypesColumns[9]},
 			},
 			{
@@ -221,7 +193,6 @@ var (
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "provider", Type: field.TypeEnum, Nullable: true, Comment: "OSS供应商", Enums: []string{"UNKNOWN", "MINIO", "ALIYUN", "QINIU", "TENCENT", "AWS", "GOOGLE", "AZURE", "BAIDU", "HUAWEI", "LOCAL"}, Default: "MINIO"},
 		{Name: "bucket_name", Type: field.TypeString, Nullable: true, Comment: "存储桶名称"},
 		{Name: "file_directory", Type: field.TypeString, Nullable: true, Comment: "文件目录"},
@@ -242,44 +213,34 @@ var (
 		PrimaryKey: []*schema.Column{FilesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_files_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[8]},
-			},
-			{
-				Name:    "uix_files_tenant_file_guid",
+				Name:    "uix_files_file_guid",
 				Unique:  true,
-				Columns: []*schema.Column{FilesColumns[8], FilesColumns[12]},
-			},
-			{
-				Name:    "idx_files_tenant_content_hash",
-				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[8], FilesColumns[19]},
+				Columns: []*schema.Column{FilesColumns[11]},
 			},
 			{
 				Name:    "idx_files_content_hash",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[19]},
+				Columns: []*schema.Column{FilesColumns[18]},
 			},
 			{
 				Name:    "idx_files_bucket_name",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[10]},
+				Columns: []*schema.Column{FilesColumns[9]},
 			},
 			{
 				Name:    "idx_files_file_name",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[14]},
+				Columns: []*schema.Column{FilesColumns[13]},
 			},
 			{
 				Name:    "idx_files_extension",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[15]},
+				Columns: []*schema.Column{FilesColumns[14]},
 			},
 			{
 				Name:    "idx_files_size",
 				Unique:  false,
-				Columns: []*schema.Column{FilesColumns[16]},
+				Columns: []*schema.Column{FilesColumns[15]},
 			},
 			{
 				Name:    "idx_files_created_at",
@@ -297,7 +258,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "title", Type: field.TypeString, Nullable: true, Comment: "消息标题"},
 		{Name: "content", Type: field.TypeString, Nullable: true, Comment: "消息内容"},
 		{Name: "sender_id", Type: field.TypeUint32, Comment: "发送者用户ID"},
@@ -313,29 +273,29 @@ var (
 		PrimaryKey: []*schema.Column{InternalMessagesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_internal_msg_tenant_created_at",
+				Name:    "idx_internal_msg_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessagesColumns[7], InternalMessagesColumns[1]},
+				Columns: []*schema.Column{InternalMessagesColumns[1]},
 			},
 			{
-				Name:    "idx_internal_msg_tenant_status_created_at",
+				Name:    "idx_internal_msg_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessagesColumns[7], InternalMessagesColumns[12], InternalMessagesColumns[1]},
+				Columns: []*schema.Column{InternalMessagesColumns[11], InternalMessagesColumns[1]},
 			},
 			{
-				Name:    "idx_internal_msg_tenant_sender_created_at",
+				Name:    "idx_internal_msg_sender_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessagesColumns[7], InternalMessagesColumns[10], InternalMessagesColumns[1]},
+				Columns: []*schema.Column{InternalMessagesColumns[9], InternalMessagesColumns[1]},
 			},
 			{
-				Name:    "idx_internal_msg_tenant_category",
+				Name:    "idx_internal_msg_category",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessagesColumns[7], InternalMessagesColumns[11]},
+				Columns: []*schema.Column{InternalMessagesColumns[10]},
 			},
 			{
-				Name:    "idx_internal_msg_tenant_created_by_created_at",
+				Name:    "idx_internal_msg_created_by_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessagesColumns[7], InternalMessagesColumns[4], InternalMessagesColumns[1]},
+				Columns: []*schema.Column{InternalMessagesColumns[4], InternalMessagesColumns[1]},
 			},
 		},
 	}
@@ -351,7 +311,6 @@ var (
 		{Name: "is_enabled", Type: field.TypeBool, Nullable: true, Comment: "是否启用", Default: true},
 		{Name: "sort_order", Type: field.TypeUint32, Nullable: true, Comment: "排序值（越小越靠前）", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "name", Type: field.TypeString, Nullable: true, Comment: "名称"},
 		{Name: "code", Type: field.TypeString, Nullable: true, Comment: "编码"},
 		{Name: "icon_url", Type: field.TypeString, Nullable: true, Comment: "图标URL"},
@@ -364,29 +323,29 @@ var (
 		PrimaryKey: []*schema.Column{InternalMessageCategoriesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_internal_msg_cat_tenant_code",
+				Name:    "idx_internal_msg_cat_code",
 				Unique:  true,
-				Columns: []*schema.Column{InternalMessageCategoriesColumns[10], InternalMessageCategoriesColumns[12]},
+				Columns: []*schema.Column{InternalMessageCategoriesColumns[11]},
 			},
 			{
-				Name:    "idx_internal_msg_cat_tenant_name",
+				Name:    "idx_internal_msg_cat_name",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageCategoriesColumns[10], InternalMessageCategoriesColumns[11]},
+				Columns: []*schema.Column{InternalMessageCategoriesColumns[10]},
 			},
 			{
-				Name:    "idx_internal_msg_cat_tenant_enabled",
+				Name:    "idx_internal_msg_cat_enabled",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageCategoriesColumns[10], InternalMessageCategoriesColumns[7]},
+				Columns: []*schema.Column{InternalMessageCategoriesColumns[7]},
 			},
 			{
-				Name:    "idx_internal_msg_cat_tenant_created_at",
+				Name:    "idx_internal_msg_cat_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageCategoriesColumns[10], InternalMessageCategoriesColumns[1]},
+				Columns: []*schema.Column{InternalMessageCategoriesColumns[1]},
 			},
 			{
-				Name:    "idx_internal_msg_cat_tenant_created_by",
+				Name:    "idx_internal_msg_cat_created_by",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageCategoriesColumns[10], InternalMessageCategoriesColumns[4]},
+				Columns: []*schema.Column{InternalMessageCategoriesColumns[4]},
 			},
 		},
 	}
@@ -396,7 +355,6 @@ var (
 		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
 		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "message_id", Type: field.TypeUint32, Nullable: true, Comment: "站内信内容ID"},
 		{Name: "recipient_user_id", Type: field.TypeUint32, Nullable: true, Comment: "接收者用户ID"},
 		{Name: "status", Type: field.TypeEnum, Nullable: true, Comment: "消息状态", Enums: []string{"SENT", "RECEIVED", "READ", "REVOKED", "DELETED"}},
@@ -411,34 +369,34 @@ var (
 		PrimaryKey: []*schema.Column{InternalMessageRecipientsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_internal_msg_recipient_tenant_created_at",
+				Name:    "idx_internal_msg_recipient_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageRecipientsColumns[4], InternalMessageRecipientsColumns[1]},
+				Columns: []*schema.Column{InternalMessageRecipientsColumns[1]},
 			},
 			{
-				Name:    "idx_internal_msg_recipient_tenant_message",
+				Name:    "idx_internal_msg_recipient_message",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageRecipientsColumns[4], InternalMessageRecipientsColumns[5]},
+				Columns: []*schema.Column{InternalMessageRecipientsColumns[4]},
 			},
 			{
-				Name:    "idx_internal_msg_recipient_tenant_recipient_created_at",
+				Name:    "idx_internal_msg_recipient_recipient_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageRecipientsColumns[4], InternalMessageRecipientsColumns[6], InternalMessageRecipientsColumns[1]},
+				Columns: []*schema.Column{InternalMessageRecipientsColumns[5], InternalMessageRecipientsColumns[1]},
 			},
 			{
-				Name:    "idx_internal_msg_recipient_tenant_status_created_at",
+				Name:    "idx_internal_msg_recipient_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageRecipientsColumns[4], InternalMessageRecipientsColumns[7], InternalMessageRecipientsColumns[1]},
+				Columns: []*schema.Column{InternalMessageRecipientsColumns[6], InternalMessageRecipientsColumns[1]},
 			},
 			{
 				Name:    "idx_internal_msg_recipient_recipient_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{InternalMessageRecipientsColumns[6], InternalMessageRecipientsColumns[7], InternalMessageRecipientsColumns[1]},
+				Columns: []*schema.Column{InternalMessageRecipientsColumns[5], InternalMessageRecipientsColumns[6], InternalMessageRecipientsColumns[1]},
 			},
 			{
 				Name:    "uq_internal_msg_recipient_message_recipient",
 				Unique:  true,
-				Columns: []*schema.Column{InternalMessageRecipientsColumns[5], InternalMessageRecipientsColumns[6]},
+				Columns: []*schema.Column{InternalMessageRecipientsColumns[4], InternalMessageRecipientsColumns[5]},
 			},
 		},
 	}
@@ -511,7 +469,6 @@ var (
 	SysLoginAuditLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUint32, Increment: true, Comment: "id"},
 		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "user_id", Type: field.TypeUint32, Nullable: true, Comment: "操作者用户ID"},
 		{Name: "username", Type: field.TypeString, Nullable: true, Comment: "操作者账号名"},
 		{Name: "ip_address", Type: field.TypeString, Nullable: true, Comment: "IP地址"},
@@ -541,57 +498,47 @@ var (
 			{
 				Name:    "loginauditlog_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[3]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[2]},
 			},
 			{
 				Name:    "loginauditlog_username",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[4]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[3]},
 			},
 			{
 				Name:    "loginauditlog_ip_address",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[5]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[4]},
 			},
 			{
 				Name:    "loginauditlog_ip_address_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[5], SysLoginAuditLogsColumns[1]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[4], SysLoginAuditLogsColumns[1]},
 			},
 			{
 				Name:    "loginauditlog_session_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[7]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[6]},
 			},
 			{
 				Name:    "loginauditlog_request_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[9]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[8]},
 			},
 			{
 				Name:    "loginauditlog_action_type",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[11]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[10]},
 			},
 			{
 				Name:    "loginauditlog_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[12]},
-			},
-			{
-				Name:    "loginauditlog_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[2]},
+				Columns: []*schema.Column{SysLoginAuditLogsColumns[11]},
 			},
 			{
 				Name:    "loginauditlog_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{SysLoginAuditLogsColumns[1]},
-			},
-			{
-				Name:    "loginauditlog_tenant_id_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{SysLoginAuditLogsColumns[2], SysLoginAuditLogsColumns[1]},
 			},
 		},
 	}
@@ -604,7 +551,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
 		{Name: "user_id", Type: field.TypeUint32, Comment: "用户ID"},
 		{Name: "org_unit_id", Type: field.TypeUint32, Nullable: true, Comment: "组织架构ID（单一，冗余/互斥）"},
@@ -626,64 +572,54 @@ var (
 		PrimaryKey: []*schema.Column{SysMembershipsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_sys_membership_tenant_user",
+				Name:    "uix_sys_membership_user",
 				Unique:  true,
-				Columns: []*schema.Column{SysMembershipsColumns[7], SysMembershipsColumns[9]},
+				Columns: []*schema.Column{SysMembershipsColumns[8]},
 			},
 			{
-				Name:    "uix_sys_membership_tenant_user_primary",
+				Name:    "uix_sys_membership_user_primary",
 				Unique:  true,
-				Columns: []*schema.Column{SysMembershipsColumns[7], SysMembershipsColumns[9], SysMembershipsColumns[13]},
+				Columns: []*schema.Column{SysMembershipsColumns[8], SysMembershipsColumns[12]},
 			},
 			{
-				Name:    "idx_sys_membership_tenant_user_status_start_at",
+				Name:    "idx_sys_membership_user_status_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[7], SysMembershipsColumns[9], SysMembershipsColumns[19], SysMembershipsColumns[14]},
-			},
-			{
-				Name:    "idx_sys_membership_user_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[9]},
-			},
-			{
-				Name:    "idx_sys_membership_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[7]},
+				Columns: []*schema.Column{SysMembershipsColumns[8], SysMembershipsColumns[18], SysMembershipsColumns[13]},
 			},
 			{
 				Name:    "idx_sys_membership_org_unit_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[10]},
+				Columns: []*schema.Column{SysMembershipsColumns[9]},
 			},
 			{
 				Name:    "idx_sys_membership_role_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[12]},
+				Columns: []*schema.Column{SysMembershipsColumns[11]},
 			},
 			{
 				Name:    "idx_sys_membership_position_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[11]},
+				Columns: []*schema.Column{SysMembershipsColumns[10]},
 			},
 			{
 				Name:    "idx_sys_membership_assigned_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[17]},
+				Columns: []*schema.Column{SysMembershipsColumns[16]},
 			},
 			{
 				Name:    "idx_sys_membership_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[19]},
+				Columns: []*schema.Column{SysMembershipsColumns[18]},
 			},
 			{
 				Name:    "idx_sys_membership_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[14]},
+				Columns: []*schema.Column{SysMembershipsColumns[13]},
 			},
 			{
 				Name:    "idx_sys_membership_end_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipsColumns[15]},
+				Columns: []*schema.Column{SysMembershipsColumns[14]},
 			},
 			{
 				Name:    "idx_sys_membership_created_by_created_at",
@@ -706,7 +642,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
 		{Name: "membership_id", Type: field.TypeUint32, Comment: "membership ID"},
 		{Name: "org_unit_id", Type: field.TypeUint32, Comment: "组织单元 ID"},
@@ -727,84 +662,69 @@ var (
 		PrimaryKey: []*schema.Column{SysMembershipOrgUnitsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_mou_tenant_mem_org_pos_role",
+				Name:    "uix_mou_mem_org_pos_role",
 				Unique:  true,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[7], SysMembershipOrgUnitsColumns[9], SysMembershipOrgUnitsColumns[10], SysMembershipOrgUnitsColumns[11], SysMembershipOrgUnitsColumns[12]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[8], SysMembershipOrgUnitsColumns[9], SysMembershipOrgUnitsColumns[10], SysMembershipOrgUnitsColumns[11]},
 			},
 			{
-				Name:    "uix_mou_tenant_membership_primary",
+				Name:    "uix_mou_membership_primary",
 				Unique:  true,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[7], SysMembershipOrgUnitsColumns[9], SysMembershipOrgUnitsColumns[17]},
-			},
-			{
-				Name:    "idx_mou_tenant_membership",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[7], SysMembershipOrgUnitsColumns[9]},
-			},
-			{
-				Name:    "idx_mou_tenant_org_unit",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[7], SysMembershipOrgUnitsColumns[10]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[8], SysMembershipOrgUnitsColumns[16]},
 			},
 			{
 				Name:    "idx_mou_membership_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[9]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[8]},
 			},
 			{
 				Name:    "idx_mou_org_unit_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[10]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[9]},
 			},
 			{
 				Name:    "idx_mou_position_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[11]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[10]},
 			},
 			{
 				Name:    "idx_mou_role_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[12]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[11]},
 			},
 			{
 				Name:    "idx_mou_assigned_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[16]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[15]},
 			},
 			{
 				Name:    "idx_mou_is_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[17]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[16]},
 			},
 			{
 				Name:    "idx_mou_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[18]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[17]},
 			},
 			{
 				Name:    "idx_mou_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[13]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[12]},
 			},
 			{
 				Name:    "idx_mou_end_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[14]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[13]},
 			},
 			{
 				Name:    "idx_mou_assigned_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[15]},
+				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[14]},
 			},
 			{
 				Name:    "idx_mou_created_by_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[4], SysMembershipOrgUnitsColumns[1]},
-			},
-			{
-				Name:    "idx_mou_tenant_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipOrgUnitsColumns[7], SysMembershipOrgUnitsColumns[1]},
 			},
 			{
 				Name:    "idx_mou_created_at",
@@ -822,7 +742,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
 		{Name: "membership_id", Type: field.TypeUint32, Comment: "membership ID"},
 		{Name: "position_id", Type: field.TypeUint32, Comment: "岗位ID"},
@@ -841,59 +760,39 @@ var (
 		PrimaryKey: []*schema.Column{SysMembershipPositionsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_mp_tenant_membership_pos",
+				Name:    "uix_mp_membership_pos",
 				Unique:  true,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[7], SysMembershipPositionsColumns[9], SysMembershipPositionsColumns[10]},
+				Columns: []*schema.Column{SysMembershipPositionsColumns[8], SysMembershipPositionsColumns[9]},
 			},
 			{
-				Name:    "idx_mp_tenant_membership",
+				Name:    "idx_mp_membership_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[7], SysMembershipPositionsColumns[9]},
-			},
-			{
-				Name:    "idx_mp_tenant_position",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[7], SysMembershipPositionsColumns[10]},
-			},
-			{
-				Name:    "idx_mp_tenant_membership_primary",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[7], SysMembershipPositionsColumns[9], SysMembershipPositionsColumns[11]},
-			},
-			{
-				Name:    "idx_mp_tenant_assigned_by",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[7], SysMembershipPositionsColumns[15]},
+				Columns: []*schema.Column{SysMembershipPositionsColumns[8], SysMembershipPositionsColumns[10]},
 			},
 			{
 				Name:    "idx_mp_assigned_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[15]},
+				Columns: []*schema.Column{SysMembershipPositionsColumns[14]},
 			},
 			{
 				Name:    "idx_mp_membership_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[9]},
+				Columns: []*schema.Column{SysMembershipPositionsColumns[8]},
 			},
 			{
 				Name:    "idx_mp_position_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[10]},
-			},
-			{
-				Name:    "idx_mp_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[7]},
+				Columns: []*schema.Column{SysMembershipPositionsColumns[9]},
 			},
 			{
 				Name:    "idx_mp_is_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[11]},
+				Columns: []*schema.Column{SysMembershipPositionsColumns[10]},
 			},
 			{
 				Name:    "idx_mp_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipPositionsColumns[16]},
+				Columns: []*schema.Column{SysMembershipPositionsColumns[15]},
 			},
 		},
 	}
@@ -906,7 +805,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "membership_id", Type: field.TypeUint32, Comment: "membership ID"},
 		{Name: "role_id", Type: field.TypeUint32, Comment: "角色ID"},
 		{Name: "start_at", Type: field.TypeTime, Nullable: true, Comment: "生效时间（UTC）"},
@@ -924,59 +822,39 @@ var (
 		PrimaryKey: []*schema.Column{SysMembershipRolesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_mr_tenant_membership_role",
+				Name:    "uix_mr_membership_role",
 				Unique:  true,
-				Columns: []*schema.Column{SysMembershipRolesColumns[7], SysMembershipRolesColumns[8], SysMembershipRolesColumns[9]},
-			},
-			{
-				Name:    "idx_mr_tenant_membership",
-				Unique:  false,
 				Columns: []*schema.Column{SysMembershipRolesColumns[7], SysMembershipRolesColumns[8]},
 			},
 			{
-				Name:    "idx_mr_tenant_role",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipRolesColumns[7], SysMembershipRolesColumns[9]},
-			},
-			{
-				Name:    "idx_mr_tenant_membership_primary",
-				Unique:  false,
-				Columns: []*schema.Column{SysMembershipRolesColumns[7], SysMembershipRolesColumns[8], SysMembershipRolesColumns[14]},
-			},
-			{
-				Name:    "idx_mr_tenant_assigned_by",
+				Name:    "idx_mr_membership_primary",
 				Unique:  false,
 				Columns: []*schema.Column{SysMembershipRolesColumns[7], SysMembershipRolesColumns[13]},
 			},
 			{
 				Name:    "idx_mr_assigned_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipRolesColumns[13]},
+				Columns: []*schema.Column{SysMembershipRolesColumns[12]},
 			},
 			{
 				Name:    "idx_mr_role_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipRolesColumns[9]},
-			},
-			{
-				Name:    "idx_mr_membership_id",
-				Unique:  false,
 				Columns: []*schema.Column{SysMembershipRolesColumns[8]},
 			},
 			{
-				Name:    "idx_mr_tenant_id",
+				Name:    "idx_mr_membership_id",
 				Unique:  false,
 				Columns: []*schema.Column{SysMembershipRolesColumns[7]},
 			},
 			{
 				Name:    "idx_mr_is_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipRolesColumns[14]},
+				Columns: []*schema.Column{SysMembershipRolesColumns[13]},
 			},
 			{
 				Name:    "idx_mr_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysMembershipRolesColumns[15]},
+				Columns: []*schema.Column{SysMembershipRolesColumns[14]},
 			},
 		},
 	}
@@ -1071,7 +949,6 @@ var (
 	SysOperationAuditLogsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUint32, Increment: true, Comment: "id"},
 		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "user_id", Type: field.TypeUint32, Nullable: true, Comment: "操作者用户ID"},
 		{Name: "username", Type: field.TypeString, Nullable: true, Comment: "操作者账号名"},
 		{Name: "resource_type", Type: field.TypeString, Nullable: true, Comment: "资源类型"},
@@ -1100,37 +977,32 @@ var (
 			{
 				Name:    "operationauditlog_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[3]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[2]},
 			},
 			{
 				Name:    "operationauditlog_username",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[4]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[3]},
 			},
 			{
 				Name:    "operationauditlog_request_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[11]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[10]},
 			},
 			{
 				Name:    "operationauditlog_trace_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[12]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[11]},
 			},
 			{
 				Name:    "operationauditlog_ip_address",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[15]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[14]},
 			},
 			{
 				Name:    "operationauditlog_ip_address_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[15], SysOperationAuditLogsColumns[1]},
-			},
-			{
-				Name:    "operationauditlog_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[2]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[14], SysOperationAuditLogsColumns[1]},
 			},
 			{
 				Name:    "operationauditlog_created_at",
@@ -1138,44 +1010,39 @@ var (
 				Columns: []*schema.Column{SysOperationAuditLogsColumns[1]},
 			},
 			{
-				Name:    "operationauditlog_tenant_id_created_at",
+				Name:    "operationauditlog_user_id_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{SysOperationAuditLogsColumns[2], SysOperationAuditLogsColumns[1]},
 			},
 			{
-				Name:    "operationauditlog_tenant_id_user_id_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[2], SysOperationAuditLogsColumns[3], SysOperationAuditLogsColumns[1]},
-			},
-			{
 				Name:    "operationauditlog_resource_type_resource_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[5], SysOperationAuditLogsColumns[6]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[4], SysOperationAuditLogsColumns[5]},
 			},
 			{
 				Name:    "operationauditlog_action",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[7]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[6]},
 			},
 			{
 				Name:    "operationauditlog_action_success_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[7], SysOperationAuditLogsColumns[13], SysOperationAuditLogsColumns[1]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[6], SysOperationAuditLogsColumns[12], SysOperationAuditLogsColumns[1]},
 			},
 			{
 				Name:    "operationauditlog_sensitive_level",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[10]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[9]},
 			},
 			{
 				Name:    "operationauditlog_success",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[13]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[12]},
 			},
 			{
 				Name:    "operationauditlog_log_hash",
 				Unique:  false,
-				Columns: []*schema.Column{SysOperationAuditLogsColumns[18]},
+				Columns: []*schema.Column{SysOperationAuditLogsColumns[17]},
 			},
 		},
 	}
@@ -1190,7 +1057,6 @@ var (
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
 		{Name: "status", Type: field.TypeEnum, Comment: "状态", Enums: []string{"OFF", "ON"}, Default: "ON"},
 		{Name: "sort_order", Type: field.TypeUint32, Nullable: true, Comment: "排序值（越小越靠前）", Default: 0},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
 		{Name: "description", Type: field.TypeString, Nullable: true, Comment: "描述"},
 		{Name: "path", Type: field.TypeString, Nullable: true, Size: 512, Comment: "树路径，规范： 根节点: /，非根节点: /1/2/3/（以 / 开头且以 / 结尾）。禁止空字符串（NULL 表示未设置）。"},
@@ -1226,86 +1092,76 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "sys_org_units_sys_org_units_children",
-				Columns:    []*schema.Column{SysOrgUnitsColumns[34]},
+				Columns:    []*schema.Column{SysOrgUnitsColumns[33]},
 				RefColumns: []*schema.Column{SysOrgUnitsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_org_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9]},
-			},
-			{
-				Name:    "uix_org_tenant_parent_name",
+				Name:    "uix_org_parent_name",
 				Unique:  true,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[34], SysOrgUnitsColumns[13]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[33], SysOrgUnitsColumns[12]},
 			},
 			{
-				Name:    "uix_org_tenant_parent_path",
+				Name:    "uix_org_parent_path",
 				Unique:  true,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[34], SysOrgUnitsColumns[12]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[33], SysOrgUnitsColumns[11]},
 			},
 			{
-				Name:    "idx_org_tenant_path",
+				Name:    "idx_org_path",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[12]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[11]},
 			},
 			{
 				Name:    "idx_org_parent_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[34]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[33]},
 			},
 			{
 				Name:    "idx_org_leader_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[15]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[14]},
 			},
 			{
 				Name:    "idx_org_contact_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[32]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[31]},
 			},
 			{
 				Name:    "idx_org_type",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[16]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[15]},
 			},
 			{
 				Name:    "idx_org_external_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[18]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[17]},
 			},
 			{
 				Name:    "idx_org_is_legal_entity",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[19]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[18]},
 			},
 			{
 				Name:    "idx_org_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[30]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[29]},
 			},
 			{
 				Name:    "idx_org_end_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[31]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[30]},
 			},
 			{
-				Name:    "uix_org_tenant_code",
+				Name:    "uix_org_code",
 				Unique:  true,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[14]},
+				Columns: []*schema.Column{SysOrgUnitsColumns[13]},
 			},
 			{
 				Name:    "idx_org_created_by_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{SysOrgUnitsColumns[4], SysOrgUnitsColumns[1]},
-			},
-			{
-				Name:    "idx_org_tenant_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{SysOrgUnitsColumns[9], SysOrgUnitsColumns[1]},
 			},
 			{
 				Name:    "idx_org_created_at",
@@ -1531,7 +1387,6 @@ var (
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
 		{Name: "sort_order", Type: field.TypeUint32, Nullable: true, Comment: "排序值（越小越靠前）", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "status", Type: field.TypeEnum, Comment: "状态", Enums: []string{"OFF", "ON"}, Default: "ON"},
 		{Name: "name", Type: field.TypeString, Comment: "职位名称"},
 		{Name: "code", Type: field.TypeString, Comment: "唯一编码"},
@@ -1555,74 +1410,44 @@ var (
 		PrimaryKey: []*schema.Column{SysPositionsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_sys_positions_tenant_code",
+				Name:    "uix_sys_positions_code",
 				Unique:  true,
-				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[12]},
-			},
-			{
-				Name:    "idx_sys_positions_code",
-				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[12]},
-			},
-			{
-				Name:    "idx_sys_positions_tenant_name",
-				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[11]},
+				Columns: []*schema.Column{SysPositionsColumns[11]},
 			},
 			{
 				Name:    "idx_sys_positions_name",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[11]},
-			},
-			{
-				Name:    "idx_sys_positions_tenant_org_unit_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[13]},
+				Columns: []*schema.Column{SysPositionsColumns[10]},
 			},
 			{
 				Name:    "idx_sys_positions_org_unit_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[13]},
-			},
-			{
-				Name:    "idx_sys_positions_tenant_reports_to",
-				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[14]},
+				Columns: []*schema.Column{SysPositionsColumns[12]},
 			},
 			{
 				Name:    "idx_sys_positions_reports_to",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[14]},
-			},
-			{
-				Name:    "idx_sys_positions_tenant_type",
-				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[21]},
+				Columns: []*schema.Column{SysPositionsColumns[13]},
 			},
 			{
 				Name:    "idx_sys_positions_type",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[21]},
-			},
-			{
-				Name:    "idx_sys_positions_tenant_is_key",
-				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[9], SysPositionsColumns[20]},
+				Columns: []*schema.Column{SysPositionsColumns[20]},
 			},
 			{
 				Name:    "idx_sys_positions_is_key",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[20]},
+				Columns: []*schema.Column{SysPositionsColumns[19]},
 			},
 			{
 				Name:    "idx_sys_positions_level",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[18]},
+				Columns: []*schema.Column{SysPositionsColumns[17]},
 			},
 			{
 				Name:    "idx_sys_positions_headcount",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[19]},
+				Columns: []*schema.Column{SysPositionsColumns[18]},
 			},
 			{
 				Name:    "idx_sys_positions_sort_order",
@@ -1632,27 +1457,22 @@ var (
 			{
 				Name:    "idx_sys_positions_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[10]},
+				Columns: []*schema.Column{SysPositionsColumns[9]},
 			},
 			{
 				Name:    "idx_sys_positions_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[22]},
+				Columns: []*schema.Column{SysPositionsColumns[21]},
 			},
 			{
 				Name:    "idx_sys_positions_end_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[23]},
+				Columns: []*schema.Column{SysPositionsColumns[22]},
 			},
 			{
 				Name:    "idx_sys_positions_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{SysPositionsColumns[1]},
-			},
-			{
-				Name:    "idx_sys_positions_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysPositionsColumns[9]},
 			},
 		},
 	}
@@ -1668,12 +1488,11 @@ var (
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
 		{Name: "description", Type: field.TypeString, Nullable: true, Comment: "描述"},
 		{Name: "sort_order", Type: field.TypeUint32, Nullable: true, Comment: "排序值（越小越靠前）", Default: 0},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "status", Type: field.TypeEnum, Comment: "状态", Enums: []string{"OFF", "ON"}, Default: "ON"},
 		{Name: "name", Type: field.TypeString, Nullable: true, Comment: "角色名称"},
 		{Name: "code", Type: field.TypeString, Nullable: true, Comment: "角色标识"},
 		{Name: "is_protected", Type: field.TypeBool, Comment: "是否受保护的角色", Default: false},
-		{Name: "type", Type: field.TypeEnum, Comment: "角色类型", Enums: []string{"SYSTEM", "TEMPLATE", "TENANT"}, Default: "TENANT"},
+		{Name: "type", Type: field.TypeEnum, Comment: "角色类型", Enums: []string{"SYSTEM", "TEMPLATE"}, Default: "SYSTEM"},
 		{Name: "data_scope", Type: field.TypeEnum, Comment: "数据权限范围", Enums: []string{"ALL", "SELF", "UNIT_ONLY", "UNIT_AND_CHILD", "SELECTED_UNITS"}, Default: "ALL"},
 	}
 	// SysRolesTable holds the schema information for the "sys_roles" table.
@@ -1684,39 +1503,24 @@ var (
 		PrimaryKey: []*schema.Column{SysRolesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_sys_roles_tenant_code",
+				Name:    "uix_sys_roles_code",
 				Unique:  true,
-				Columns: []*schema.Column{SysRolesColumns[10], SysRolesColumns[13]},
-			},
-			{
-				Name:    "idx_sys_roles_tenant_name",
-				Unique:  false,
-				Columns: []*schema.Column{SysRolesColumns[10], SysRolesColumns[12]},
+				Columns: []*schema.Column{SysRolesColumns[12]},
 			},
 			{
 				Name:    "idx_sys_roles_name",
 				Unique:  false,
-				Columns: []*schema.Column{SysRolesColumns[12]},
-			},
-			{
-				Name:    "idx_sys_roles_code",
-				Unique:  false,
-				Columns: []*schema.Column{SysRolesColumns[13]},
-			},
-			{
-				Name:    "idx_sys_roles_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysRolesColumns[10]},
+				Columns: []*schema.Column{SysRolesColumns[11]},
 			},
 			{
 				Name:    "idx_sys_roles_is_protected",
 				Unique:  false,
-				Columns: []*schema.Column{SysRolesColumns[14]},
+				Columns: []*schema.Column{SysRolesColumns[13]},
 			},
 			{
 				Name:    "idx_sys_roles_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysRolesColumns[11]},
+				Columns: []*schema.Column{SysRolesColumns[10]},
 			},
 			{
 				Name:    "idx_sys_roles_sort_order",
@@ -1744,7 +1548,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "role_id", Type: field.TypeUint32, Comment: "角色ID（关联sys_roles.id）"},
 		{Name: "resource", Type: field.TypeString, Size: 128, Comment: "资源名（proto 消息名，如 User）"},
 		{Name: "field_name", Type: field.TypeString, Size: 128, Comment: "字段名（proto 字段 json_name，如 email）"},
@@ -1757,14 +1560,14 @@ var (
 		PrimaryKey: []*schema.Column{SysRoleFieldPermissionsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_rfp_tenant_role_resource_field",
+				Name:    "uix_rfp_role_resource_field",
 				Unique:  true,
-				Columns: []*schema.Column{SysRoleFieldPermissionsColumns[7], SysRoleFieldPermissionsColumns[8], SysRoleFieldPermissionsColumns[9], SysRoleFieldPermissionsColumns[10]},
+				Columns: []*schema.Column{SysRoleFieldPermissionsColumns[7], SysRoleFieldPermissionsColumns[8], SysRoleFieldPermissionsColumns[9]},
 			},
 			{
-				Name:    "idx_rfp_tenant_role",
+				Name:    "idx_rfp_role",
 				Unique:  false,
-				Columns: []*schema.Column{SysRoleFieldPermissionsColumns[7], SysRoleFieldPermissionsColumns[8]},
+				Columns: []*schema.Column{SysRoleFieldPermissionsColumns[7]},
 			},
 		},
 	}
@@ -1777,7 +1580,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "role_id", Type: field.TypeUint32, Nullable: true, Comment: "角色ID"},
 		{Name: "is_template", Type: field.TypeBool, Nullable: true, Comment: "是否是模版", Default: false},
 		{Name: "template_for", Type: field.TypeString, Nullable: true, Comment: "模板适用对象"},
@@ -1785,8 +1587,8 @@ var (
 		{Name: "last_synced_version", Type: field.TypeInt32, Nullable: true, Comment: "上次同步的版本号"},
 		{Name: "last_synced_at", Type: field.TypeTime, Nullable: true, Comment: "最后同步时间"},
 		{Name: "sync_policy", Type: field.TypeEnum, Nullable: true, Comment: "同步策略", Enums: []string{"AUTO", "MANUAL", "BLOCKED"}, Default: "AUTO"},
-		{Name: "scope", Type: field.TypeEnum, Nullable: true, Comment: "作用域", Enums: []string{"PLATFORM", "TENANT"}, Default: "TENANT"},
-		{Name: "custom_overrides", Type: field.TypeJSON, Comment: "租户自定义覆盖项"},
+		{Name: "scope", Type: field.TypeEnum, Nullable: true, Comment: "作用域", Enums: []string{"PLATFORM"}, Default: "PLATFORM"},
+		{Name: "custom_overrides", Type: field.TypeJSON, Comment: "自定义覆盖项"},
 	}
 	// SysRoleMetadataTable holds the schema information for the "sys_role_metadata" table.
 	SysRoleMetadataTable = &schema.Table{
@@ -1796,29 +1598,29 @@ var (
 		PrimaryKey: []*schema.Column{SysRoleMetadataColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_role_metadata_tenant_role",
+				Name:    "idx_role_metadata_role",
 				Unique:  true,
-				Columns: []*schema.Column{SysRoleMetadataColumns[7], SysRoleMetadataColumns[8]},
+				Columns: []*schema.Column{SysRoleMetadataColumns[7]},
 			},
 			{
 				Name:    "idx_role_metadata_template_lookup",
 				Unique:  false,
-				Columns: []*schema.Column{SysRoleMetadataColumns[7], SysRoleMetadataColumns[9], SysRoleMetadataColumns[10]},
+				Columns: []*schema.Column{SysRoleMetadataColumns[8], SysRoleMetadataColumns[9]},
 			},
 			{
 				Name:    "idx_role_metadata_scope_role",
 				Unique:  false,
-				Columns: []*schema.Column{SysRoleMetadataColumns[7], SysRoleMetadataColumns[15], SysRoleMetadataColumns[8]},
+				Columns: []*schema.Column{SysRoleMetadataColumns[14], SysRoleMetadataColumns[7]},
 			},
 			{
 				Name:    "idx_role_metadata_last_synced_version",
 				Unique:  false,
-				Columns: []*schema.Column{SysRoleMetadataColumns[7], SysRoleMetadataColumns[12]},
+				Columns: []*schema.Column{SysRoleMetadataColumns[11]},
 			},
 			{
 				Name:    "idx_role_metadata_last_synced_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysRoleMetadataColumns[7], SysRoleMetadataColumns[13]},
+				Columns: []*schema.Column{SysRoleMetadataColumns[12]},
 			},
 		},
 	}
@@ -1831,7 +1633,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "role_id", Type: field.TypeUint32, Comment: "角色ID（关联sys_roles.id）"},
 		{Name: "org_unit_id", Type: field.TypeUint32, Comment: "组织单元ID（关联org_units.id）"},
 	}
@@ -1843,14 +1644,14 @@ var (
 		PrimaryKey: []*schema.Column{SysRoleOrgUnitsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_rou_tenant_role_org_unit",
+				Name:    "uix_rou_role_org_unit",
 				Unique:  true,
-				Columns: []*schema.Column{SysRoleOrgUnitsColumns[7], SysRoleOrgUnitsColumns[8], SysRoleOrgUnitsColumns[9]},
+				Columns: []*schema.Column{SysRoleOrgUnitsColumns[7], SysRoleOrgUnitsColumns[8]},
 			},
 			{
-				Name:    "idx_rou_tenant_role",
+				Name:    "idx_rou_role",
 				Unique:  false,
-				Columns: []*schema.Column{SysRoleOrgUnitsColumns[7], SysRoleOrgUnitsColumns[8]},
+				Columns: []*schema.Column{SysRoleOrgUnitsColumns[7]},
 			},
 		},
 	}
@@ -1863,7 +1664,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "status", Type: field.TypeEnum, Comment: "状态", Enums: []string{"OFF", "ON"}, Default: "ON"},
 		{Name: "role_id", Type: field.TypeUint32, Comment: "API资源ID（关联sys_apis.id）"},
 		{Name: "permission_id", Type: field.TypeUint32, Comment: "权限ID（关联sys_permissions.id）"},
@@ -1878,39 +1678,19 @@ var (
 		PrimaryKey: []*schema.Column{SysRolePermissionsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_rp_tenant_role_permission",
-				Unique:  true,
-				Columns: []*schema.Column{SysRolePermissionsColumns[7], SysRolePermissionsColumns[9], SysRolePermissionsColumns[10]},
-			},
-			{
 				Name:    "uix_rp_role_permission",
 				Unique:  true,
-				Columns: []*schema.Column{SysRolePermissionsColumns[9], SysRolePermissionsColumns[10]},
-			},
-			{
-				Name:    "idx_rp_tenant_role",
-				Unique:  false,
-				Columns: []*schema.Column{SysRolePermissionsColumns[7], SysRolePermissionsColumns[9]},
-			},
-			{
-				Name:    "idx_rp_tenant_permission",
-				Unique:  false,
-				Columns: []*schema.Column{SysRolePermissionsColumns[7], SysRolePermissionsColumns[10]},
+				Columns: []*schema.Column{SysRolePermissionsColumns[8], SysRolePermissionsColumns[9]},
 			},
 			{
 				Name:    "idx_rp_role_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysRolePermissionsColumns[9]},
+				Columns: []*schema.Column{SysRolePermissionsColumns[8]},
 			},
 			{
 				Name:    "idx_rp_permission_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysRolePermissionsColumns[10]},
-			},
-			{
-				Name:    "idx_rp_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysRolePermissionsColumns[7]},
+				Columns: []*schema.Column{SysRolePermissionsColumns[9]},
 			},
 			{
 				Name:    "idx_rp_created_at",
@@ -1968,7 +1748,6 @@ var (
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "type", Type: field.TypeEnum, Nullable: true, Comment: "任务类型", Enums: []string{"PERIODIC", "DELAY", "WAIT_RESULT"}, Default: "PERIODIC"},
 		{Name: "type_name", Type: field.TypeString, Nullable: true, Comment: "任务执行类型名"},
 		{Name: "task_payload", Type: field.TypeString, Nullable: true, Comment: "任务数据", SchemaType: map[string]string{"mysql": "json", "postgres": "jsonb"}},
@@ -1984,29 +1763,29 @@ var (
 		PrimaryKey: []*schema.Column{SysTasksColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_sys_task_tenant_type_name",
+				Name:    "idx_sys_task_type_name",
 				Unique:  true,
-				Columns: []*schema.Column{SysTasksColumns[8], SysTasksColumns[10]},
+				Columns: []*schema.Column{SysTasksColumns[9]},
 			},
 			{
-				Name:    "idx_sys_task_tenant_type",
+				Name:    "idx_sys_task_type",
 				Unique:  false,
-				Columns: []*schema.Column{SysTasksColumns[8], SysTasksColumns[9]},
+				Columns: []*schema.Column{SysTasksColumns[8]},
 			},
 			{
-				Name:    "idx_sys_task_tenant_enable_created_at",
+				Name:    "idx_sys_task_enable_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysTasksColumns[8], SysTasksColumns[14], SysTasksColumns[1]},
+				Columns: []*schema.Column{SysTasksColumns[13], SysTasksColumns[1]},
 			},
 			{
-				Name:    "idx_sys_task_tenant_created_by_created_at",
+				Name:    "idx_sys_task_created_by_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysTasksColumns[8], SysTasksColumns[4], SysTasksColumns[1]},
+				Columns: []*schema.Column{SysTasksColumns[4], SysTasksColumns[1]},
 			},
 			{
-				Name:    "idx_sys_task_tenant_created_at",
+				Name:    "idx_sys_task_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysTasksColumns[8], SysTasksColumns[1]},
+				Columns: []*schema.Column{SysTasksColumns[1]},
 			},
 		},
 	}
@@ -2020,7 +1799,6 @@ var (
 		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "username", Type: field.TypeString, Nullable: true, Comment: "用户名"},
 		{Name: "nickname", Type: field.TypeString, Nullable: true, Comment: "昵称"},
 		{Name: "realname", Type: field.TypeString, Nullable: true, Comment: "真实名字"},
@@ -2046,39 +1824,39 @@ var (
 		PrimaryKey: []*schema.Column{SysUsersColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_sys_user_tenant_username",
+				Name:    "idx_sys_user_username",
 				Unique:  true,
-				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[9]},
+				Columns: []*schema.Column{SysUsersColumns[8]},
 			},
 			{
-				Name:    "idx_sys_user_tenant_email",
+				Name:    "idx_sys_user_email",
 				Unique:  true,
-				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[12]},
+				Columns: []*schema.Column{SysUsersColumns[11]},
 			},
 			{
-				Name:    "idx_sys_user_tenant_mobile",
+				Name:    "idx_sys_user_mobile",
 				Unique:  false,
-				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[13]},
+				Columns: []*schema.Column{SysUsersColumns[12]},
 			},
 			{
-				Name:    "idx_sys_user_tenant_last_login_at",
+				Name:    "idx_sys_user_last_login_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[21]},
+				Columns: []*schema.Column{SysUsersColumns[20]},
 			},
 			{
-				Name:    "idx_sys_user_tenant_last_login_ip",
+				Name:    "idx_sys_user_last_login_ip",
 				Unique:  false,
-				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[22]},
+				Columns: []*schema.Column{SysUsersColumns[21]},
 			},
 			{
-				Name:    "idx_sys_user_tenant_created_by",
+				Name:    "idx_sys_user_created_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[1]},
+				Columns: []*schema.Column{SysUsersColumns[1]},
 			},
 			{
-				Name:    "idx_sys_user_tenant_created_at",
+				Name:    "idx_sys_user_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysUsersColumns[8], SysUsersColumns[4]},
+				Columns: []*schema.Column{SysUsersColumns[4]},
 			},
 		},
 	}
@@ -2088,7 +1866,6 @@ var (
 		{Name: "created_at", Type: field.TypeTime, Nullable: true, Comment: "创建时间"},
 		{Name: "updated_at", Type: field.TypeTime, Nullable: true, Comment: "更新时间"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, Comment: "删除时间"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "user_id", Type: field.TypeUint32, Nullable: true, Comment: "关联主表的用户ID"},
 		{Name: "identity_type", Type: field.TypeEnum, Nullable: true, Comment: "认证方式类型", Enums: []string{"USERNAME", "USERID", "EMAIL", "PHONE", "SOCIAL_OAUTH", "ENTERPRISE_SSO", "IDENTITY_API_KEY", "DEVICE_ID", "CUSTOM"}, Default: "USERNAME"},
 		{Name: "identifier", Type: field.TypeString, Nullable: true, Comment: "身份唯一标识符"},
@@ -2114,44 +1891,44 @@ var (
 		PrimaryKey: []*schema.Column{SysUserCredentialsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "idx_sys_user_cred_tenant_uid_identity_identifier",
+				Name:    "idx_sys_user_cred_uid_identity_identifier",
 				Unique:  true,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[5], SysUserCredentialsColumns[6], SysUserCredentialsColumns[7]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[5], SysUserCredentialsColumns[6]},
 			},
 			{
-				Name:    "idx_sys_user_cred_tenant_identifier",
+				Name:    "idx_sys_user_cred_identifier",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[7]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[6]},
 			},
 			{
-				Name:    "idx_sys_user_cred_tenant_user_id",
+				Name:    "idx_sys_user_cred_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[5]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[4]},
 			},
 			{
-				Name:    "idx_sys_user_cred_tenant_provider_account",
+				Name:    "idx_sys_user_cred_provider_account",
 				Unique:  true,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[13], SysUserCredentialsColumns[14]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[12], SysUserCredentialsColumns[13]},
 			},
 			{
-				Name:    "idx_sys_user_cred_tenant_provider",
+				Name:    "idx_sys_user_cred_provider",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[13]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[12]},
 			},
 			{
-				Name:    "idx_sys_user_cred_tenant_is_primary",
+				Name:    "idx_sys_user_cred_is_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[10]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[9]},
 			},
 			{
-				Name:    "idx_sys_user_cred_tenant_status_created_at",
+				Name:    "idx_sys_user_cred_status_created_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[11], SysUserCredentialsColumns[1]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[10], SysUserCredentialsColumns[1]},
 			},
 			{
-				Name:    "idx_sys_user_cred_tenant_activate_expires_at",
+				Name:    "idx_sys_user_cred_activate_expires_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserCredentialsColumns[4], SysUserCredentialsColumns[16]},
+				Columns: []*schema.Column{SysUserCredentialsColumns[15]},
 			},
 		},
 	}
@@ -2164,7 +1941,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
 		{Name: "user_id", Type: field.TypeUint32, Comment: "用户ID"},
 		{Name: "org_unit_id", Type: field.TypeUint32, Comment: "组织单元 ID"},
@@ -2184,79 +1960,64 @@ var (
 		PrimaryKey: []*schema.Column{SysUserOrgUnitsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_uou_tenant_user_org_pos",
+				Name:    "uix_uou_user_org_pos",
 				Unique:  true,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[7], SysUserOrgUnitsColumns[9], SysUserOrgUnitsColumns[10], SysUserOrgUnitsColumns[11]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[8], SysUserOrgUnitsColumns[9], SysUserOrgUnitsColumns[10]},
 			},
 			{
-				Name:    "uix_uou_tenant_user_primary",
+				Name:    "uix_uou_user_primary",
 				Unique:  true,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[7], SysUserOrgUnitsColumns[9], SysUserOrgUnitsColumns[16]},
-			},
-			{
-				Name:    "idx_uou_tenant_user",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[7], SysUserOrgUnitsColumns[9]},
-			},
-			{
-				Name:    "idx_uou_tenant_org_unit",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[7], SysUserOrgUnitsColumns[10]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[8], SysUserOrgUnitsColumns[15]},
 			},
 			{
 				Name:    "idx_uou_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[9]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[8]},
 			},
 			{
 				Name:    "idx_uou_org_unit_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[10]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[9]},
 			},
 			{
 				Name:    "idx_uou_position_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[11]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[10]},
 			},
 			{
 				Name:    "idx_uou_assigned_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[15]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[14]},
 			},
 			{
 				Name:    "idx_uou_is_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[16]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[15]},
 			},
 			{
 				Name:    "idx_uou_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[17]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[16]},
 			},
 			{
 				Name:    "idx_uou_start_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[12]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[11]},
 			},
 			{
 				Name:    "idx_uou_end_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[13]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[12]},
 			},
 			{
 				Name:    "idx_uou_assigned_at",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[14]},
+				Columns: []*schema.Column{SysUserOrgUnitsColumns[13]},
 			},
 			{
 				Name:    "idx_uou_created_by_created_at",
 				Unique:  false,
 				Columns: []*schema.Column{SysUserOrgUnitsColumns[4], SysUserOrgUnitsColumns[1]},
-			},
-			{
-				Name:    "idx_uou_tenant_created_at",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserOrgUnitsColumns[7], SysUserOrgUnitsColumns[1]},
 			},
 			{
 				Name:    "idx_uou_created_at",
@@ -2274,7 +2035,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "remark", Type: field.TypeString, Nullable: true, Comment: "备注"},
 		{Name: "user_id", Type: field.TypeUint32, Comment: "用户ID"},
 		{Name: "position_id", Type: field.TypeUint32, Comment: "岗位ID"},
@@ -2293,59 +2053,39 @@ var (
 		PrimaryKey: []*schema.Column{SysUserPositionsColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_up_tenant_user_pos",
+				Name:    "uix_up_user_pos",
 				Unique:  true,
-				Columns: []*schema.Column{SysUserPositionsColumns[7], SysUserPositionsColumns[9], SysUserPositionsColumns[10]},
+				Columns: []*schema.Column{SysUserPositionsColumns[8], SysUserPositionsColumns[9]},
 			},
 			{
-				Name:    "idx_up_tenant_user",
+				Name:    "idx_up_user_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[7], SysUserPositionsColumns[9]},
-			},
-			{
-				Name:    "idx_up_tenant_position",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[7], SysUserPositionsColumns[10]},
-			},
-			{
-				Name:    "idx_up_tenant_user_primary",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[7], SysUserPositionsColumns[9], SysUserPositionsColumns[11]},
-			},
-			{
-				Name:    "idx_up_tenant_assigned_by",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[7], SysUserPositionsColumns[15]},
+				Columns: []*schema.Column{SysUserPositionsColumns[8], SysUserPositionsColumns[10]},
 			},
 			{
 				Name:    "idx_up_assigned_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[15]},
+				Columns: []*schema.Column{SysUserPositionsColumns[14]},
 			},
 			{
 				Name:    "idx_up_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[9]},
+				Columns: []*schema.Column{SysUserPositionsColumns[8]},
 			},
 			{
 				Name:    "idx_up_position_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[10]},
-			},
-			{
-				Name:    "idx_up_tenant_id",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[7]},
+				Columns: []*schema.Column{SysUserPositionsColumns[9]},
 			},
 			{
 				Name:    "idx_up_is_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[11]},
+				Columns: []*schema.Column{SysUserPositionsColumns[10]},
 			},
 			{
 				Name:    "idx_up_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserPositionsColumns[16]},
+				Columns: []*schema.Column{SysUserPositionsColumns[15]},
 			},
 		},
 	}
@@ -2358,7 +2098,6 @@ var (
 		{Name: "created_by", Type: field.TypeUint32, Nullable: true, Comment: "创建者ID"},
 		{Name: "updated_by", Type: field.TypeUint32, Nullable: true, Comment: "更新者ID"},
 		{Name: "deleted_by", Type: field.TypeUint32, Nullable: true, Comment: "删除者ID"},
-		{Name: "tenant_id", Type: field.TypeUint32, Nullable: true, Comment: "租户ID", Default: 0},
 		{Name: "user_id", Type: field.TypeUint32, Comment: "用户ID"},
 		{Name: "role_id", Type: field.TypeUint32, Comment: "角色ID"},
 		{Name: "start_at", Type: field.TypeTime, Nullable: true, Comment: "生效时间（UTC）"},
@@ -2376,59 +2115,39 @@ var (
 		PrimaryKey: []*schema.Column{SysUserRolesColumns[0]},
 		Indexes: []*schema.Index{
 			{
-				Name:    "uix_ur_tenant_user_role",
+				Name:    "uix_ur_user_role",
 				Unique:  true,
-				Columns: []*schema.Column{SysUserRolesColumns[7], SysUserRolesColumns[8], SysUserRolesColumns[9]},
-			},
-			{
-				Name:    "idx_ur_tenant_user",
-				Unique:  false,
 				Columns: []*schema.Column{SysUserRolesColumns[7], SysUserRolesColumns[8]},
 			},
 			{
-				Name:    "idx_ur_tenant_role",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserRolesColumns[7], SysUserRolesColumns[9]},
-			},
-			{
-				Name:    "idx_ur_tenant_user_primary",
-				Unique:  false,
-				Columns: []*schema.Column{SysUserRolesColumns[7], SysUserRolesColumns[8], SysUserRolesColumns[14]},
-			},
-			{
-				Name:    "idx_ur_tenant_assigned_by",
+				Name:    "idx_ur_user_primary",
 				Unique:  false,
 				Columns: []*schema.Column{SysUserRolesColumns[7], SysUserRolesColumns[13]},
 			},
 			{
 				Name:    "idx_ur_assigned_by",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserRolesColumns[13]},
+				Columns: []*schema.Column{SysUserRolesColumns[12]},
 			},
 			{
 				Name:    "idx_ur_role_id",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserRolesColumns[9]},
-			},
-			{
-				Name:    "idx_ur_user_id",
-				Unique:  false,
 				Columns: []*schema.Column{SysUserRolesColumns[8]},
 			},
 			{
-				Name:    "idx_ur_tenant_id",
+				Name:    "idx_ur_user_id",
 				Unique:  false,
 				Columns: []*schema.Column{SysUserRolesColumns[7]},
 			},
 			{
 				Name:    "idx_ur_is_primary",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserRolesColumns[14]},
+				Columns: []*schema.Column{SysUserRolesColumns[13]},
 			},
 			{
 				Name:    "idx_ur_status",
 				Unique:  false,
-				Columns: []*schema.Column{SysUserRolesColumns[15]},
+				Columns: []*schema.Column{SysUserRolesColumns[14]},
 			},
 		},
 	}

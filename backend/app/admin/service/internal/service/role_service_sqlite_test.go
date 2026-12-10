@@ -77,7 +77,7 @@ func TestRoleServiceSqlite_CreateAndDelete(t *testing.T) {
 			Name:   trans.Ptr("RoleSvc 创建角色甲"),
 			Code:   trans.Ptr("ROLESVC_CREATE_A"),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	})
 	require.NoError(t, err, "service.Create 应走完操作人注入与事务创建")
@@ -146,13 +146,13 @@ func newRoleGrantEnv(t *testing.T) *roleGrantEnv {
 
 func (e *roleGrantEnv) createRole(t *testing.T, code, name string) uint32 {
 	t.Helper()
-	op := opCtx(e.sys, roleGrantHolderID, 0, true)
+	op := opCtx(e.sys, roleGrantHolderID, true)
 	_, err := e.svc.Create(op, &permissionV1.CreateRoleRequest{
 		Data: &permissionV1.Role{
 			Name:   trans.Ptr(name),
 			Code:   trans.Ptr(code),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	})
 	require.NoError(t, err)
@@ -215,7 +215,7 @@ func TestRoleServiceSqlite_GrantChangeRevokesHolderNotBystander(t *testing.T) {
 	e := newRoleGrantEnv(t)
 	roleID := e.createRole(t, "ROLE_GRANT_REVOKE", "授权吊销前")
 	e.bindHolder(t, roleID)
-	op := opCtx(e.sys, roleGrantHolderID, 0, true)
+	op := opCtx(e.sys, roleGrantHolderID, true)
 
 	holder := issueRoleAccessToken(t, e.svc.authenticator, roleGrantHolderID, "holder")
 	bystander := issueRoleAccessToken(t, e.svc.authenticator, roleGrantBystanderID, "bystander")
@@ -284,11 +284,11 @@ var rolePageMaskPaths = []string{
 // 即使值没变。只改名称不得吊销；授权字段的值真的变了才吊销持有人。
 func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 	e := newRoleGrantEnv(t)
-	op := opCtx(e.sys, roleGrantHolderID, 0, true)
+	op := opCtx(e.sys, roleGrantHolderID, true)
 	bystander := issueRoleAccessToken(t, e.svc.authenticator, roleGrantBystanderID, "bystander")
 
-	unitA := e.createOrgUnit(t, 0, "页面保存单元A")
-	unitB := e.createOrgUnit(t, 0, "页面保存单元B")
+	unitA := e.createOrgUnit(t, "页面保存单元A")
+	unitB := e.createOrgUnit(t, "页面保存单元B")
 
 	basePerms := []uint32{11, 22}
 	baseFields := []*permissionV1.RoleFieldPermission{{
@@ -300,14 +300,13 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 		Name:             trans.Ptr("页面角色"),
 		Code:             trans.Ptr("ROLE_PAGE_ALL"),
 		Status:           permissionV1.Role_ON.Enum(),
-		Type:             permissionV1.Role_TENANT.Enum(),
+		Type:             permissionV1.Role_TEMPLATE.Enum(),
 		DataScope:        identityV1.DataScope_ALL.Enum(),
 		SortOrder:        trans.Ptr(uint32(1)),
 		Description:      trans.Ptr("页面描述"),
 		Permissions:      append([]uint32(nil), basePerms...),
 		FieldPermissions: baseFields,
 		OrgUnits:         []uint32{unitA, unitB},
-		TenantId:         trans.Ptr(uint32(0)),
 	})
 	e.bindHolder(t, allID)
 
@@ -315,14 +314,13 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 		Name:             trans.Ptr("选定组织角色"),
 		Code:             trans.Ptr("ROLE_PAGE_UNITS"),
 		Status:           permissionV1.Role_ON.Enum(),
-		Type:             permissionV1.Role_TENANT.Enum(),
+		Type:             permissionV1.Role_TEMPLATE.Enum(),
 		DataScope:        identityV1.DataScope_SELECTED_UNITS.Enum(),
 		SortOrder:        trans.Ptr(uint32(2)),
 		Description:      trans.Ptr("选定组织"),
 		Permissions:      append([]uint32(nil), basePerms...),
 		FieldPermissions: baseFields,
 		OrgUnits:         []uint32{unitA, unitB},
-		TenantId:         trans.Ptr(uint32(0)),
 	})
 	e.bindHolder(t, selectedID)
 
@@ -330,14 +328,13 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 		Name:             trans.Ptr("受保护角色"),
 		Code:             trans.Ptr("ROLE_PAGE_PROTECTED"),
 		Status:           permissionV1.Role_ON.Enum(),
-		Type:             permissionV1.Role_TENANT.Enum(),
+		Type:             permissionV1.Role_TEMPLATE.Enum(),
 		DataScope:        identityV1.DataScope_ALL.Enum(),
 		SortOrder:        trans.Ptr(uint32(3)),
 		Description:      trans.Ptr("受保护"),
 		IsProtected:      trans.Ptr(true),
 		Permissions:      append([]uint32(nil), basePerms...),
 		FieldPermissions: baseFields,
-		TenantId:         trans.Ptr(uint32(0)),
 	})
 	e.bindHolder(t, protectedID)
 
@@ -475,16 +472,16 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 	})
 }
 
-func (e *roleGrantEnv) createOrgUnit(t *testing.T, tenantID uint32, name string) uint32 {
+func (e *roleGrantEnv) createOrgUnit(t *testing.T, name string) uint32 {
 	t.Helper()
-	row, err := e.client.OrgUnit.Create().SetName(name).SetTenantID(tenantID).Save(e.sys)
+	row, err := e.client.OrgUnit.Create().SetName(name).Save(e.sys)
 	require.NoError(t, err)
 	return row.ID
 }
 
 func (e *roleGrantEnv) createFullRole(t *testing.T, role *permissionV1.Role) uint32 {
 	t.Helper()
-	op := opCtx(e.sys, roleGrantHolderID, 0, true)
+	op := opCtx(e.sys, roleGrantHolderID, true)
 	_, err := e.svc.Create(op, &permissionV1.CreateRoleRequest{Data: role})
 	require.NoError(t, err)
 	resp, err := e.svc.List(e.sys, &paginationV1.PagingRequest{})
@@ -598,7 +595,7 @@ func (roleHolderListErrStub) ListUserIDsByRoleIDs(context.Context, []uint32, boo
 func TestRoleServiceSqlite_HolderListErrorAbortsGrantChange(t *testing.T) {
 	e := newRoleGrantEnv(t)
 	e.svc.userRoleRepo = roleHolderListErrStub{}
-	op := opCtx(e.sys, roleGrantHolderID, 0, true)
+	op := opCtx(e.sys, roleGrantHolderID, true)
 
 	roleID := e.createRole(t, "ROLESVC_HOLDER_LIST_ERR", "列持有人失败")
 	before := e.mustGetRole(t, roleID)

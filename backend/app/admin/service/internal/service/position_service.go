@@ -99,7 +99,7 @@ func (s *PositionService) enrichRelations(ctx context.Context, positions []*iden
 }
 
 func (s *PositionService) List(ctx context.Context, req *paginationV1.PagingRequest) (*identityV1.ListPositionResponse, error) {
-	resp, err := s.positionRepo.List(ctx, req)
+	resp, err := s.positionRepo.List(data.WithDataScope(ctx), req)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func (s *PositionService) List(ctx context.Context, req *paginationV1.PagingRequ
 }
 
 func (s *PositionService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*identityV1.CountPositionResponse, error) {
-	count, err := s.positionRepo.Count(ctx, req)
+	count, err := s.positionRepo.Count(data.WithDataScope(ctx), req)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +121,7 @@ func (s *PositionService) Count(ctx context.Context, req *paginationV1.PagingReq
 }
 
 func (s *PositionService) Get(ctx context.Context, req *identityV1.GetPositionRequest) (*identityV1.Position, error) {
-	resp, err := s.positionRepo.Get(ctx, req)
+	resp, err := s.positionRepo.Get(data.WithDataScope(ctx), req)
 	if err != nil {
 		return nil, err
 	}
@@ -163,6 +163,27 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 		return nil, err
 	}
 
+	// 先按调用者的数据范围查目标（顺带校验范围本身：缺 viewer、无档位、NONE 在这里就拒绝，
+	// 不管目标存不存在）。范围内存在就更新；越界与不存在同样 404，只有 allow_missing 且目标
+	// 确实不存在（未过滤的存在性判断）时才进入仓储创建。
+	inScope, err := s.positionInScope(ctx, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if !inScope {
+		if !req.GetAllowMissing() {
+			return nil, identityV1.ErrorNotFound("position not found")
+		}
+		exist, eerr := s.positionRepo.IsExist(ctx, req.GetId())
+		if eerr != nil {
+			s.log.Errorf(ctx, "check position exists failed: %v", eerr)
+			return nil, eerr
+		}
+		if exist {
+			return nil, identityV1.ErrorNotFound("position not found")
+		}
+	}
+
 	req.Data.Id = trans.Ptr(req.GetId())
 
 	req.Data.UpdatedBy = trans.Ptr(operator.UserId)
@@ -177,8 +198,21 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 	return &emptypb.Empty{}, nil
 }
 
+// positionInScope 按调用者数据范围判断岗位是否可见（只查主键是否存在，不做展示回填）。
+// 范围本身不合法（缺 viewer、无档位、NONE）时返回 403。
+func (s *PositionService) positionInScope(ctx context.Context, id uint32) (bool, error) {
+	return s.positionRepo.IsExist(data.WithDataScope(ctx), id)
+}
+
 func (s *PositionService) Delete(ctx context.Context, req *identityV1.DeletePositionRequest) (*emptypb.Empty, error) {
-	if err := s.positionRepo.Delete(ctx, req); err != nil {
+	inScope, err := s.positionInScope(ctx, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if !inScope {
+		return nil, identityV1.ErrorNotFound("position not found")
+	}
+	if err = s.positionRepo.Delete(ctx, req); err != nil {
 		return nil, err
 	}
 

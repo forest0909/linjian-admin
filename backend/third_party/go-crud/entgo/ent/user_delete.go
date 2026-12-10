@@ -4,12 +4,12 @@ package ent
 
 import (
 	"context"
+	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
+	"go-wind-admin/third_party/go-crud/entgo/ent/user"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
-	"go-wind-admin/third_party/go-crud/entgo/ent/user"
 )
 
 // UserDelete is the builder for deleting a User entity.

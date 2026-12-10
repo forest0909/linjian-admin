@@ -44,7 +44,7 @@ func TestUserServiceSqlite_PrivilegeCeilingOnRoleAssignment(t *testing.T) {
 	const hr = uint32(9101)
 	e.registerOperator(hr)
 	e.stub.roleIDsByUser = map[uint32][]uint32{hr: {hrRole}}
-	hrOp := opCtx(e.ctx, hr, 0, false)
+	hrOp := opCtx(e.ctx, hr, false)
 	pw := trans.Ptr(encryptLoginPassword(t, constants.DefaultUserPassword))
 
 	// Create：子集可以，超集和超级管理员角色不行
@@ -78,7 +78,7 @@ func TestUserServiceSqlite_PrivilegeCeilingOnRoleAssignment(t *testing.T) {
 	require.NoError(t, err)
 
 	// 超级管理员不受限
-	_, err = e.svc.Create(opCtx(e.ctx, hr, 0, true), &identityV1.CreateUserRequest{Data: &identityV1.User{Username: trans.Ptr("ceil-d"), RoleIds: []uint32{bigRole, superRole}}, Password: pw})
+	_, err = e.svc.Create(opCtx(e.ctx, hr, true), &identityV1.CreateUserRequest{Data: &identityV1.User{Username: trans.Ptr("ceil-d"), RoleIds: []uint32{bigRole, superRole}}, Password: pw})
 	require.NoError(t, err)
 }
 
@@ -87,21 +87,21 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnPermissions(t *testing.T) {
 	e := newRoleGrantEnv(t)
 	own := e.createFullRole(t, &permissionV1.Role{
 		Name: trans.Ptr("操作人角色"), Code: trans.Ptr("CEIL_OWN"),
-		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TENANT.Enum(),
-		Permissions: []uint32{11, 22}, TenantId: trans.Ptr(uint32(0)),
+		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TEMPLATE.Enum(),
+		Permissions: []uint32{11, 22},
 	})
 	e.bindHolder(t, own)
 	other := e.createFullRole(t, &permissionV1.Role{
 		Name: trans.Ptr("别的角色"), Code: trans.Ptr("CEIL_OTHER"),
-		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TENANT.Enum(),
-		Permissions: []uint32{44}, TenantId: trans.Ptr(uint32(0)),
+		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TEMPLATE.Enum(),
+		Permissions: []uint32{44},
 	})
-	op := opCtx(e.sys, roleGrantHolderID, 0, false)
+	op := opCtx(e.sys, roleGrantHolderID, false)
 
 	mk := func(code string, perms []uint32) *permissionV1.CreateRoleRequest {
 		return &permissionV1.CreateRoleRequest{Data: &permissionV1.Role{
 			Name: trans.Ptr(code), Code: trans.Ptr(code), Status: permissionV1.Role_ON.Enum(),
-			Type: permissionV1.Role_TENANT.Enum(), Permissions: perms,
+			Type: permissionV1.Role_TEMPLATE.Enum(), Permissions: perms,
 		}}
 	}
 	_, err := e.svc.Create(op, mk("CEIL_NEW_OK", []uint32{11}))
@@ -134,7 +134,7 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnPermissions(t *testing.T) {
 	require.NoError(t, err)
 
 	// 超级管理员不受限
-	_, err = e.svc.Create(opCtx(e.sys, roleGrantHolderID, 0, true), mk("CEIL_SUPER", []uint32{99}))
+	_, err = e.svc.Create(opCtx(e.sys, roleGrantHolderID, true), mk("CEIL_SUPER", []uint32{99}))
 	require.NoError(t, err)
 }
 
@@ -144,10 +144,10 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnDataScope(t *testing.T) {
 	own := e.createFullRole(t, &permissionV1.Role{
 		Name: trans.Ptr("本部门及下级"), Code: trans.Ptr("SCOPE_OWN"),
 		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_SYSTEM.Enum(),
-		DataScope: identityV1.DataScope_UNIT_AND_CHILD.Enum(), Permissions: []uint32{11}, TenantId: trans.Ptr(uint32(0)),
+		DataScope: identityV1.DataScope_UNIT_AND_CHILD.Enum(), Permissions: []uint32{11},
 	})
 	e.bindHolder(t, own)
-	op := opCtx(e.sys, roleGrantHolderID, 0, false)
+	op := opCtx(e.sys, roleGrantHolderID, false)
 	mask := func(p ...string) *fieldmaskpb.FieldMask { return &fieldmaskpb.FieldMask{Paths: p} }
 
 	// 只改 data_scope 把自己的角色抬到 ALL：拒绝，库里不变
@@ -193,7 +193,7 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnDataScope(t *testing.T) {
 	require.True(t, found)
 
 	// 超级管理员不受限
-	_, err = e.svc.Update(opCtx(e.sys, roleGrantHolderID, 0, true), &permissionV1.UpdateRoleRequest{
+	_, err = e.svc.Update(opCtx(e.sys, roleGrantHolderID, true), &permissionV1.UpdateRoleRequest{
 		Id: own, Data: &permissionV1.Role{DataScope: identityV1.DataScope_ALL.Enum()}, UpdateMask: mask("data_scope"),
 	})
 	require.NoError(t, err)
@@ -212,7 +212,7 @@ func TestUserServiceSqlite_PrivilegeCeilingOnAssignedRoleDataScope(t *testing.T)
 	const op = uint32(9201)
 	e.registerOperator(op)
 	e.stub.roleIDsByUser = map[uint32][]uint32{op: {selfRole}}
-	ctx := opCtx(e.ctx, op, 0, false)
+	ctx := opCtx(e.ctx, op, false)
 	pw := trans.Ptr(encryptLoginPassword(t, constants.DefaultUserPassword))
 
 	_, err := e.svc.Create(ctx, &identityV1.CreateUserRequest{Data: &identityV1.User{Username: trans.Ptr("scope-a"), RoleIds: []uint32{allRole}}, Password: pw})
@@ -224,15 +224,15 @@ func TestUserServiceSqlite_PrivilegeCeilingOnAssignedRoleDataScope(t *testing.T)
 // review-a2 round2 R1：范围保持 SELECTED_UNITS、只改 org_units，也不能加进操作人自己没有的单元。
 func TestRoleServiceSqlite_PrivilegeCeilingOnSelectedUnits(t *testing.T) {
 	e := newRoleGrantEnv(t)
-	u11 := e.createOrgUnit(t, 0, "单元11")
-	u22 := e.createOrgUnit(t, 0, "单元22")
+	u11 := e.createOrgUnit(t, "单元11")
+	u22 := e.createOrgUnit(t, "单元22")
 	own := e.createFullRole(t, &permissionV1.Role{
 		Name: trans.Ptr("自定义单元"), Code: trans.Ptr("UNITS_OWN"),
 		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_SYSTEM.Enum(),
-		DataScope: identityV1.DataScope_SELECTED_UNITS.Enum(), OrgUnits: []uint32{u11}, TenantId: trans.Ptr(uint32(0)),
+		DataScope: identityV1.DataScope_SELECTED_UNITS.Enum(), OrgUnits: []uint32{u11},
 	})
 	e.bindHolder(t, own)
-	op := opCtx(e.sys, roleGrantHolderID, 0, false)
+	op := opCtx(e.sys, roleGrantHolderID, false)
 	mask := &fieldmaskpb.FieldMask{Paths: []string{"org_units"}}
 
 	// 给自己的角色加上没有的单元 22：拒绝，库里不变
@@ -246,7 +246,7 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnSelectedUnits(t *testing.T) {
 	other := e.createFullRole(t, &permissionV1.Role{
 		Name: trans.Ptr("别的自定义单元"), Code: trans.Ptr("UNITS_OTHER"),
 		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_SYSTEM.Enum(),
-		DataScope: identityV1.DataScope_SELECTED_UNITS.Enum(), OrgUnits: []uint32{u22}, TenantId: trans.Ptr(uint32(0)),
+		DataScope: identityV1.DataScope_SELECTED_UNITS.Enum(), OrgUnits: []uint32{u22},
 	})
 	_, err = e.svc.Update(op, &permissionV1.UpdateRoleRequest{
 		Id: other, Data: &permissionV1.Role{OrgUnits: []uint32{u22, u11}}, UpdateMask: mask,
@@ -260,7 +260,7 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnSelectedUnits(t *testing.T) {
 	require.NoError(t, err)
 
 	// 超级管理员不受限
-	_, err = e.svc.Update(opCtx(e.sys, roleGrantHolderID, 0, true), &permissionV1.UpdateRoleRequest{
+	_, err = e.svc.Update(opCtx(e.sys, roleGrantHolderID, true), &permissionV1.UpdateRoleRequest{
 		Id: own, Data: &permissionV1.Role{OrgUnits: []uint32{u11, u22}}, UpdateMask: mask,
 	})
 	require.NoError(t, err)

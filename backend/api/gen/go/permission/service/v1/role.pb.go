@@ -80,7 +80,6 @@ type Role_Type int32
 const (
 	Role_SYSTEM   Role_Type = 0 // 系统内置角色
 	Role_TEMPLATE Role_Type = 1 // 角色模板
-	Role_TENANT   Role_Type = 2 // 租户角色
 )
 
 // Enum value maps for Role_Type.
@@ -88,12 +87,10 @@ var (
 	Role_Type_name = map[int32]string{
 		0: "SYSTEM",
 		1: "TEMPLATE",
-		2: "TENANT",
 	}
 	Role_Type_value = map[string]int32{
 		"SYSTEM":   0,
 		"TEMPLATE": 1,
-		"TENANT":   2,
 	}
 )
 
@@ -179,18 +176,15 @@ type RoleMetadata_Scope int32
 
 const (
 	RoleMetadata_PLATFORM RoleMetadata_Scope = 0 // 平台级
-	RoleMetadata_TENANT   RoleMetadata_Scope = 1 // 租户级
 )
 
 // Enum value maps for RoleMetadata_Scope.
 var (
 	RoleMetadata_Scope_name = map[int32]string{
 		0: "PLATFORM",
-		1: "TENANT",
 	}
 	RoleMetadata_Scope_value = map[string]int32{
 		"PLATFORM": 0,
-		"TENANT":   1,
 	}
 )
 
@@ -236,7 +230,6 @@ type Role struct {
 	Permissions      []uint32               `protobuf:"varint,10,rep,packed,name=permissions,proto3" json:"permissions,omitempty"`                                               // 绑定的权限点ID列表
 	OrgUnits         []uint32               `protobuf:"varint,11,rep,packed,name=org_units,json=orgUnits,proto3" json:"org_units,omitempty"`                                     // SELECTED_UNITS 档位下自定义授权的组织单元ID列表
 	FieldPermissions []*RoleFieldPermission `protobuf:"bytes,12,rep,name=field_permissions,json=fieldPermissions,proto3" json:"field_permissions,omitempty"`                     // 字段权限配置（角色在各资源上隐藏的字段集，黑名单语义）
-	TenantId         *uint32                `protobuf:"varint,40,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                                      // 租户ID，0代表系统全局角色
 	CreatedBy        *uint32                `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                  // 创建者ID
 	UpdatedBy        *uint32                `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                  // 更新者ID
 	DeletedBy        *uint32                `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"`                                  // 删除者用户ID
@@ -359,13 +352,6 @@ func (x *Role) GetFieldPermissions() []*RoleFieldPermission {
 		return x.FieldPermissions
 	}
 	return nil
-}
-
-func (x *Role) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
-	}
-	return 0
 }
 
 func (x *Role) GetCreatedBy() uint32 {
@@ -554,8 +540,7 @@ type RoleMetadata struct {
 	LastSyncedAt      *timestamppb.Timestamp   `protobuf:"bytes,7,opt,name=last_synced_at,json=lastSyncedAt,proto3,oneof" json:"last_synced_at,omitempty"`                                             // 最后同步时间
 	SyncPolicy        *RoleMetadata_SyncPolicy `protobuf:"varint,8,opt,name=sync_policy,json=syncPolicy,proto3,enum=permission.service.v1.RoleMetadata_SyncPolicy,oneof" json:"sync_policy,omitempty"` // 同步策略
 	Scope             *RoleMetadata_Scope      `protobuf:"varint,9,opt,name=scope,proto3,enum=permission.service.v1.RoleMetadata_Scope,oneof" json:"scope,omitempty"`                                  // 作用域
-	CustomOverrides   *RoleOverride            `protobuf:"bytes,10,opt,name=custom_overrides,json=customOverrides,proto3" json:"custom_overrides,omitempty"`                                           // 租户自定义覆盖项
-	TenantId          *uint32                  `protobuf:"varint,20,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                                                         // 租户ID，0代表系统全局角色
+	CustomOverrides   *RoleOverride            `protobuf:"bytes,10,opt,name=custom_overrides,json=customOverrides,proto3" json:"custom_overrides,omitempty"`                                           // 自定义覆盖项
 	CreatedBy         *uint32                  `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                                     // 创建者ID
 	UpdatedBy         *uint32                  `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                                     // 更新者ID
 	DeletedBy         *uint32                  `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"`                                                     // 删除者用户ID
@@ -664,13 +649,6 @@ func (x *RoleMetadata) GetCustomOverrides() *RoleOverride {
 		return x.CustomOverrides
 	}
 	return nil
-}
-
-func (x *RoleMetadata) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
-	}
-	return 0
 }
 
 func (x *RoleMetadata) GetCreatedBy() uint32 {
@@ -1383,8 +1361,8 @@ func (x *CountRoleResponse) GetCount() uint64 {
 // 权限点覆盖
 type RoleOverride_PermissionDelta struct {
 	state              protoimpl.MessageState `protogen:"open.v1"`
-	AddedPermissions   []string               `protobuf:"bytes,1,rep,name=added_permissions,json=addedPermissions,proto3" json:"added_permissions,omitempty"`       // 租户额外增加的权限
-	RemovedPermissions []string               `protobuf:"bytes,2,rep,name=removed_permissions,json=removedPermissions,proto3" json:"removed_permissions,omitempty"` // 租户明确禁用的权限（即便模板有，也禁用）
+	AddedPermissions   []string               `protobuf:"bytes,1,rep,name=added_permissions,json=addedPermissions,proto3" json:"added_permissions,omitempty"`       // 额外增加的权限
+	RemovedPermissions []string               `protobuf:"bytes,2,rep,name=removed_permissions,json=removedPermissions,proto3" json:"removed_permissions,omitempty"` // 明确禁用的权限（即便模板有，也禁用）
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1490,11 +1468,11 @@ var File_permission_service_v1_role_proto protoreflect.FileDescriptor
 
 const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\n" +
-	" permission/service/v1/role.proto\x12\x15permission.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1fidentity/service/v1/types.proto\x1a\x1epagination/v1/pagination.proto\"\xf3\r\n" +
+	" permission/service/v1/role.proto\x12\x15permission.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1fidentity/service/v1/types.proto\x1a\x1epagination/v1/pagination.proto\"\x9b\r\n" +
 	"\x04Role\x12#\n" +
 	"\x02id\x18\x01 \x01(\rB\x0e\xbaG\v\x92\x02\b角色IDH\x00R\x02id\x88\x01\x01\x12+\n" +
-	"\x04name\x18\x02 \x01(\tB\x12\xbaG\x0f\x92\x02\f角色名称H\x01R\x04name\x88\x01\x01\x12O\n" +
-	"\x04code\x18\x03 \x01(\tB6\xbaG3:\x1f\x12\x1dplatform:admin, tenant:admin1\x92\x02\x0f角色标识码H\x02R\x04code\x88\x01\x01\x12K\n" +
+	"\x04name\x18\x02 \x01(\tB\x12\xbaG\x0f\x92\x02\f角色名称H\x01R\x04name\x88\x01\x01\x12@\n" +
+	"\x04code\x18\x03 \x01(\tB'\xbaG$:\x10\x12\x0eplatform:admin\x92\x02\x0f角色标识码H\x02R\x04code\x88\x01\x01\x12K\n" +
 	"\n" +
 	"sort_order\x18\x04 \x01(\rB'\xbaG$\x92\x02!排序顺序，值越小越靠前H\x03R\tsortOrder\x88\x01\x01\x12M\n" +
 	"\x06status\x18\x05 \x01(\x0e2\".permission.service.v1.Role.StatusB\f\xbaG\t\x92\x02\x06状态H\x04R\x06status\x88\x01\x01\x123\n" +
@@ -1506,30 +1484,27 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\vpermissions\x18\n" +
 	" \x03(\rB \xbaG\x1d\x92\x02\x1a绑定的权限点ID列表R\vpermissions\x12a\n" +
 	"\torg_units\x18\v \x03(\rBD\xbaGA\x92\x02>SELECTED_UNITS 档位下自定义授权的组织单元ID列表R\borgUnits\x12\xb0\x01\n" +
-	"\x11field_permissions\x18\f \x03(\v2*.permission.service.v1.RoleFieldPermissionBW\xbaGT\x92\x02Q字段权限配置（角色在各资源上隐藏的字段集，黑名单语义）R\x10fieldPermissions\x12L\n" +
-	"\ttenant_id\x18( \x01(\rB*\xbaG'\x92\x02$租户ID，0代表系统全局角色H\tR\btenantId\x88\x01\x01\x125\n" +
+	"\x11field_permissions\x18\f \x03(\v2*.permission.service.v1.RoleFieldPermissionBW\xbaGT\x92\x02Q字段权限配置（角色在各资源上隐藏的字段集，黑名单语义）R\x10fieldPermissions\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\n" +
-	"R\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\tR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\vR\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\n" +
+	"R\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\fR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\vR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\rR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\fR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0eR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\rR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0fR\tdeletedAt\x88\x01\x01\"\x19\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0eR\tdeletedAt\x88\x01\x01\"\x19\n" +
 	"\x06Status\x12\a\n" +
 	"\x03OFF\x10\x00\x12\x06\n" +
-	"\x02ON\x10\x01\",\n" +
+	"\x02ON\x10\x01\".\n" +
 	"\x04Type\x12\n" +
 	"\n" +
 	"\x06SYSTEM\x10\x00\x12\f\n" +
-	"\bTEMPLATE\x10\x01\x12\n" +
-	"\n" +
-	"\x06TENANT\x10\x02B\x05\n" +
+	"\bTEMPLATE\x10\x01\"\x04\b\x02\x10\x02*\x06TENANTB\x05\n" +
 	"\x03_idB\a\n" +
 	"\x05_nameB\a\n" +
 	"\x05_codeB\r\n" +
@@ -1538,27 +1513,25 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\f_descriptionB\x0f\n" +
 	"\r_is_protectedB\a\n" +
 	"\x05_typeB\r\n" +
-	"\v_data_scopeB\f\n" +
-	"\n" +
-	"_tenant_idB\r\n" +
+	"\v_data_scopeB\r\n" +
 	"\v_created_byB\r\n" +
 	"\v_updated_byB\r\n" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_at\"\xc9\x01\n" +
+	"\v_deleted_atJ\x04\b(\x10)R\ttenant_id\"\xc9\x01\n" +
 	"\x13RoleFieldPermission\x12K\n" +
 	"\bresource\x18\x01 \x01(\tB/\xbaG,\x92\x02)资源名（proto 消息名，如 User）R\bresource\x12e\n" +
-	"\rhidden_fields\x18\x02 \x03(\tB@\xbaG=\x92\x02:隐藏字段列表（proto 字段 json_name，如 email）R\fhiddenFields\"\xaf\a\n" +
+	"\rhidden_fields\x18\x02 \x03(\tB@\xbaG=\x92\x02:隐藏字段列表（proto 字段 json_name，如 email）R\fhiddenFields\"\xa3\a\n" +
 	"\fRoleOverride\x12U\n" +
 	"\vpermissions\x18\x01 \x01(\v23.permission.service.v1.RoleOverride.PermissionDeltaR\vpermissions\x12:\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x12\xbaG\x0f\x92\x02\f显示名称H\x00R\vdisplayName\x88\x01\x01\x123\n" +
 	"\vdescription\x18\x03 \x01(\tB\f\xbaG\t\x92\x02\x06描述H\x01R\vdescription\x88\x01\x01\x12\x98\x01\n" +
 	"\x11extended_settings\x18\x04 \x03(\v29.permission.service.v1.RoleOverride.ExtendedSettingsEntryB0\xbaG-\x92\x02*扩展配置，存储如 ui_color: #FF0000R\x10extendedSettings\x12u\n" +
-	"\x0fsecurity_policy\x18\x05 \x01(\v22.permission.service.v1.RoleOverride.SecurityPolicyB\x18\xbaG\x15\x92\x02\x12安全策略覆盖R\x0esecurityPolicy\x1a\xd6\x01\n" +
-	"\x0fPermissionDelta\x12N\n" +
-	"\x11added_permissions\x18\x01 \x03(\tB!\xbaG\x1e\x92\x02\x1b租户额外增加的权限R\x10addedPermissions\x12s\n" +
-	"\x13removed_permissions\x18\x02 \x03(\tBB\xbaG?\x92\x02<租户明确禁用的权限（即便模板有，也禁用）R\x12removedPermissions\x1aC\n" +
+	"\x0fsecurity_policy\x18\x05 \x01(\v22.permission.service.v1.RoleOverride.SecurityPolicyB\x18\xbaG\x15\x92\x02\x12安全策略覆盖R\x0esecurityPolicy\x1a\xca\x01\n" +
+	"\x0fPermissionDelta\x12H\n" +
+	"\x11added_permissions\x18\x01 \x03(\tB\x1b\xbaG\x18\x92\x02\x15额外增加的权限R\x10addedPermissions\x12m\n" +
+	"\x13removed_permissions\x18\x02 \x03(\tB<\xbaG9\x92\x026明确禁用的权限（即便模板有，也禁用）R\x12removedPermissions\x1aC\n" +
 	"\x15ExtendedSettingsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a\x85\x01\n" +
@@ -1566,7 +1539,7 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\tforce_mfa\x18\x01 \x01(\bB\x1b\xbaG\x18\x92\x02\x15强制多因素认证R\bforceMfa\x129\n" +
 	"\rip_allow_list\x18\x02 \x03(\tB\x15\xbaG\x12\x92\x02\x0fIP 允许列表R\vipAllowListB\x0f\n" +
 	"\r_display_nameB\x0e\n" +
-	"\f_description\"\xd9\f\n" +
+	"\f_description\"\x8a\f\n" +
 	"\fRoleMetadata\x12,\n" +
 	"\x02id\x18\x01 \x01(\rB\x17\xbaG\x14\x92\x02\x11角色元数据IDH\x00R\x02id\x88\x01\x01\x12,\n" +
 	"\arole_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b角色IDH\x01R\x06roleId\x88\x01\x01\x12;\n" +
@@ -1578,33 +1551,30 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\x0elast_synced_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x18\xbaG\x15\x92\x02\x12最后同步时间H\x06R\flastSyncedAt\x88\x01\x01\x12h\n" +
 	"\vsync_policy\x18\b \x01(\x0e2..permission.service.v1.RoleMetadata.SyncPolicyB\x12\xbaG\x0f\x92\x02\f同步策略H\aR\n" +
 	"syncPolicy\x88\x01\x01\x12U\n" +
-	"\x05scope\x18\t \x01(\x0e2).permission.service.v1.RoleMetadata.ScopeB\x0f\xbaG\f\x92\x02\t作用域H\bR\x05scope\x88\x01\x01\x12n\n" +
+	"\x05scope\x18\t \x01(\x0e2).permission.service.v1.RoleMetadata.ScopeB\x0f\xbaG\f\x92\x02\t作用域H\bR\x05scope\x88\x01\x01\x12h\n" +
 	"\x10custom_overrides\x18\n" +
-	" \x01(\v2#.permission.service.v1.RoleOverrideB\x1e\xbaG\x1b\x92\x02\x18租户自定义覆盖项R\x0fcustomOverrides\x12L\n" +
-	"\ttenant_id\x18\x14 \x01(\rB*\xbaG'\x92\x02$租户ID，0代表系统全局角色H\tR\btenantId\x88\x01\x01\x125\n" +
+	" \x01(\v2#.permission.service.v1.RoleOverrideB\x18\xbaG\x15\x92\x02\x12自定义覆盖项R\x0fcustomOverrides\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\n" +
-	"R\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\tR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\vR\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\n" +
+	"R\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\fR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\vR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\rR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\fR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0eR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\rR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0fR\tdeletedAt\x88\x01\x01\"/\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0eR\tdeletedAt\x88\x01\x01\"/\n" +
 	"\n" +
 	"SyncPolicy\x12\b\n" +
 	"\x04AUTO\x10\x00\x12\n" +
 	"\n" +
 	"\x06MANUAL\x10\x01\x12\v\n" +
-	"\aBLOCKED\x10\x02\"!\n" +
+	"\aBLOCKED\x10\x02\"#\n" +
 	"\x05Scope\x12\f\n" +
-	"\bPLATFORM\x10\x00\x12\n" +
-	"\n" +
-	"\x06TENANT\x10\x01B\x05\n" +
+	"\bPLATFORM\x10\x00\"\x04\b\x01\x10\x01*\x06TENANTB\x05\n" +
 	"\x03_idB\n" +
 	"\n" +
 	"\b_role_idB\x0e\n" +
@@ -1614,15 +1584,13 @@ const file_permission_service_v1_role_proto_rawDesc = "" +
 	"\x14_last_synced_versionB\x11\n" +
 	"\x0f_last_synced_atB\x0e\n" +
 	"\f_sync_policyB\b\n" +
-	"\x06_scopeB\f\n" +
-	"\n" +
-	"_tenant_idB\r\n" +
+	"\x06_scopeB\r\n" +
 	"\v_created_byB\r\n" +
 	"\v_updated_byB\r\n" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_at\"[\n" +
+	"\v_deleted_atJ\x04\b\x14\x10\x15R\ttenant_id\"[\n" +
 	"\x10ListRoleResponse\x121\n" +
 	"\x05items\x18\x01 \x03(\v2\x1b.permission.service.v1.RoleR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\"\x93\x02\n" +

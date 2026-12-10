@@ -4,7 +4,6 @@ import (
 	"context"
 	"reflect"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/go-kratos/kratos/v2/transport"
@@ -52,15 +51,10 @@ func processAuthz(
 	//	path, action, tokenPayload.GetRoles(), tokenPayload.UserId,
 	//)
 
-	// casbin 的域即角色所属租户 ID（见 data.AuthorizerProvider.ProvidePolicies），
-	// 平台用户没有租户 ID 时取 0。不传域时引擎按通配 "*" 匹配，与按租户写入的策略对不上。
-	project := authzEngine.Project(strconv.FormatUint(uint64(tokenPayload.GetTenantId()), 10))
-
 	authzClaims := authzEngine.AuthClaims{
 		Subjects: trans.Ptr(tokenPayload.GetRoles()),
 		Action:   trans.Ptr(action),
 		Resource: trans.Ptr(path),
-		Project:  trans.Ptr(project),
 	}
 
 	ctx = authz.NewContext(ctx, &authzClaims)
@@ -77,24 +71,6 @@ func setRequestOperationId(req interface{}, payload *authenticationV1.UserTokenP
 	field := v.FieldByName("OperatorId")
 	if field.IsValid() && field.Kind() == reflect.Pointer {
 		field.Set(reflect.ValueOf(&payload.UserId))
-	}
-
-	return nil
-}
-
-func setRequestTenantId(req interface{}, payload *authenticationV1.UserTokenPayload) error {
-	if req == nil {
-		return ErrInvalidRequest
-	}
-
-	v := reflect.ValueOf(req).Elem()
-	// 此前误用小写 "tenantId"：proto 生成的导出字段为 "TenantId"，小写名匹配不到
-	// 会导致 FieldByName 返回 invalid Value、注入被静默跳过。修正为正确的导出字段名。
-	field := v.FieldByName("TenantId")
-	if field.IsValid() && field.Kind() == reflect.Pointer && field.CanSet() {
-		// payload.TenantId 本身就是 *uint32（proto optional 字段），
-		// 再取地址会得到 **uint32，reflect.Set 直接 panic。
-		field.Set(reflect.ValueOf(payload.TenantId))
 	}
 
 	return nil

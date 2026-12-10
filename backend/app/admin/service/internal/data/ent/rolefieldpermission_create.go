@@ -106,20 +106,6 @@ func (_c *RoleFieldPermissionCreate) SetNillableDeletedBy(v *uint32) *RoleFieldP
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *RoleFieldPermissionCreate) SetTenantID(v uint32) *RoleFieldPermissionCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *RoleFieldPermissionCreate) SetNillableTenantID(v *uint32) *RoleFieldPermissionCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetRoleID sets the "role_id" field.
 func (_c *RoleFieldPermissionCreate) SetRoleID(v uint32) *RoleFieldPermissionCreate {
 	_c.mutation.SetRoleID(v)
@@ -151,9 +137,6 @@ func (_c *RoleFieldPermissionCreate) Mutation() *RoleFieldPermissionMutation {
 
 // Save creates the RoleFieldPermission in the database.
 func (_c *RoleFieldPermissionCreate) Save(ctx context.Context) (*RoleFieldPermission, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -177,15 +160,6 @@ func (_c *RoleFieldPermissionCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
-}
-
-// defaults sets the default values of the builder before save.
-func (_c *RoleFieldPermissionCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := rolefieldpermission.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -270,10 +244,6 @@ func (_c *RoleFieldPermissionCreate) createSpec() (*RoleFieldPermission, *sqlgra
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(rolefieldpermission.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(rolefieldpermission.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.RoleID(); ok {
 		_spec.SetField(rolefieldpermission.FieldRoleID, field.TypeUint32, value)
@@ -508,9 +478,6 @@ func (u *RoleFieldPermissionUpsertOne) UpdateNewValues() *RoleFieldPermissionUps
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(rolefieldpermission.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(rolefieldpermission.FieldTenantID)
 		}
 	}))
 	return u
@@ -770,7 +737,6 @@ func (_c *RoleFieldPermissionCreateBulk) Save(ctx context.Context) ([]*RoleField
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
-			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*RoleFieldPermissionMutation)
 				if !ok {
@@ -902,9 +868,6 @@ func (u *RoleFieldPermissionUpsertBulk) UpdateNewValues() *RoleFieldPermissionUp
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(rolefieldpermission.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(rolefieldpermission.FieldTenantID)
 			}
 		}
 	}))

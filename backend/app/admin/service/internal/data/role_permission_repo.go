@@ -82,7 +82,6 @@ func (r *RolePermissionRepo) BatchCreate(ctx context.Context, tx *ent.Tx, datas 
 	builders := make([]*ent.RolePermissionCreate, 0, len(datas))
 	for _, data := range datas {
 		builder := tx.RolePermission.Create().
-			SetNillableTenantID(data.TenantId).
 			SetRoleID(data.GetRoleId()).
 			SetPermissionID(data.GetPermissionId()).
 			SetNillableStatus(r.statusConverter.ToEntity(data.Status)).
@@ -129,7 +128,6 @@ func (r *RolePermissionRepo) Upsert(ctx context.Context, tx *ent.Tx, data *permi
 	}
 
 	builder := tx.RolePermission.Create().
-		SetNillableTenantID(data.TenantId).
 		SetRoleID(data.GetRoleId()).
 		SetPermissionID(data.GetPermissionId()).
 		SetNillableStatus(r.statusConverter.ToEntity(data.Status)).
@@ -138,7 +136,6 @@ func (r *RolePermissionRepo) Upsert(ctx context.Context, tx *ent.Tx, data *permi
 		SetNillableCreatedBy(operatorID).
 		SetNillableCreatedAt(now).
 		OnConflictColumns(
-			rolepermission.FieldTenantID,
 			rolepermission.FieldPermissionID,
 			rolepermission.FieldRoleID,
 		).
@@ -168,7 +165,7 @@ func (r *RolePermissionRepo) Upsert(ctx context.Context, tx *ent.Tx, data *permi
 // ReplacePermissions 整体替换角色的权限：先清空该角色现有权限，再插入新的权限集合。
 // 与 AssignPermissions（仅 upsert，不删除）不同，此方法用于更新场景，确保取消勾选的权限被正确移除。
 func (r *RolePermissionRepo) ReplacePermissions(ctx context.Context, tx *ent.Tx,
-	tenantID, operatorID uint32,
+	operatorID uint32,
 	roleID uint32, permissionIDs []uint32,
 ) error {
 	if err := r.CleanPermissions(ctx, tx, roleID); err != nil {
@@ -179,12 +176,12 @@ func (r *RolePermissionRepo) ReplacePermissions(ctx context.Context, tx *ent.Tx,
 		return nil
 	}
 
-	return r.AssignPermissions(ctx, tx, tenantID, operatorID, roleID, permissionIDs)
+	return r.AssignPermissions(ctx, tx, operatorID, roleID, permissionIDs)
 }
 
 // AssignPermissions 给角色分配权限
 func (r *RolePermissionRepo) AssignPermissions(ctx context.Context, tx *ent.Tx,
-	tenantID, operatorID uint32,
+	operatorID uint32,
 	roleID uint32, permissionIDs []uint32,
 ) error {
 	if len(permissionIDs) == 0 {
@@ -196,13 +193,11 @@ func (r *RolePermissionRepo) AssignPermissions(ctx context.Context, tx *ent.Tx,
 	for _, permissionID := range permissionIDs {
 		rp := tx.RolePermission.
 			Create().
-			SetTenantID(tenantID).
 			SetPermissionID(permissionID).
 			SetRoleID(roleID).
 			SetCreatedBy(operatorID).
 			SetCreatedAt(now).
 			OnConflictColumns(
-				rolepermission.FieldTenantID,
 				rolepermission.FieldPermissionID,
 				rolepermission.FieldRoleID,
 			).
@@ -262,12 +257,11 @@ func (r *RolePermissionRepo) ListPermissionIDsByRoleIDs(ctx context.Context, rol
 }
 
 // RemovePermissions 移除角色的部分权限
-func (r *RolePermissionRepo) RemovePermissions(ctx context.Context, tenantID, roleID uint32, permissionIDs []uint32) error {
+func (r *RolePermissionRepo) RemovePermissions(ctx context.Context, roleID uint32, permissionIDs []uint32) error {
 	_, err := r.entClient.Client().RolePermission.Delete().
 		Where(
 			rolepermission.And(
 				rolepermission.RoleIDEQ(roleID),
-				rolepermission.TenantIDEQ(tenantID),
 				rolepermission.PermissionIDIn(permissionIDs...),
 			),
 		).

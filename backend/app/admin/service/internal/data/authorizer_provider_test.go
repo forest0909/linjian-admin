@@ -2,15 +2,23 @@ package data
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	khttp "github.com/go-kratos/kratos/v2/transport/http"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	authenticationV1 "go-wind-admin/api/gen/go/authentication/service/v1"
 	permissionV1 "go-wind-admin/api/gen/go/permission/service/v1"
 	"go-wind-admin/app/admin/service/internal/data/enttest"
+	"go-wind-admin/pkg/constants"
+	"go-wind-admin/pkg/middleware/auth"
 	"go-wind-admin/third_party/go-utils/authorizer"
 	authzEngine "go-wind-admin/third_party/kratos-authz/engine"
+	authz "go-wind-admin/third_party/kratos-authz/middleware"
 	conf "go-wind-admin/third_party/kratos-bootstrap/api/gen/go/conf/v1"
 	bLogger "go-wind-admin/third_party/kratos-bootstrap/logger"
 )
@@ -41,63 +49,103 @@ func (p staticPolicyProvider) ProvidePolicies(context.Context) (authorizer.Permi
 	return p.data, nil
 }
 
-// TestCasbinTenantDomain 钉住 casbin 的域语义：策略按角色租户写域，
-// 请求必须带同一租户 ID 才放行；同编码角色在不同租户各自生效、互不串租户。
-func TestCasbinTenantDomain(t *testing.T) {
-	ctx := context.Background()
-	a := authorizer.NewAuthorizer(ctx, bLogger.NopLogger(), &authorizer.EngineConfig{Type: "casbin"}, staticPolicyProvider{
-		data: authorizer.PermissionDataMap{
-			"super": {{Domain: "0", Path: "/admin/v1/users", Method: "GET"}},
-			// 两个租户由模板复制出的同编码角色
-			"tenant_manager": {
-				{Domain: "5", Path: "/admin/v1/users", Method: "GET"},
-				{Domain: "6", Path: "/admin/v1/roles", Method: "GET"},
-			},
-		},
-	})
-	require.NoError(t, a.ResetPolicies(ctx))
-	e := a.Engine()
+// TestAuthorizerChain_RoleEnforcement 走完整链路：策略从库里装（AuthorizerProvider），
+// 请求经过认证中间件和 casbin 鉴权中间件。平台管理员放行全部接口；普通角色只放行绑定的
+// 接口（含路径参数模板）；没有角色的用户一律 403。
+func TestAuthorizerChain_RoleEnforcement(t *testing.T) {
+	ec := enttest.NewEntClientForTest(t)
+	ctx := enttest.NewSystemContext(context.Background())
+	cli := ec.Client()
 
-	check := func(sub, method, path, dom string) bool {
-		ok, err := e.IsAuthorized(ctx, authzEngine.Subject(sub), authzEngine.Action(method), authzEngine.Resource(path), authzEngine.Project(dom))
-		require.NoError(t, err)
-		return ok
+	usersAPI := cli.Api.Create().SetPath("/admin/v1/users").SetMethod("GET").SaveX(ctx)
+	deleteRoleAPI := cli.Api.Create().SetPath("/admin/v1/roles/{id}").SetMethod("DELETE").SaveX(ctx)
+	cli.Api.Create().SetPath("/admin/v1/users/{userId}/miniapp-bindings").SetMethod("GET").SaveX(ctx)
+	cli.Api.Create().SetPath("/admin/v1/users").SetMethod("POST").SaveX(ctx)
+
+	cli.Role.Create().SetCode(constants.PlatformAdminRoleCode).SetName("平台管理员").SaveX(ctx)
+	editor := cli.Role.Create().SetCode("editor").SetName("editor").SaveX(ctx)
+	perm := cli.Permission.Create().SetCode("editor:perm").SetName("editor").SaveX(ctx)
+	cli.RolePermission.Create().SetRoleID(editor.ID).SetPermissionID(perm.ID).SaveX(ctx)
+	cli.PermissionApi.Create().SetPermissionID(perm.ID).SetAPIID(usersAPI.ID).SaveX(ctx)
+	cli.PermissionApi.Create().SetPermissionID(perm.ID).SetAPIID(deleteRoleAPI.ID).SaveX(ctx)
+
+	provider := &AuthorizerProvider{log: bLogger.NewHelper(bLogger.NopLogger()), roleRepo: NewRoleRepoForTest(ec), apiRepo: NewApiRepoForTest(ec)}
+	az := authorizer.NewAuthorizer(ctx, bLogger.NopLogger(), &authorizer.EngineConfig{Type: "casbin"}, provider)
+	require.NoError(t, az.ResetPolicies(ctx))
+
+	payloads := map[string]*authenticationV1.UserTokenPayload{
+		"admin":  {UserId: 1, Roles: []string{constants.PlatformAdminRoleCode}},
+		"editor": {UserId: 2, Roles: []string{"editor"}},
+		"norole": {UserId: 3},
+	}
+	checker := auth.NewAccessTokenCheckerFromFuncs(func(_ context.Context, token string, _ bool) (bool, *authenticationV1.UserTokenPayload) {
+		p, ok := payloads[token]
+		return ok, p
+	}, nil)
+	srv := khttp.NewServer(khttp.Middleware(
+		auth.Server(auth.WithAccessTokenChecker(checker), auth.WithInjectMetadata(false)),
+		authz.Server(az.Engine()),
+	))
+	ok := func(c khttp.Context) error {
+		h := c.Middleware(func(context.Context, interface{}) (interface{}, error) { return "ok", nil })
+		if _, err := h(c, nil); err != nil {
+			return err
+		}
+		return c.String(http.StatusOK, "ok")
+	}
+	r := srv.Route("/")
+	r.GET("/admin/v1/users", ok)
+	r.POST("/admin/v1/users", ok)
+	r.DELETE("/admin/v1/roles/{id}", ok)
+	r.GET("/admin/v1/users/{user_id}/miniapp-bindings", ok)
+
+	do := func(method, path, token string) int {
+		req := httptest.NewRequest(method, path, nil)
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+		return rec.Code
 	}
 
-	require.True(t, check("super", "GET", "/admin/v1/users", "0"))
-	require.False(t, check("super", "GET", "/admin/v1/users", ""), "empty domain falls back to '*' and must not match tenant-scoped policies")
-	require.False(t, check("super", "POST", "/admin/v1/users", "0"))
-
-	require.True(t, check("tenant_manager", "GET", "/admin/v1/users", "5"))
-	require.True(t, check("tenant_manager", "GET", "/admin/v1/roles", "6"))
-	require.False(t, check("tenant_manager", "GET", "/admin/v1/roles", "5"), "tenant 5 must not inherit tenant 6's grant")
-	require.False(t, check("tenant_manager", "GET", "/admin/v1/users", "0"))
+	cases := []struct {
+		method, path          string
+		admin, editor, norole int
+	}{
+		{"GET", "/admin/v1/users", 200, 200, 403},
+		{"DELETE", "/admin/v1/roles/5", 200, 200, 403},
+		{"GET", "/admin/v1/users/9/miniapp-bindings", 200, 403, 403},
+		{"POST", "/admin/v1/users", 200, 403, 403},
+	}
+	for _, c := range cases {
+		require.Equal(t, c.admin, do(c.method, c.path, "admin"), "platform admin %s %s", c.method, c.path)
+		require.Equal(t, c.editor, do(c.method, c.path, "editor"), "editor %s %s", c.method, c.path)
+		require.Equal(t, c.norole, do(c.method, c.path, "norole"), "no role %s %s", c.method, c.path)
+	}
 }
 
-// TestCasbinPlatformAdminWildcard 平台管理员的通配策略放行所有路径和方法，但只限平台域。
+// TestCasbinPlatformAdminWildcard 平台管理员的通配策略放行所有路径和方法。
 func TestCasbinPlatformAdminWildcard(t *testing.T) {
 	ctx := context.Background()
 	a := authorizer.NewAuthorizer(ctx, bLogger.NopLogger(), &authorizer.EngineConfig{Type: "casbin"}, staticPolicyProvider{
 		data: authorizer.PermissionDataMap{
-			"platform:admin": {{Domain: "0", Path: "/*", Method: "ANY"}},
+			"platform:admin": {{Path: "/*", Method: "ANY"}},
 		},
 	})
 	require.NoError(t, a.ResetPolicies(ctx))
 	e := a.Engine()
 
-	for _, c := range []struct {
-		method, path, dom string
-		want              bool
-	}{
-		{"GET", "/admin/v1/users", "0", true},
-		{"DELETE", "/admin/v1/roles/{id}", "0", true},
-		{"POST", "/admin/v1/apis/sync", "0", true},
-		{"GET", "/admin/v1/users", "5", false},
+	for _, c := range []struct{ method, path string }{
+		{"GET", "/admin/v1/users"},
+		{"DELETE", "/admin/v1/roles/{id}"},
+		{"POST", "/admin/v1/apis/sync"},
 	} {
-		ok, err := e.IsAuthorized(ctx, "platform:admin", authzEngine.Action(c.method), authzEngine.Resource(c.path), authzEngine.Project(c.dom))
+		ok, err := e.IsAuthorized(ctx, "platform:admin", authzEngine.Action(c.method), authzEngine.Resource(c.path), "")
 		require.NoError(t, err)
-		require.Equal(t, c.want, ok, "%s %s dom=%s", c.method, c.path, c.dom)
+		require.True(t, ok, "%s %s", c.method, c.path)
 	}
+	ok, err := e.IsAuthorized(ctx, "other", "GET", "/admin/v1/users", "")
+	require.NoError(t, err)
+	require.False(t, ok, "通配策略只属于平台管理员角色")
 }
 
 // TestAuthorizerProviderDisabledApi 普通角色经权限点绑定一个接口：ON 可访问，
@@ -126,7 +174,7 @@ func TestAuthorizerProviderDisabledApi(t *testing.T) {
 	}
 	allowed := func() bool {
 		ok, err := a.Engine().IsAuthorized(ctx, authzEngine.Subject("probe:operator"), authzEngine.Action("GET"),
-			authzEngine.Resource("/admin/v1/disable-probe"), authzEngine.Project("0"))
+			authzEngine.Resource("/admin/v1/disable-probe"), "")
 		require.NoError(t, err)
 		return ok
 	}

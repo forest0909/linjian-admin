@@ -22,7 +22,7 @@
 | `is_built_in` | bool | 系统内置参数标记；**内置参数禁删可改** |
 | （mixin） | — | `AutoIncrementId` / `TimeAt` / `OperatorID`（审计字段） |
 
-- **无租户维度**：schema 不挂 `TenantID` mixin——参数是平台全局的，不做租户隔离。
+- 参数是全局的，不按用户或组织区分。
 - `created_at` 另有索引（`idx_sys_configs_created_at`）供列表分页。
 - **proto 零值陷阱**：`value_type` 的零值 `CONFIG_VALUE_TYPE_INVALID` 不在 ent enum 里，直传会触发 `ValueTypeValidator` 失败——repo 的 Create/Update 均带零值守卫（`config_repo.go` `newConfigCreate` / `Update`）。
 

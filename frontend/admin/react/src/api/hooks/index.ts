@@ -18,8 +18,6 @@ export * from './user-profile';
 // 用户的微信小程序绑定
 export * from './miniapp-binding';
 
-// 租户管理
-
 // 组织人员管理 (OPM)
 export * from './org-unit';
 export * from './position';

@@ -430,9 +430,6 @@ func (_u *OperationAuditLogUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if _u.mutation.CreatedAtCleared() {
 		_spec.ClearField(operationauditlog.FieldCreatedAt, field.TypeTime)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(operationauditlog.FieldTenantID, field.TypeUint32)
-	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(operationauditlog.FieldUserID, field.TypeUint32, value)
 	}
@@ -990,9 +987,6 @@ func (_u *OperationAuditLogUpdateOne) sqlSave(ctx context.Context) (_node *Opera
 	}
 	if _u.mutation.CreatedAtCleared() {
 		_spec.ClearField(operationauditlog.FieldCreatedAt, field.TypeTime)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(operationauditlog.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.UserID(); ok {
 		_spec.SetField(operationauditlog.FieldUserID, field.TypeUint32, value)

@@ -82,7 +82,8 @@ message OrgUnit {
     (gnostic.openapi.v3.property) = {description: "负责人用户名称"}
   ];  // 负责人用户名称
 
-  optional uint32 tenant_id = 12 [json_name = "tenantId", (gnostic.openapi.v3.property) = {description: "租户ID"}];  // 租户ID
+  reserved 12;
+  reserved "tenant_id";
 
   optional string remark = 20 [json_name = "remark", (gnostic.openapi.v3.property) = {description: "备注"}];  // 备注
   optional string description = 21 [json_name = "description", (gnostic.openapi.v3.property) = {description: "描述信息"}];  // 描述信息

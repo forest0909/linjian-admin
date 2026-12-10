@@ -2,6 +2,7 @@ package data
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
@@ -53,21 +54,64 @@ func sqliteTableExists(t *testing.T, drv *entsql.Driver, name string) bool {
 	return n > 0
 }
 
-// TestRunSchemaUpgrades_FreshDB 全新库：全部步骤按版本号顺序执行并各记一行；再启动一次不新增记录。
+// TestRunSchemaUpgrades_FreshDB 全新库：自动迁移前、后两批步骤各执行一次并各记一行；再启动一次不新增记录。
 func TestRunSchemaUpgrades_FreshDB(t *testing.T) {
 	entClient := enttest.NewEntClientForTest(t)
 	drv := entClient.Driver()
 	ctx := context.Background()
 
-	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
+	start := func() {
+		require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, nopUpgradeLogger()))
+		require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
+	}
+	start()
 	want := make([]upgradeRecord, 0, len(schemaUpgradeSteps("")))
 	for _, s := range schemaUpgradeSteps("") {
 		want = append(want, upgradeRecord{Version: s.Version, Name: s.Name})
 	}
 	require.Equal(t, want, readUpgradeRecords(t, drv))
 
-	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
+	start()
 	require.Equal(t, want, readUpgradeRecords(t, drv))
+}
+
+// TestRunPreMigrateSchemaUpgrades_OnlyPreSteps 自动迁移之前只跑标了 BeforeAutoMigrate 的步骤，
+// 之后只跑其余步骤；v4 drop_tenant_id_columns 属于前一批。
+func TestRunPreMigrateSchemaUpgrades_OnlyPreSteps(t *testing.T) {
+	entClient := enttest.NewEntClientForTest(t)
+	drv := entClient.Driver()
+	ctx := context.Background()
+
+	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, nopUpgradeLogger()))
+	require.Equal(t, []upgradeRecord{{Version: 4, Name: "drop_tenant_id_columns"}}, readUpgradeRecords(t, drv))
+
+	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
+	require.Equal(t, []upgradeRecord{{Version: 3, Name: "rewrite_legacy_avatar_urls"}, {Version: 4, Name: "drop_tenant_id_columns"}},
+		readUpgradeRecords(t, drv))
+}
+
+// TestUpgradeDropTenantIDColumns_SQLite SQLite 上 v4 在空库（表都不存在）和新表形上都是空操作，只记一行；
+// 表里还有 tenant_id 时报错（SQLite 只用于全新的测试库，不在这里重建表）。
+func TestUpgradeDropTenantIDColumns_SQLite(t *testing.T) {
+	ctx := context.Background()
+
+	db, err := sql.Open("sqlite", fmt.Sprintf("file:upgrade_empty_%d?mode=memory&cache=shared", time.Now().UnixNano()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	empty := entsql.OpenDB(dialect.SQLite, db)
+	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, empty, nopUpgradeLogger()))
+	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, empty, nopUpgradeLogger()))
+	require.Equal(t, []upgradeRecord{{Version: 4, Name: "drop_tenant_id_columns"}}, readUpgradeRecords(t, empty))
+	require.False(t, sqliteTableExists(t, empty, "sys_users"), "空库上不建任何业务表")
+
+	db2, err := sql.Open("sqlite", fmt.Sprintf("file:upgrade_legacy_%d?mode=memory&cache=shared", time.Now().UnixNano()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db2.Close() })
+	legacy := entsql.OpenDB(dialect.SQLite, db2)
+	require.NoError(t, legacy.Exec(ctx, "CREATE TABLE sys_roles (id integer PRIMARY KEY, tenant_id integer, code text)", []any{}, nil))
+	err = RunPreMigrateSchemaUpgrades(ctx, legacy, nopUpgradeLogger())
+	require.ErrorContains(t, err, "sys_roles still has tenant_id")
+	require.Empty(t, readUpgradeRecords(t, legacy), "失败的步骤不写记录")
 }
 
 // TestRunSchemaUpgrades_SkipsApplied 执行过的步骤不再执行，新追加的步骤只执行新的那一步。
@@ -78,7 +122,7 @@ func TestRunSchemaUpgrades_SkipsApplied(t *testing.T) {
 
 	var order []int
 	step := func(v int) schemaUpgradeStep {
-		return schemaUpgradeStep{Version: v, Name: "s", Run: func(context.Context, *ent.Client, dialect.ExecQuerier, *bLogger.Helper) error {
+		return schemaUpgradeStep{Version: v, Name: "s", Run: func(context.Context, *ent.Client, dialect.Driver, *bLogger.Helper) error {
 			order = append(order, v)
 			return nil
 		}}
@@ -108,11 +152,11 @@ func TestRunSchemaUpgrades_FailedStepRollsBack(t *testing.T) {
 	var ran []int
 	steps := func() []schemaUpgradeStep {
 		return []schemaUpgradeStep{
-			{Version: 1, Name: "ok", Run: func(context.Context, *ent.Client, dialect.ExecQuerier, *bLogger.Helper) error {
+			{Version: 1, Name: "ok", Run: func(context.Context, *ent.Client, dialect.Driver, *bLogger.Helper) error {
 				ran = append(ran, 1)
 				return nil
 			}},
-			{Version: 2, Name: "writes_then_fails", Run: func(ctx context.Context, c *ent.Client, _ dialect.ExecQuerier, _ *bLogger.Helper) error {
+			{Version: 2, Name: "writes_then_fails", Run: func(ctx context.Context, c *ent.Client, _ dialect.Driver, _ *bLogger.Helper) error {
 				ran = append(ran, 2)
 				// ent 写入走本步事务，失败时一起回滚
 				c.Menu.Create().SetPath("/upgrade-probe").SetName("Probe").SetType(menu.TypeCatalog).SaveX(ctx)
@@ -121,7 +165,7 @@ func TestRunSchemaUpgrades_FailedStepRollsBack(t *testing.T) {
 				}
 				return nil
 			}},
-			{Version: 3, Name: "after", Run: func(context.Context, *ent.Client, dialect.ExecQuerier, *bLogger.Helper) error {
+			{Version: 3, Name: "after", Run: func(context.Context, *ent.Client, dialect.Driver, *bLogger.Helper) error {
 				ran = append(ran, 3)
 				return nil
 			}},
@@ -146,43 +190,10 @@ func TestRunSchemaUpgrades_FailedStepRollsBack(t *testing.T) {
 // TestRunSchemaUpgrades_RejectsOutOfOrderSteps 版本号必须严格递增，写错时启动失败而不是悄悄跳过。
 func TestRunSchemaUpgrades_RejectsOutOfOrderSteps(t *testing.T) {
 	entClient := enttest.NewEntClientForTest(t)
-	noop := func(context.Context, *ent.Client, dialect.ExecQuerier, *bLogger.Helper) error { return nil }
+	noop := func(context.Context, *ent.Client, dialect.Driver, *bLogger.Helper) error { return nil }
 	err := runSchemaUpgrades(context.Background(), entClient.Driver(),
 		[]schemaUpgradeStep{{Version: 2, Name: "b", Run: noop}, {Version: 1, Name: "a", Run: noop}}, nopUpgradeLogger())
 	require.ErrorContains(t, err, "out of order")
-}
-
-// TestRunSchemaUpgrades_LegacyDB 旧库：遗留租户配置被清掉，sys_tenants / sys_plans* 四张表被删掉（含外键）。
-func TestRunSchemaUpgrades_LegacyDB(t *testing.T) {
-	entClient := enttest.NewEntClientForTest(t)
-	drv := entClient.Driver()
-	client := entClient.Client()
-	ctx := context.Background()
-	sysCtx := enttest.NewSystemContext(ctx)
-
-	// 旧版 ent 生成的表结构（只保留主键和外键列），外键方向同旧 schema
-	for _, ddl := range []string{
-		`CREATE TABLE sys_plans (id integer PRIMARY KEY AUTOINCREMENT, name text)`,
-		`CREATE TABLE sys_plan_modules (id integer PRIMARY KEY AUTOINCREMENT, plan_id integer REFERENCES sys_plans(id))`,
-		`CREATE TABLE sys_plan_quotas (id integer PRIMARY KEY AUTOINCREMENT, plan_id integer REFERENCES sys_plans(id))`,
-		`CREATE TABLE sys_tenants (id integer PRIMARY KEY AUTOINCREMENT, plan_id integer REFERENCES sys_plans(id))`,
-		`INSERT INTO sys_plans (id, name) VALUES (1, 'basic')`,
-		`INSERT INTO sys_plan_modules (plan_id) VALUES (1)`,
-		`INSERT INTO sys_plan_quotas (plan_id) VALUES (1)`,
-		`INSERT INTO sys_tenants (plan_id) VALUES (1)`,
-	} {
-		require.NoError(t, drv.Exec(ctx, ddl, []any{}, nil), ddl)
-	}
-	db := seedLegacyTenantDB(t, client, sysCtx)
-
-	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
-
-	for _, table := range legacyTenantTables {
-		require.False(t, sqliteTableExists(t, drv, table), table)
-	}
-	require.Zero(t, client.Menu.Query().Where(menu.IDIn(db.tenantMenuIDs...)).CountX(sysCtx))
-	require.Equal(t, sortedIDs(db.keepPermIDs), sortedIDs(client.Permission.Query().IDsX(sysCtx)))
-	require.True(t, sqliteTableExists(t, drv, "sys_menus"))
 }
 
 // TestSchemaUpgradeRecordInsert 记录行 INSERT 的方言构造：PostgreSQL（含 pgx 驱动名）用 $n，MySQL / SQLite 用 ?。
@@ -235,12 +246,12 @@ func TestUpgradeRewriteLegacyAvatarURLs(t *testing.T) {
 	}
 
 	// 没配 download_host：认不出旧地址，什么都不改
-	require.NoError(t, runSchemaUpgrades(ctx, drv, schemaUpgradeSteps("")[2:], nopUpgradeLogger()))
+	require.NoError(t, runSchemaUpgrades(ctx, drv, schemaUpgradePhase(schemaUpgradeSteps(""), false), nopUpgradeLogger()))
 	require.Equal(t, avatars["legacy"], *avatarOf("legacy"))
 
 	_, err := drv.ExecContext(ctx, "DELETE FROM sys_schema_upgrades")
 	require.NoError(t, err)
-	require.NoError(t, runSchemaUpgrades(ctx, drv, schemaUpgradeSteps("minio:9000")[2:], nopUpgradeLogger()))
+	require.NoError(t, runSchemaUpgrades(ctx, drv, schemaUpgradePhase(schemaUpgradeSteps("minio:9000"), false), nopUpgradeLogger()))
 
 	require.Equal(t, fmt.Sprintf("/admin/v1/avatars/%d/abc.png", ids["legacy"]), *avatarOf("legacy"))
 	for _, name := range []string{"external", "other", "host", "nested", "new", "empty"} {

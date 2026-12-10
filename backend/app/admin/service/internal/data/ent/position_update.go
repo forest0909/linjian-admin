@@ -595,9 +595,6 @@ func (_u *PositionUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.RemarkCleared() {
 		_spec.ClearField(position.FieldRemark, field.TypeString)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(position.FieldTenantID, field.TypeUint32)
-	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(position.FieldStatus, field.TypeEnum, value)
 	}
@@ -1290,9 +1287,6 @@ func (_u *PositionUpdateOne) sqlSave(ctx context.Context) (_node *Position, err 
 	}
 	if _u.mutation.RemarkCleared() {
 		_spec.ClearField(position.FieldRemark, field.TypeString)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(position.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(position.FieldStatus, field.TypeEnum, value)

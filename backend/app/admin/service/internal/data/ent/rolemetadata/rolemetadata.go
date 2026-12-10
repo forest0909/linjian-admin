@@ -6,7 +6,6 @@ import (
 	"fmt"
 	permissionpb "go-wind-admin/api/gen/go/permission/service/v1"
 
-	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 )
 
@@ -27,8 +26,6 @@ const (
 	FieldUpdatedBy = "updated_by"
 	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
 	FieldDeletedBy = "deleted_by"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldRoleID holds the string denoting the role_id field in the database.
 	FieldRoleID = "role_id"
 	// FieldIsTemplate holds the string denoting the is_template field in the database.
@@ -60,7 +57,6 @@ var Columns = []string{
 	FieldCreatedBy,
 	FieldUpdatedBy,
 	FieldDeletedBy,
-	FieldTenantID,
 	FieldRoleID,
 	FieldIsTemplate,
 	FieldTemplateFor,
@@ -82,16 +78,7 @@ func ValidColumn(column string) bool {
 	return false
 }
 
-// Note that the variables below are initialized by the runtime
-// package on the initialization of the application. Therefore,
-// it should be imported in the main as follows:
-//
-//	import _ "go-wind-admin/app/admin/service/internal/data/ent/runtime"
 var (
-	Hooks  [1]ent.Hook
-	Policy ent.Policy
-	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
-	DefaultTenantID uint32
 	// DefaultIsTemplate holds the default value on creation for the "is_template" field.
 	DefaultIsTemplate bool
 	// DefaultTemplateVersion holds the default value on creation for the "template_version" field.
@@ -132,13 +119,12 @@ func SyncPolicyValidator(sp SyncPolicy) error {
 // Scope defines the type for the "scope" enum field.
 type Scope string
 
-// ScopeTenant is the default value of the Scope enum.
-const DefaultScope = ScopeTenant
+// ScopePlatform is the default value of the Scope enum.
+const DefaultScope = ScopePlatform
 
 // Scope values.
 const (
 	ScopePlatform Scope = "PLATFORM"
-	ScopeTenant   Scope = "TENANT"
 )
 
 func (s Scope) String() string {
@@ -148,7 +134,7 @@ func (s Scope) String() string {
 // ScopeValidator is a validator for the "scope" field enum values. It is called by the builders before save.
 func ScopeValidator(s Scope) error {
 	switch s {
-	case ScopePlatform, ScopeTenant:
+	case ScopePlatform:
 		return nil
 	default:
 		return fmt.Errorf("rolemetadata: invalid enum value for scope field: %q", s)
@@ -191,11 +177,6 @@ func ByUpdatedBy(opts ...sql.OrderTermOption) OrderOption {
 // ByDeletedBy orders the results by the deleted_by field.
 func ByDeletedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedBy, opts...).ToFunc()
-}
-
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
 // ByRoleID orders the results by the role_id field.

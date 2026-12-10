@@ -6,7 +6,6 @@ import "context"
 type PermissionData struct {
 	Path   string
 	Method string
-	Domain string
 }
 
 type PermissionDataArray []PermissionData

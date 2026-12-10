@@ -172,7 +172,6 @@ func (r *FileRepo) Create(ctx context.Context, req *storageV1.CreateFileRequest)
 	}
 
 	builder := r.entClient.Client().File.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetNillableProvider(r.providerConverter.ToEntity(req.Data.Provider)).
 		SetNillableBucketName(req.Data.BucketName).
 		SetNillableFileDirectory(req.Data.FileDirectory).
@@ -209,6 +208,11 @@ func (r *FileRepo) Update(ctx context.Context, req *storageV1.UpdateFileRequest)
 
 	if req.Data.Size != nil {
 		req.Data.SizeFormat = trans.Ptr(r.formatSize(int64(req.Data.GetSize())))
+	}
+
+	// 掩码在选分支之前校验：allow_missing 的创建分支不用掩码，否则不存在的字段会被静默忽略。
+	if err := entCrud.ValidateUpdateMask(req.Data, req.GetUpdateMask()); err != nil {
+		return err
 	}
 
 	// 如果不存在则创建

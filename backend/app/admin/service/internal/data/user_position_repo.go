@@ -180,7 +180,6 @@ func (r *UserPositionRepo) AssignUserPositions(
 		}
 		rm := tx.UserPosition.
 			Create().
-			SetNillableTenantID(data.TenantId).
 			SetUserID(userID).
 			SetPositionID(data.GetPositionId()).
 			SetNillableStatus(r.statusConverter.ToEntity(data.Status)).
@@ -202,7 +201,6 @@ func (r *UserPositionRepo) AssignUserPositions(
 
 	return nil
 }
-
 
 // ListPositionIDsByUserIDs 一次查出多个用户的position ID，按用户分组（不排除过期关联，与 ListPositionIDs(…, false) 同口径）。
 // 给用户列表用：以前逐个用户调 ListPositionIDs，一页 100 个用户就是 100 次查询。
@@ -227,6 +225,7 @@ func (r *UserPositionRepo) ListPositionIDsByUserIDs(ctx context.Context, userIDs
 	}
 	return result, nil
 }
+
 // ListPositionIDs 获取用户的岗位ID列表
 func (r *UserPositionRepo) ListPositionIDs(ctx context.Context, userID uint32, excludeExpired bool) ([]uint32, error) {
 	if userID == 0 {

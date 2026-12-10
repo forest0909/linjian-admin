@@ -85,7 +85,6 @@ type UserRole struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	Id         *uint32                `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`                                                    // ID
 	UserId     *uint32                `protobuf:"varint,2,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`                              // 用户ID
-	TenantId   *uint32                `protobuf:"varint,3,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                        // 租户ID
 	RoleId     *uint32                `protobuf:"varint,4,opt,name=role_id,json=roleId,proto3,oneof" json:"role_id,omitempty"`                              // 角色ID
 	IsPrimary  *bool                  `protobuf:"varint,6,opt,name=is_primary,json=isPrimary,proto3,oneof" json:"is_primary,omitempty"`                     // 是否主角色
 	Status     *UserRole_Status       `protobuf:"varint,7,opt,name=status,proto3,enum=permission.service.v1.UserRole_Status,oneof" json:"status,omitempty"` // 状态
@@ -147,13 +146,6 @@ func (x *UserRole) GetId() uint32 {
 func (x *UserRole) GetUserId() uint32 {
 	if x != nil && x.UserId != nil {
 		return *x.UserId
-	}
-	return 0
-}
-
-func (x *UserRole) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
 	}
 	return 0
 }
@@ -260,37 +252,36 @@ var File_permission_service_v1_user_role_proto protoreflect.FileDescriptor
 
 const file_permission_service_v1_user_role_proto_rawDesc = "" +
 	"\n" +
-	"%permission/service/v1/user_role.proto\x12\x15permission.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fidentity/service/v1/types.proto\"\xd8\v\n" +
+	"%permission/service/v1/user_role.proto\x12\x15permission.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1fidentity/service/v1/types.proto\"\xa9\v\n" +
 	"\bUserRole\x12\x1d\n" +
 	"\x02id\x18\x01 \x01(\rB\b\xbaG\x05\x92\x02\x02IDH\x00R\x02id\x88\x01\x01\x12,\n" +
-	"\auser_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b用户IDH\x01R\x06userId\x88\x01\x01\x120\n" +
-	"\ttenant_id\x18\x03 \x01(\rB\x0e\xbaG\v\x92\x02\b租户IDH\x02R\btenantId\x88\x01\x01\x12,\n" +
-	"\arole_id\x18\x04 \x01(\rB\x0e\xbaG\v\x92\x02\b角色IDH\x03R\x06roleId\x88\x01\x01\x129\n" +
+	"\auser_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b用户IDH\x01R\x06userId\x88\x01\x01\x12,\n" +
+	"\arole_id\x18\x04 \x01(\rB\x0e\xbaG\v\x92\x02\b角色IDH\x02R\x06roleId\x88\x01\x01\x129\n" +
 	"\n" +
-	"is_primary\x18\x06 \x01(\bB\x15\xbaG\x12\x92\x02\x0f是否主角色H\x04R\tisPrimary\x88\x01\x01\x12Q\n" +
-	"\x06status\x18\a \x01(\x0e2&.permission.service.v1.UserRole.StatusB\f\xbaG\t\x92\x02\x06状态H\x05R\x06status\x88\x01\x01\x12]\n" +
+	"is_primary\x18\x06 \x01(\bB\x15\xbaG\x12\x92\x02\x0f是否主角色H\x03R\tisPrimary\x88\x01\x01\x12Q\n" +
+	"\x06status\x18\a \x01(\x0e2&.permission.service.v1.UserRole.StatusB\f\xbaG\t\x92\x02\x06状态H\x04R\x06status\x88\x01\x01\x12]\n" +
 	"\vassigned_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15分配时间（UTC）H\x06R\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15分配时间（UTC）H\x05R\n" +
 	"assignedAt\x88\x01\x01\x12>\n" +
-	"\vassigned_by\x18\v \x01(\rB\x18\xbaG\x15\x92\x02\x12分配者用户 IDH\aR\n" +
+	"\vassigned_by\x18\v \x01(\rB\x18\xbaG\x15\x92\x02\x12分配者用户 IDH\x06R\n" +
 	"assignedBy\x88\x01\x01\x12W\n" +
-	"\bstart_at\x182 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15生效时间（UTC）H\bR\astartAt\x88\x01\x01\x12S\n" +
-	"\x06end_at\x183 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15失效时间（UTC）H\tR\x05endAt\x88\x01\x01\x12\\\n" +
+	"\bstart_at\x182 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15生效时间（UTC）H\aR\astartAt\x88\x01\x01\x12S\n" +
+	"\x06end_at\x183 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15失效时间（UTC）H\bR\x05endAt\x88\x01\x01\x12\\\n" +
 	"\n" +
-	"data_scope\x18P \x01(\x0e2\x1e.identity.service.v1.DataScopeB\x18\xbaG\x15\x92\x02\x12数据权限范围H\n" +
-	"R\tdataScope\x88\x01\x01\x125\n" +
+	"data_scope\x18P \x01(\x0e2\x1e.identity.service.v1.DataScopeB\x18\xbaG\x15\x92\x02\x12数据权限范围H\tR\tdataScope\x88\x01\x01\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\vR\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\n" +
+	"R\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\fR\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\vR\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\rR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\fR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x0eR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\rR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0fR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0eR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x10R\tdeletedAt\x88\x01\x01\"T\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0fR\tdeletedAt\x88\x01\x01\"T\n" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aPENDING\x10\x01\x12\n" +
@@ -300,9 +291,7 @@ const file_permission_service_v1_user_role_proto_rawDesc = "" +
 	"\aEXPIRED\x10\x04B\x05\n" +
 	"\x03_idB\n" +
 	"\n" +
-	"\b_user_idB\f\n" +
-	"\n" +
-	"_tenant_idB\n" +
+	"\b_user_idB\n" +
 	"\n" +
 	"\b_role_idB\r\n" +
 	"\v_is_primaryB\t\n" +
@@ -317,7 +306,7 @@ const file_permission_service_v1_user_role_proto_rawDesc = "" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_atB\xdd\x01\n" +
+	"\v_deleted_atJ\x04\b\x03\x10\x04R\ttenant_idB\xdd\x01\n" +
 	"\x19com.permission.service.v1B\rUserRoleProtoP\x01Z;go-wind-admin/api/gen/go/permission/service/v1;permissionpb\xa2\x02\x03PSX\xaa\x02\x15Permission.Service.V1\xca\x02\x15Permission\\Service\\V1\xe2\x02!Permission\\Service\\V1\\GPBMetadata\xea\x02\x17Permission::Service::V1b\x06proto3"
 
 var (

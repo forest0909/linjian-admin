@@ -156,7 +156,6 @@ var DefaultRoleMetadata = []*permissionV1.RoleMetadata{
 var DefaultUsers = []*identityV1.User{
 	{
 		//Id:       trans.Ptr(uint32(1)),
-		TenantId: trans.Ptr(uint32(0)),
 		Username: trans.Ptr(DefaultAdminUserName),
 		Realname: trans.Ptr("喵个咪"),
 		Nickname: trans.Ptr("鹳狸猿"),
@@ -169,7 +168,6 @@ var DefaultUsers = []*identityV1.User{
 var DefaultUserCredentials = []*authenticationV1.UserCredential{
 	{
 		UserId:         trans.Ptr(uint32(1)),
-		TenantId:       trans.Ptr(uint32(0)),
 		IdentityType:   authenticationV1.UserCredential_USERNAME.Enum(),
 		Identifier:     trans.Ptr(DefaultAdminUserName),
 		CredentialType: authenticationV1.UserCredential_PASSWORD_HASH.Enum(),
@@ -183,21 +181,9 @@ var DefaultUserCredentials = []*authenticationV1.UserCredential{
 var DefaultUserRoles = []*permissionV1.UserRole{
 	{
 		UserId:    trans.Ptr(uint32(1)),
-		TenantId:  trans.Ptr(uint32(0)),
 		RoleId:    trans.Ptr(uint32(1)),
 		IsPrimary: trans.Ptr(true),
 		Status:    permissionV1.UserRole_ACTIVE.Enum(),
-	},
-}
-
-// DefaultMemberships 系统初始化默认用户成员关系数据
-var DefaultMemberships = []*identityV1.Membership{
-	{
-		UserId:    trans.Ptr(uint32(1)),
-		TenantId:  trans.Ptr(uint32(0)),
-		Status:    identityV1.Membership_ACTIVE.Enum(),
-		IsPrimary: trans.Ptr(true),
-		RoleIds:   []uint32{1},
 	},
 }
 

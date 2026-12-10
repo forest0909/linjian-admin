@@ -30,9 +30,9 @@
 - **Pick a file storage**: MinIO or local disk, chosen per deployment in config
 ### What this tree is
 
-**A single-tenant admin: Go backend + React frontend.**
+**An admin: Go backend + React frontend.**
 
-Tables keep a `tenant_id` column fixed at 0; new modules can ignore it. API authorization is Casbin.
+Each customer gets its own deployment. API authorization is Casbin.
 
 Dependencies live in `backend/third_party/`. Licenses: [THIRD_PARTY_LICENSES](./THIRD_PARTY_LICENSES). Commands: [AGENTS.md](./AGENTS.md).
 

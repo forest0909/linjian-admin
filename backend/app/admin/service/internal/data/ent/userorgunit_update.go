@@ -462,9 +462,6 @@ func (_u *UserOrgUnitUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(userorgunit.FieldDeletedBy, field.TypeUint32)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(userorgunit.FieldTenantID, field.TypeUint32)
-	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(userorgunit.FieldRemark, field.TypeString, value)
 	}
@@ -1012,9 +1009,6 @@ func (_u *UserOrgUnitUpdateOne) sqlSave(ctx context.Context) (_node *UserOrgUnit
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(userorgunit.FieldDeletedBy, field.TypeUint32)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(userorgunit.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Remark(); ok {
 		_spec.SetField(userorgunit.FieldRemark, field.TypeString, value)

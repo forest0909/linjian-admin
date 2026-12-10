@@ -112,14 +112,14 @@ func TestMiniappOffline_FourEntries(t *testing.T) {
 
 	t.Run("管理员强制下线 app 会话", func(t *testing.T) {
 		f := newOfflineFixture(t)
-		_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, 0, true), forceLogoutReq(authenticationV1.ClientType_app, f.uid, f.jtiA))
+		_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, true), forceLogoutReq(authenticationV1.ClientType_app, f.uid, f.jtiA))
 		require.NoError(t, err)
 		f.requireAOffline(t)
 	})
 
 	t.Run("管理端解绑", func(t *testing.T) {
 		f := newOfflineFixture(t)
-		_, err := f.mini.DeleteUserBinding(opCtx(f.sys, 9001, 0, true), &authenticationV1.DeleteMiniappBindingRequest{
+		_, err := f.mini.DeleteUserBinding(opCtx(f.sys, 9001, true), &authenticationV1.DeleteMiniappBindingRequest{
 			UserId: f.uid, Id: f.bindingA,
 		})
 		require.NoError(t, err)
@@ -133,7 +133,7 @@ func TestMiniappOffline_AdminSessionKeepsOldBehavior(t *testing.T) {
 	adminJti := f.payload(f.adminToken).GetJti()
 	second := f.miniappEnv.adminToken(f.uid)
 
-	_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, 0, true), forceLogoutReq(authenticationV1.ClientType_admin, f.uid, adminJti))
+	_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, true), forceLogoutReq(authenticationV1.ClientType_admin, f.uid, adminJti))
 	require.NoError(t, err)
 
 	require.False(t, f.tokenValid(f.adminToken))
@@ -189,7 +189,7 @@ func TestMiniappLogout_RejectsAdminToken(t *testing.T) {
 
 func TestMiniappBindings_ListAndDeletePermissions(t *testing.T) {
 	f := newOfflineFixture(t)
-	admin := opCtx(f.sys, 9001, 0, true)
+	admin := opCtx(f.sys, 9001, true)
 
 	// 列表：openid 只有打码后的样子（前 6 后 4），带绑定时间。
 	list, err := f.mini.ListUserBindings(admin, &authenticationV1.ListMiniappBindingsRequest{UserId: f.uid})
@@ -218,10 +218,10 @@ func TestMiniappBindings_ListAndDeletePermissions(t *testing.T) {
 	bigRole := roles.seedRoleWithPerms(t, "MB_BIG", []uint32{11, 22})
 	operator := f.seedUser("low-operator", "13700000007", lowRole)
 	f.client.UserRole.Create().SetUserID(f.uid).SetRoleID(bigRole).SaveX(f.sys)
-	_, err = f.mini.DeleteUserBinding(opCtx(f.sys, operator, 0, false), &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA})
+	_, err = f.mini.DeleteUserBinding(opCtx(f.sys, operator, false), &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA})
 	requireReason(t, err, 403, "FORBIDDEN")
 	// 看还是可以看的（列表没有权限上限的要求）。
-	_, err = f.mini.ListUserBindings(opCtx(f.sys, operator, 0, false), &authenticationV1.ListMiniappBindingsRequest{UserId: f.uid})
+	_, err = f.mini.ListUserBindings(opCtx(f.sys, operator, false), &authenticationV1.ListMiniappBindingsRequest{UserId: f.uid})
 	require.NoError(t, err)
 
 	require.Len(t, f.bindings(f.uid), 2, "被拒的请求没有删任何绑定")
@@ -252,7 +252,7 @@ func TestMiniappBindings_ListAndDeletePermissions(t *testing.T) {
 // 推进撤销版本失败：接口返回 503；数据库里绑定已删；再调一次成功。
 func TestMiniappOffline_RevokeVersionBumpFails(t *testing.T) {
 	f := newOfflineFixture(t)
-	admin := opCtx(f.sys, 9001, 0, true)
+	admin := opCtx(f.sys, 9001, true)
 	req := &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA}
 
 	f.fault.set(func(name string, args []string) bool {
@@ -276,7 +276,7 @@ func TestMiniappOffline_RevokeVersionBumpFails(t *testing.T) {
 // 版本推进成功但删除令牌失败：接口返回 503；此时旧令牌仍能访问；再调一次后旧令牌 401。
 func TestMiniappOffline_TokenDeletionFails(t *testing.T) {
 	f := newOfflineFixture(t)
-	admin := opCtx(f.sys, 9001, 0, true)
+	admin := opCtx(f.sys, 9001, true)
 	req := &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA}
 	// 走一遍真实的鉴权中间件。
 	mw := &authSvcEnv{svc: f.authn}

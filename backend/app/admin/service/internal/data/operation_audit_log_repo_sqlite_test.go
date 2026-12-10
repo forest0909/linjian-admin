@@ -49,7 +49,7 @@ func TestOperationAuditLogRepoSqlite_Create(t *testing.T) {
 		Data: &auditV1.OperationAuditLog{
 			UserId:         trans.Ptr(uint32(9)),
 			Username:       trans.Ptr("sqlite_op_user"),
-			ResourceType:   trans.Ptr("tenant"),
+			ResourceType:   trans.Ptr("role"),
 			ResourceId:     trans.Ptr("77"),
 			Action:         auditV1.OperationAuditLog_CREATE.Enum(),
 			BeforeData:     trans.Ptr(`{"status":"OFF"}`),
@@ -72,7 +72,7 @@ func TestOperationAuditLogRepoSqlite_Create(t *testing.T) {
 	row := rows[0]
 	require.Equal(t, uint32(9), *row.UserID, "user_id 应按请求落库")
 	require.Equal(t, "sqlite_op_user", *row.Username, "username 应按请求落库")
-	require.Equal(t, "tenant", *row.ResourceType, "resource_type 应按请求落库")
+	require.Equal(t, "role", *row.ResourceType, "resource_type 应按请求落库")
 	require.Equal(t, "77", *row.ResourceID, "resource_id 应按请求落库")
 	require.NotNil(t, row.Action, "action 枚举应经 converter 落库")
 	require.Equal(t, entOperationAuditLog.ActionCreate, *row.Action,

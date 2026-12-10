@@ -70,7 +70,7 @@ func (b *boundUser) adminCtx() context.Context {
 	if b.adminID == 0 {
 		b.adminID = b.seedUser("root-admin", "13600000000")
 	}
-	return opCtx(b.sys, b.adminID, 0, true)
+	return opCtx(b.sys, b.adminID, true)
 }
 
 // selfCtx 用户本人在管理端的请求上下文（自助改密按令牌里的用户名找凭证）。

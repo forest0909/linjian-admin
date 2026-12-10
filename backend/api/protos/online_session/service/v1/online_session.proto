@@ -43,10 +43,8 @@ message OnlineSession {
     (gnostic.openapi.v3.property) = { description: "用户名" }
   ]; // 用户名
 
-  optional uint32 tenant_id = 4 [
-    json_name = "tenantId",
-    (gnostic.openapi.v3.property) = { description: "租户ID，0代表平台" }
-  ]; // 租户ID
+  reserved 4;
+  reserved "tenant_id";
 
   optional authentication.service.v1.ClientType client_type = 5 [
     json_name = "clientType",

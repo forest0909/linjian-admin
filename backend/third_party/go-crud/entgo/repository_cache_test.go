@@ -15,27 +15,23 @@ import (
 
 // stubViewer 用于测试的可配置 viewer 上下文
 type stubViewer struct {
-	userID   uint64
-	tenantID uint64
-	orgID    uint64
-	scopes   []viewer.DataScope
+	userID uint64
+	orgID  uint64
+	scopes []viewer.DataScope
 }
 
 func (s stubViewer) UserID() uint64                 { return s.userID }
-func (s stubViewer) TenantID() uint64               { return s.tenantID }
 func (s stubViewer) OrgUnitID() uint64              { return s.orgID }
 func (s stubViewer) Permissions() []string          { return nil }
 func (s stubViewer) Roles() []string                { return nil }
 func (s stubViewer) DataScope() []viewer.DataScope  { return s.scopes }
 func (s stubViewer) TraceID() string                { return "" }
 func (s stubViewer) HasPermission(_, _ string) bool { return false }
-func (s stubViewer) IsPlatformContext() bool        { return s.tenantID == 0 }
-func (s stubViewer) IsTenantContext() bool          { return s.tenantID > 0 }
 func (s stubViewer) IsSystemContext() bool          { return false }
 func (s stubViewer) ShouldAudit() bool              { return false }
 
 // TestRepositoryCache 测试entgo仓库的缓存 key 生成。
-// 该测试不依赖 Redis 或 ENT 客户端，仅验证缓存 key 的租户/用户/数据范围隔离属性。
+// 该测试不依赖 Redis 或 ENT 客户端，仅验证缓存 key 的用户/数据范围隔离属性。
 func TestRepositoryCache(t *testing.T) {
 	// 创建一个 repository 实例用于验证 key 生成逻辑（无需 DB/Redis）。
 	repo := NewRepository[
@@ -47,44 +43,42 @@ func TestRepositoryCache(t *testing.T) {
 	](nil)
 	repo.cacheKeyPrefix = "test:"
 
-	// generateCacheKey 含租户、用户与 viewMask 维度段 "t:<tid>:u:<uid>:m:<mask>:"。
+	// generateCacheKey 含用户与 viewMask 维度段 "u:<uid>:m:<mask>:"。
 	key := repo.generateCacheKey(viewer.NewNoopContext(), 123, nil)
-	assert.Equal(t, "test:t:0:u:0:m:all:id:123", key)
+	assert.Equal(t, "test:u:0:m:all:id:123", key)
 
 	// 不同 viewMask（返回字段不同）不得共享缓存。
 	keyMaskA := repo.generateCacheKey(viewer.NewNoopContext(), 123, nil)
 	keyMaskB := repo.generateCacheKey(viewer.NewNoopContext(), 123, &fieldmaskpb.FieldMask{Paths: []string{"name"}})
 	assert.NotEqual(t, keyMaskA, keyMaskB)
 
-	// 不同租户对同一 id 应产生不同 key（跨租户隔离）。
-	keyTenantA := repo.generateCacheKey(stubViewer{tenantID: 1}, 123, nil)
-	keyTenantB := repo.generateCacheKey(stubViewer{tenantID: 2}, 123, nil)
-	assert.NotEqual(t, keyTenantA, keyTenantB)
+	// 不同用户对同一 id 应产生不同 key。
+	keyUserA := repo.generateCacheKey(stubViewer{userID: 1}, 123, nil)
+	keyUserB := repo.generateCacheKey(stubViewer{userID: 2}, 123, nil)
+	assert.NotEqual(t, keyUserA, keyUserB)
 
-	// generateListCacheKey 按租户、用户、数据范围隔离。
+	// generateListCacheKey 按用户、数据范围隔离。
 	req := &paginationV1.PagingRequest{
 		Page:     uint32Ptr(1),
 		PageSize: uint32Ptr(10),
 	}
-	keyListA, err := repo.generateListCacheKey(stubViewer{tenantID: 1}, req)
+	keyListA, err := repo.generateListCacheKey(stubViewer{userID: 1}, req)
 	assert.NoError(t, err)
 	assert.NotEmpty(t, keyListA)
-	keyListB, err := repo.generateListCacheKey(stubViewer{tenantID: 2}, req)
+	keyListB, err := repo.generateListCacheKey(stubViewer{userID: 2}, req)
 	assert.NoError(t, err)
 	assert.NotEmpty(t, keyListB)
 	assert.NotEqual(t, keyListA, keyListB)
 
-	// 同租户下，不同 DataScope（SELF vs ALL）的相同查询不得共享缓存。
+	// 同一用户，不同 DataScope（SELF vs ALL）的相同查询不得共享缓存。
 	keySelf, err := repo.generateListCacheKey(stubViewer{
-		tenantID: 1,
-		userID:   10,
-		scopes:   []viewer.DataScope{{ScopeType: viewer.ScopeTypeSelf}},
+		userID: 10,
+		scopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeSelf}},
 	}, req)
 	assert.NoError(t, err)
 	keyAll, err := repo.generateListCacheKey(stubViewer{
-		tenantID: 1,
-		userID:   10,
-		scopes:   []viewer.DataScope{{ScopeType: viewer.ScopeTypeAll}},
+		userID: 10,
+		scopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeAll}},
 	}, req)
 	assert.NoError(t, err)
 	assert.NotEqual(t, keySelf, keyAll)
@@ -103,7 +97,7 @@ func TestGenerateListCacheKeyFromPagination_TokenBranch(t *testing.T) {
 		any, any, any,
 	](nil)
 	repo.cacheKeyPrefix = "test:"
-	vc := stubViewer{tenantID: 1, userID: 10}
+	vc := stubViewer{userID: 10}
 
 	mkReq := func(token string, size uint32) *paginationV1.PaginationRequest {
 		return &paginationV1.PaginationRequest{

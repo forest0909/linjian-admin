@@ -154,12 +154,11 @@ func TestTaskRepoSqlite_Get(t *testing.T) {
 	})
 	require.Error(t, err, "不存在的 ID 查询应返回错误")
 
-	// 按 type_name 查询：固定按租户 0 匹配，旧库遗留的同名 tenant_id>0 任务不干扰
-	repo.entClient.Client().Task.Create().SetTenantID(5).SetTypeName("sqlite_task_get_name").SaveX(ctx)
+	// 按 type_name 查询
 	byName, err := repo.Get(ctx, &taskV1.GetTaskRequest{
 		QueryBy: &taskV1.GetTaskRequest_TypeName{TypeName: "sqlite_task_get_name"},
 	})
-	require.NoError(t, err, "按 type_name 查询应命中租户 0 的任务")
+	require.NoError(t, err, "按 type_name 查询应命中")
 	require.Equal(t, createdID, byName.GetId())
 }
 

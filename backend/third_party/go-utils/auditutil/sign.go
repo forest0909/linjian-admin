@@ -94,9 +94,10 @@ func HashLog(msg proto.Message, excludeFields ...string) string {
 
 // SignLogContent 生成审计日志的 ECDSA 数字签名（DER 格式）。
 // 签名内容：tenant_id + user_id + created_at（原始时间戳）+ log_hash 的
-// JSON 序列化的 SHA256。priv 为 nil 时返回错误——签名即凭证，调用方不应
-// 降级为无签名落库。
-func SignLogContent(priv *ecdsa.PrivateKey, tenantID, userID uint32, createdAt *timestamppb.Timestamp, logHash string) ([]byte, error) {
+// JSON 序列化的 SHA256。tenant_id 恒为 0：租户已删除，字段留在签名内容里，
+// 是为了让删除前写入的日志行（当时 tenant_id 都是 0）用同一套字节仍能验签。
+// priv 为 nil 时返回错误——签名即凭证，调用方不应降级为无签名落库。
+func SignLogContent(priv *ecdsa.PrivateKey, userID uint32, createdAt *timestamppb.Timestamp, logHash string) ([]byte, error) {
 	if priv == nil {
 		return nil, fmt.Errorf("ecdsa private key is nil: signing unavailable")
 	}
@@ -109,9 +110,8 @@ func SignLogContent(priv *ecdsa.PrivateKey, tenantID, userID uint32, createdAt *
 		LogHash  string `json:"log_hash"`
 	}
 	sc := signContent{
-		TenantID: tenantID,
-		UserID:   userID,
-		LogHash:  logHash,
+		UserID:  userID,
+		LogHash: logHash,
 	}
 	if createdAt != nil {
 		sc.Sec = createdAt.Seconds

@@ -134,20 +134,6 @@ func (_c *OrgUnitCreate) SetNillableSortOrder(v *uint32) *OrgUnitCreate {
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *OrgUnitCreate) SetTenantID(v uint32) *OrgUnitCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *OrgUnitCreate) SetNillableTenantID(v *uint32) *OrgUnitCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetRemark sets the "remark" field.
 func (_c *OrgUnitCreate) SetRemark(v string) *OrgUnitCreate {
 	_c.mutation.SetRemark(v)
@@ -507,9 +493,7 @@ func (_c *OrgUnitCreate) Mutation() *OrgUnitMutation {
 
 // Save creates the OrgUnit in the database.
 func (_c *OrgUnitCreate) Save(ctx context.Context) (*OrgUnit, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -536,7 +520,7 @@ func (_c *OrgUnitCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *OrgUnitCreate) defaults() error {
+func (_c *OrgUnitCreate) defaults() {
 	if _, ok := _c.mutation.Status(); !ok {
 		v := orgunit.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -544,10 +528,6 @@ func (_c *OrgUnitCreate) defaults() error {
 	if _, ok := _c.mutation.SortOrder(); !ok {
 		v := orgunit.DefaultSortOrder
 		_c.mutation.SetSortOrder(v)
-	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := orgunit.DefaultTenantID
-		_c.mutation.SetTenantID(v)
 	}
 	if _, ok := _c.mutation.GetType(); !ok {
 		v := orgunit.DefaultType
@@ -557,7 +537,6 @@ func (_c *OrgUnitCreate) defaults() error {
 		v := orgunit.DefaultIsLegalEntity
 		_c.mutation.SetIsLegalEntity(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -660,10 +639,6 @@ func (_c *OrgUnitCreate) createSpec() (*OrgUnit, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.SortOrder(); ok {
 		_spec.SetField(orgunit.FieldSortOrder, field.TypeUint32, value)
 		_node.SortOrder = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(orgunit.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(orgunit.FieldRemark, field.TypeString, value)
@@ -1477,9 +1452,6 @@ func (u *OrgUnitUpsertOne) UpdateNewValues() *OrgUnitUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(orgunit.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(orgunit.FieldTenantID)
 		}
 	}))
 	return u
@@ -2410,9 +2382,6 @@ func (u *OrgUnitUpsertBulk) UpdateNewValues() *OrgUnitUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(orgunit.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(orgunit.FieldTenantID)
 			}
 		}
 	}))

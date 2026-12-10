@@ -95,9 +95,9 @@ func escapeScanPattern(s string) string {
 }
 
 // generateCacheKey 生成单条记录的缓存 key
-// tenantID/userID/viewMask 作为 key 的维度，确保不同租户、同租户内不同访问者
-// （隐私规则可能对同一行返回不同结果）、不同字段掩码的缓存互不串扰。
-// 示例: "user:t:42:u:7:m:hash123:id:123"
+// userID/viewMask 作为 key 的维度，确保不同访问者（数据权限可能对同一行
+// 返回不同结果）、不同字段掩码的缓存互不串扰。
+// 示例: "user:u:7:m:hash123:id:123"
 func (r *Repository[
 	ENT_QUERY, ENT_SELECT,
 	ENT_CREATE, ENT_CREATE_BULK,
@@ -105,8 +105,8 @@ func (r *Repository[
 	ENT_DELETE,
 	PREDICATE, DTO, ENTITY,
 ]) generateCacheKey(vc viewer.Context, id any, viewMask *fieldmaskpb.FieldMask) string {
-	return fmt.Sprintf("%st:%d:u:%d:m:%s:id:%v",
-		r.cacheKeyPrefix, vc.TenantID(), vc.UserID(), viewMaskFingerprint(viewMask), id)
+	return fmt.Sprintf("%su:%d:m:%s:id:%v",
+		r.cacheKeyPrefix, vc.UserID(), viewMaskFingerprint(viewMask), id)
 }
 
 // generateListCacheKey 生成列表查询的缓存 key（基于 viewer 身份 + filter + sort + page 的 hash）
@@ -124,9 +124,9 @@ func (r *Repository[
 
 	var sig strings.Builder
 	sig.WriteString(r.cacheKeyPrefix)
-	// 租户 + 访问者身份维度：数据权限（SELF/UNIT/USER/ALL 等）作用于查询结果，
-	// 缺少该维度会导致同租户下不同权限用户共享缓存，造成越权读到他人数据。
-	sig.WriteString(fmt.Sprintf("t:%d:u:%d:ou:%d:", vc.TenantID(), vc.UserID(), vc.OrgUnitID()))
+	// 访问者身份维度：数据权限（SELF/UNIT/USER/ALL 等）作用于查询结果，
+	// 缺少该维度会导致不同权限用户共享缓存，造成越权读到他人数据。
+	sig.WriteString(fmt.Sprintf("u:%d:ou:%d:", vc.UserID(), vc.OrgUnitID()))
 	for _, ds := range vc.DataScope() {
 		sig.WriteString(fmt.Sprintf("ds:%s:%v:", ds.ScopeType, ds.TargetIDs))
 	}
@@ -197,8 +197,8 @@ func (r *Repository[
 
 	var sig strings.Builder
 	sig.WriteString(r.cacheKeyPrefix)
-	// 租户 + 访问者身份维度（同 generateListCacheKey）
-	sig.WriteString(fmt.Sprintf("t:%d:u:%d:ou:%d:", vc.TenantID(), vc.UserID(), vc.OrgUnitID()))
+	// 访问者身份维度（同 generateListCacheKey）
+	sig.WriteString(fmt.Sprintf("u:%d:ou:%d:", vc.UserID(), vc.OrgUnitID()))
 	for _, ds := range vc.DataScope() {
 		sig.WriteString(fmt.Sprintf("ds:%s:%v:", ds.ScopeType, ds.TargetIDs))
 	}

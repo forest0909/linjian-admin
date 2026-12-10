@@ -9,12 +9,12 @@ import "google/protobuf/timestamp.proto";
 message Membership {
   // 成员状态
   enum Status {
-    DISABLED = 0;   // 已停用 (管理员手动封禁该成员在该租户的权限（例如离职、停职调查）。)
-    ACTIVE = 1;     // 生效中 (成员在该租户下权限正常，可正常切换/进入。)
-    PENDING = 2;    // 待审核 (用户申请加入租户，或被管理员添加但尚未通过审核。)
-    INVITED = 3;    // 待接受 (租户发出了邀请，但用户尚未在个人中心点击接受。)
-    EXPIRED = 4;    // 已过期 (成员在当前租户的任期到期（常用于外包人员、临时项目组成员）。)
-    REJECTED = 5;   // 已拒绝 (加入申请被租户管理员拒绝，或用户拒绝了邀请。)
+    DISABLED = 0;   // 已停用 (管理员手动封禁该成员的权限（例如离职、停职调查）。)
+    ACTIVE = 1;     // 生效中 (成员权限正常，可正常切换/进入。)
+    PENDING = 2;    // 待审核 (用户申请加入，或被管理员添加但尚未通过审核。)
+    INVITED = 3;    // 待接受 (管理员发出了邀请，但用户尚未在个人中心点击接受。)
+    EXPIRED = 4;    // 已过期 (成员的任期到期（常用于外包人员、临时项目组成员）。)
+    REJECTED = 5;   // 已拒绝 (加入申请被管理员拒绝，或用户拒绝了邀请。)
   }
 
   optional uint32 id = 1 [
@@ -27,10 +27,8 @@ message Membership {
     (gnostic.openapi.v3.property) = { description: "用户ID" }
   ]; // 用户ID
 
-  optional uint32 tenant_id = 3 [
-    json_name = "tenantId",
-    (gnostic.openapi.v3.property) = { description: "租户ID" }
-  ]; // 租户ID
+  reserved 3;
+  reserved "tenant_id";
 
   optional bool is_primary = 4 [
     json_name = "isPrimary",

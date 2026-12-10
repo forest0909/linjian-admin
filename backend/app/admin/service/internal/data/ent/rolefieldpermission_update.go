@@ -306,9 +306,6 @@ func (_u *RoleFieldPermissionUpdate) sqlSave(ctx context.Context) (_node int, er
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(rolefieldpermission.FieldDeletedBy, field.TypeUint32)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(rolefieldpermission.FieldTenantID, field.TypeUint32)
-	}
 	if value, ok := _u.mutation.RoleID(); ok {
 		_spec.SetField(rolefieldpermission.FieldRoleID, field.TypeUint32, value)
 	}
@@ -649,9 +646,6 @@ func (_u *RoleFieldPermissionUpdateOne) sqlSave(ctx context.Context) (_node *Rol
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(rolefieldpermission.FieldDeletedBy, field.TypeUint32)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(rolefieldpermission.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.RoleID(); ok {
 		_spec.SetField(rolefieldpermission.FieldRoleID, field.TypeUint32, value)

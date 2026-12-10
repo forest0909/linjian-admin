@@ -35,17 +35,28 @@ A 档纯前端，直接跳 §3。B/C 档先看 §1 的三条前提，能省掉�
 
 1. **加列不需要 SQL、不需要迁移命令。** 启动时 ent 自动建列：`internal/data/ent_client.go:46-51` 在 `cfg.Data.Database.GetMigrate()` 为真时跑 `client.Schema.Create(...)`，而 `configs/data.yaml:7` 就是 `migrate: true`。→ 改完 schema 只要**重启后端进程**。
    所以业务字段照 04 章一律 `Optional().Nillable()`（本仓所有 schema 都这样，见 `ent/schema/dict_type.go:34-45`）——加非空列要自动迁移去给已有行填值，那是给自己加活。要"必填"交给前端 `rules` + proto validate。
-2. **想加的字段很可能已经在 mixin 里。** `AutoIncrementId / TimeAt / OperatorID / IsEnabled / SortOrder / TenantID` 六个 mixin（`data/ent/schema/dict_type.go:50-59`）已经贡献了 `id / created_at / updated_at / deleted_at / created_by / updated_by / deleted_by / is_enabled / sort_order / tenant_id`。先看这张表，别在 `Fields()` 里重造一个 `status`。
+2. **想加的字段很可能已经在 mixin 里。** `AutoIncrementId / TimeAt / OperatorID / IsEnabled / SortOrder` 五个 mixin（`data/ent/schema/dict_type.go:50-58`）已经贡献了 `id / created_at / updated_at / deleted_at / created_by / updated_by / deleted_by / is_enabled / sort_order`。先看这张表，别在 `Fields()` 里重造一个 `status`。
 3. **BFF proto 不定义 message，所以加字段只改一个 proto。** `api/protos/admin/service/v1/i_dict_type.proto:9` 只是 `import` domain 包再挂 `google.api.http`；43 个 `i_*.proto` 里只有 `i_admin_portal.proto`、`i_dashboard.proto` 自己声明 message，而它们不是 CRUD 资源。→ domain 那一处加完就够了。
 
 **什么时候要写升级步骤**：自动迁移只增不删。改名、删列、删表、给已有行回填数据、清理旧数据、改约束，这些
 自动迁移做不了，老库升级上来要靠升级步骤。只是加字段（可空）不需要。
 
 **怎么写一个**：在 `internal/data/schema_upgrade.go` 的 `schemaUpgradeSteps` 末尾追加一项，版本号取下一个整数，
-名称用 snake_case 描述做了什么；`Run` 拿到绑定在本步事务上的 ent client 和执行原生 SQL 的 `exec`。要求：
-已发布的步骤不改不删；对全新库也安全（`DROP TABLE IF EXISTS`、按条件删）；能重复执行（MySQL 的 DDL 会隐式提交，
-失败后整步重跑）；原生 SQL 要同时适用于 PostgreSQL、MySQL、SQLite，做不到就按 `client` 的方言分支。
-在 `schema_upgrade_sqlite_test.go` 里加一条 SQLite 测试：先造出老库的样子，跑 `RunSchemaUpgrades`，断言结果。
+名称用 snake_case 描述做了什么；`Run` 拿到绑定在本步事务上的 ent client 和执行原生 SQL 的 `drv`（`drv.Dialect()`
+是方言）。版本号 1、2 已删除，不再使用。
+
+步骤分两种，在启动锁里按这个顺序执行，每步成功后在 `sys_schema_upgrades` 记一行，以后不再执行：
+
+| 种类 | 标记 | 什么时候跑 | 用来做 |
+|---|---|---|---|
+| 自动迁移之前 | `BeforeAutoMigrate: true` | `Schema.Create` 之前（`RunPreMigrateSchemaUpgrades`） | 删列、删索引这类必须先于自动迁移的改动。例：v4 `drop_tenant_id_columns` 先删列和含它的旧索引，自动迁移才能建新的唯一索引 |
+| 自动迁移之后 | 不标 | `Schema.Create` 之后、默认数据播种之前 | 数据回填、清理旧数据、删表。例：v3 `rewrite_legacy_avatar_urls` |
+
+要求：已发布的步骤不改不删；对全新库也安全（`DROP TABLE IF EXISTS`、按条件删；自动迁移之前的步骤在全新库上
+连表都还没有，要用 `IF EXISTS`）；能重复执行（MySQL 的 DDL 会隐式提交，失败后整步重跑）；原生 SQL 要同时适用于
+PostgreSQL、MySQL、SQLite，做不到就按 `drv.Dialect()` 分支。
+在 `schema_upgrade_sqlite_test.go` 里加一条 SQLite 测试：先造出老库的样子，跑 `RunPreMigrateSchemaUpgrades` 或
+`RunSchemaUpgrades`，断言结果。
 
 字段编号规则照 04 章：业务字段取下一个空号，审计字段固定 `100/101/102`（*By）与 `200/201/202`（*At）；全部 `optional` + `json_name` camelCase。
 

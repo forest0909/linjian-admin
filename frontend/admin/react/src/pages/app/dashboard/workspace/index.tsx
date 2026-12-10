@@ -40,7 +40,7 @@ const { Text, Title } = Typography;
 /**
  * 快捷入口：与 ele/vben 共用的叶子路由（三端路由对账过），label 复用
  * routes 命名空间的既有菜单文案，不新增同义 key。只显示实际挂载了的路由：
- * 后端模式下没下发的菜单（如租户看不到的菜单管理）点进去只会是 404。
+ * 后端模式下没下发的菜单（如没有权限的菜单）点进去只会是 404。
  */
 const QUICK_LINKS = [
   { path: '/opm/users', labelKey: 'users', icon: <UserOutlined /> },
@@ -119,7 +119,7 @@ const Workspace = () => {
     queryFn: async () => {
       const query = new PaginationQuery({
         paging: { page: 1, pageSize: 1 },
-        // recipient_user_id 必传：不传会查到同租户其他用户的收件记录（顶栏同款口径）
+        // recipient_user_id 必传：不传会查到其他用户的收件记录（顶栏同款口径）
         formValues: { recipient_user_id: String(userInfo?.id), status: 'RECEIVED' },
       });
       return await fetchListUserInbox(query);

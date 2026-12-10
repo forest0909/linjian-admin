@@ -34,7 +34,6 @@ type DictType struct {
 	TypeName      *string                `protobuf:"bytes,3,opt,name=type_name,json=typeName,proto3,oneof" json:"type_name,omitempty"`       // 字典类型名称
 	IsEnabled     *bool                  `protobuf:"varint,4,opt,name=is_enabled,json=isEnabled,proto3,oneof" json:"is_enabled,omitempty"`   // 是否启用
 	SortOrder     *uint32                `protobuf:"varint,5,opt,name=sort_order,json=sortOrder,proto3,oneof" json:"sort_order,omitempty"`   // 排序号，越小越靠前
-	TenantId      *uint32                `protobuf:"varint,10,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`     // 租户ID，0代表系统全局角色
 	CreatedBy     *uint32                `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"` // 创建者用户ID
 	UpdatedBy     *uint32                `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"` // 更新者用户ID
 	DeletedBy     *uint32                `protobuf:"varint,102,opt,name=deleted_by,json=deletedBy,proto3,oneof" json:"deleted_by,omitempty"` // 删除者用户ID
@@ -106,13 +105,6 @@ func (x *DictType) GetIsEnabled() bool {
 func (x *DictType) GetSortOrder() uint32 {
 	if x != nil && x.SortOrder != nil {
 		return *x.SortOrder
-	}
-	return 0
-}
-
-func (x *DictType) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
 	}
 	return 0
 }
@@ -510,7 +502,7 @@ var File_dict_service_v1_dict_type_proto protoreflect.FileDescriptor
 
 const file_dict_service_v1_dict_type_proto_rawDesc = "" +
 	"\n" +
-	"\x1fdict/service/v1/dict_type.proto\x12\x0fdict.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1epagination/v1/pagination.proto\"\xa0\b\n" +
+	"\x1fdict/service/v1/dict_type.proto\x12\x0fdict.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x1epagination/v1/pagination.proto\"\xd5\a\n" +
 	"\bDictType\x12)\n" +
 	"\x02id\x18\x01 \x01(\rB\x14\xbaG\x11\x92\x02\x0e字典类型IDH\x00R\x02id\x88\x01\x01\x12f\n" +
 	"\ttype_code\x18\x02 \x01(\tBD\xbaGA\x92\x02>字典类型唯一编码，如 app_type、platform、risk_typeH\x01R\btypeCode\x88\x01\x01\x12U\n" +
@@ -518,37 +510,34 @@ const file_dict_service_v1_dict_type_proto_rawDesc = "" +
 	"\n" +
 	"is_enabled\x18\x04 \x01(\bB\x12\xbaG\x0f\x92\x02\f是否启用H\x03R\tisEnabled\x88\x01\x01\x12E\n" +
 	"\n" +
-	"sort_order\x18\x05 \x01(\rB!\xbaG\x1e\x92\x02\x1b排序号，越小越靠前H\x04R\tsortOrder\x88\x01\x01\x12L\n" +
-	"\ttenant_id\x18\n" +
-	" \x01(\rB*\xbaG'\x92\x02$租户ID，0代表系统全局角色H\x05R\btenantId\x88\x01\x01\x12;\n" +
+	"sort_order\x18\x05 \x01(\rB!\xbaG\x1e\x92\x02\x1b排序号，越小越靠前H\x04R\tsortOrder\x88\x01\x01\x12;\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x17\xbaG\x14\x92\x02\x11创建者用户IDH\x06R\tcreatedBy\x88\x01\x01\x12;\n" +
+	"created_by\x18d \x01(\rB\x17\xbaG\x14\x92\x02\x11创建者用户IDH\x05R\tcreatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x17\xbaG\x14\x92\x02\x11更新者用户IDH\aR\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x17\xbaG\x14\x92\x02\x11更新者用户IDH\x06R\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\bR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\aR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\tR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\bR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\n" +
-	"R\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\tR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\vR\tdeletedAt\x88\x01\x01B\x05\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\n" +
+	"R\tdeletedAt\x88\x01\x01B\x05\n" +
 	"\x03_idB\f\n" +
 	"\n" +
 	"_type_codeB\f\n" +
 	"\n" +
 	"_type_nameB\r\n" +
 	"\v_is_enabledB\r\n" +
-	"\v_sort_orderB\f\n" +
-	"\n" +
-	"_tenant_idB\r\n" +
+	"\v_sort_orderB\r\n" +
 	"\v_created_byB\r\n" +
 	"\v_updated_byB\r\n" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_at\"]\n" +
+	"\v_deleted_atJ\x04\b\n" +
+	"\x10\vR\ttenant_id\"]\n" +
 	"\x14ListDictTypeResponse\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.dict.service.v1.DictTypeR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\"\xcf\x01\n" +

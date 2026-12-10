@@ -10,6 +10,8 @@ import (
 
 	"github.com/go-kratos/kratos/v2/metadata"
 	"github.com/stretchr/testify/assert"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
 )
 
 func TestNewContext_FromContext_RoundTrip(t *testing.T) {
@@ -48,7 +50,6 @@ func TestNewContext_FromContext_InvalidData(t *testing.T) {
 	// 使用空的 OperatorMetadata 做回环测试
 	info := &authenticationV1.OperatorMetadata{
 		UserId:    uint64(123),
-		TenantId:  uint64(456),
 		OrgUnitId: uint64(789),
 		DataScope: identityV1.DataScope_ALL,
 		RoleIds:   []uint64{1},
@@ -62,7 +63,6 @@ func TestNewContext_FromContext_InvalidData(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotNil(t, got)
 	assert.Equal(t, info.UserId, got.UserId)
-	assert.Equal(t, info.TenantId, got.TenantId)
 	assert.Equal(t, info.OrgUnitId, got.OrgUnitId)
 	assert.Equal(t, info.DataScope, got.DataScope)
 	assert.Equal(t, info.RoleIds, got.RoleIds)
@@ -71,7 +71,6 @@ func TestNewContext_FromContext_InvalidData(t *testing.T) {
 func TestNewOperatorMetadataContext_WriteAndRead(t *testing.T) {
 	info := &authenticationV1.OperatorMetadata{
 		UserId:    uint64(123),
-		TenantId:  uint64(456),
 		OrgUnitId: uint64(789),
 		DataScope: identityV1.DataScope_ALL,
 		RoleIds:   []uint64{1},
@@ -91,9 +90,6 @@ func TestNewOperatorMetadataContext_WriteAndRead(t *testing.T) {
 	if assert.NotNil(t, got.UserId) {
 		assert.Equal(t, info.UserId, got.UserId)
 	}
-	if assert.NotNil(t, got.TenantId) {
-		assert.Equal(t, info.TenantId, got.TenantId)
-	}
 	if assert.NotNil(t, got.OrgUnitId) {
 		assert.Equal(t, info.OrgUnitId, got.OrgUnitId)
 	}
@@ -103,4 +99,18 @@ func TestNewOperatorMetadataContext_WriteAndRead(t *testing.T) {
 	if assert.NotNil(t, got.RoleIds) {
 		assert.Equal(t, info.RoleIds, got.RoleIds)
 	}
+}
+
+// 升级前编码的操作人元数据可能带字段 3（已删除的 tenant_id）。二进制 proto 解码时
+// 把它当未知字段，其余字段照常读出。
+func TestDecodeOperatorMetadata_LegacyTenantIDField(t *testing.T) {
+	b, err := proto.Marshal(&authenticationV1.OperatorMetadata{UserId: 42, OrgUnitId: 9})
+	assert.NoError(t, err)
+	b = protowire.AppendTag(b, 3, protowire.VarintType)
+	b = protowire.AppendVarint(b, 7)
+
+	got, err := decodeOperatorMetadata(base64.RawStdEncoding.EncodeToString(b))
+	assert.NoError(t, err)
+	assert.Equal(t, uint64(42), got.GetUserId())
+	assert.Equal(t, uint64(9), got.GetOrgUnitId())
 }

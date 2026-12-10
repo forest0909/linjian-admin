@@ -12,7 +12,7 @@ import (
 
 // 审计中间件挂在认证中间件外层（认证失败的请求也要记），看不到认证中间件注入的内层 ctx。
 // 外层先放一个空的身份槽，认证通过后由 CaptureVerifiedIdentity 把已验签的身份写进去。
-// 认证失败或白名单接口（login 等）槽保持为空，审计按匿名记录（user_id=0、tenant 0），
+// 认证失败或白名单接口（login 等）槽保持为空，审计按匿名记录（user_id=0），
 // 不再解码请求头里未验签的 JWT。
 
 type identitySlotKey struct{}

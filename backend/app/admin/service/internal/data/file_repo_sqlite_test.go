@@ -355,12 +355,12 @@ func TestFileRepoSqlite_UpdateMaskAndAllowMissing(t *testing.T) {
 }
 
 // TestFileRepoSqlite_DeleteAndUniqueGuid 验证 Delete 的删除与不存在报错、
-// 以及 (tenant_id, file_guid) 唯一约束：同租户重复 guid 被拒、跨租户同 guid 允许。
+// 以及 file_guid 唯一约束：重复 guid 被拒。
 func TestFileRepoSqlite_DeleteAndUniqueGuid(t *testing.T) {
 	repo := newFileRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
 
-	// 同租户（tenant 0）同 guid：第二条被唯一索引拒绝
+	// 同 guid：第二条被唯一索引拒绝
 	require.NoError(t, repo.Create(ctx, &storageV1.CreateFileRequest{
 		Data: &storageV1.File{
 			FileGuid: trans.Ptr("guid-sqlite-file-uniq-1"),
@@ -372,20 +372,18 @@ func TestFileRepoSqlite_DeleteAndUniqueGuid(t *testing.T) {
 			FileGuid: trans.Ptr("guid-sqlite-file-uniq-1"),
 			FileName: trans.Ptr("uniq-b.bin"),
 		},
-	}), "同租户重复 file_guid 应被唯一索引拒绝")
+	}), "重复 file_guid 应被唯一索引拒绝")
 
-	// 跨租户同 guid：允许（唯一性按租户维度）
 	require.NoError(t, repo.Create(ctx, &storageV1.CreateFileRequest{
 		Data: &storageV1.File{
-			TenantId: trans.Ptr(uint32(5)),
-			FileGuid: trans.Ptr("guid-sqlite-file-uniq-1"),
-			FileName: trans.Ptr("uniq-other-tenant.bin"),
+			FileGuid: trans.Ptr("guid-sqlite-file-uniq-2"),
+			FileName: trans.Ptr("uniq-c.bin"),
 		},
-	}), "跨租户同 file_guid 应允许")
+	}), "不同 file_guid 应创建成功")
 
 	rows, err := repo.entClient.Client().File.Query().All(ctx)
 	require.NoError(t, err)
-	require.Len(t, rows, 2, "应有两条不同租户的行")
+	require.Len(t, rows, 2, "应有两条不同 guid 的行")
 	delID := rows[0].ID
 
 	// 删除：删除不存在的 ID 报 NotFound

@@ -9,8 +9,9 @@ import (
 	// required by schema hooks.
 	_ "go-wind-admin/third_party/go-crud/entgo/ent/runtime"
 
-	"entgo.io/ent/dialect/sql/schema"
 	"go-wind-admin/third_party/go-crud/entgo/ent/migrate"
+
+	"entgo.io/ent/dialect/sql/schema"
 )
 
 type (

@@ -77,7 +77,7 @@ func (r *RoleFieldPermissionRepo) CleanFieldPermissions(
 
 // ReplaceFieldPermissions 整体替换角色的字段权限配置：先清空既有配置，再插入新集合。
 func (r *RoleFieldPermissionRepo) ReplaceFieldPermissions(ctx context.Context, tx *ent.Tx,
-	tenantID, operatorID uint32,
+	operatorID uint32,
 	roleID uint32,
 	entries []*permissionV1.RoleFieldPermission,
 ) error {
@@ -105,7 +105,6 @@ func (r *RoleFieldPermissionRepo) ReplaceFieldPermissions(ctx context.Context, t
 			seen[f] = struct{}{}
 
 			builder := tx.RoleFieldPermission.Create().
-				SetTenantID(tenantID).
 				SetRoleID(roleID).
 				SetResource(entry.GetResource()).
 				SetFieldName(f).
@@ -113,7 +112,6 @@ func (r *RoleFieldPermissionRepo) ReplaceFieldPermissions(ctx context.Context, t
 				SetCreatedAt(now)
 			if err := builder.
 				OnConflictColumns(
-					rolefieldpermission.FieldTenantID,
 					rolefieldpermission.FieldRoleID,
 					rolefieldpermission.FieldResource,
 					rolefieldpermission.FieldFieldName,

@@ -70,7 +70,7 @@ func userRoleIDsInTx(ctx context.Context, tx *ent.Tx, userID uint32) ([]uint32, 
 	return ids, nil
 }
 
-// claimMobile 认领一个手机号：检查租户 0 里没有别的用户在用，并让不同用户并发改到同一个号码的事务串行。
+// claimMobile 认领一个手机号：检查没有别的用户在用，并让不同用户并发改到同一个号码的事务串行。
 // 各事务只锁了自己的用户行，sys_users.mobile 上只有普通索引，不串行的话两个事务都看不到对方、都能提交。
 //   - PostgreSQL：按规范号码取事务级 advisory lock，后到的事务等前一个结束后再查占用。
 //   - MySQL 等其他带行锁的数据库：占用查询加 FOR UPDATE。号码没人用时两个事务各拿到索引间隙锁，
@@ -88,7 +88,6 @@ func claimMobile(ctx context.Context, tx *ent.Tx, dialectName string, userID uin
 		Where(
 			user.MobileEQ(mobile),
 			user.IDNEQ(userID),
-			user.Or(user.TenantIDEQ(0), user.TenantIDIsNil()),
 		)
 	if !isPostgresDriver(dialectName) && dialectName != dialect.SQLite {
 		q = q.ForUpdate()
@@ -233,7 +232,6 @@ func (r *UserCredentialRepo) BindVerifiedPhone(ctx context.Context, userID uint3
 	}
 	if err = tx.UserCredential.Create().
 		SetUserID(userID).
-		SetTenantID(0).
 		SetIdentityType(usercredential.IdentityTypePhone).
 		SetIdentifier(mobile).
 		SetCredentialType(usercredential.CredentialTypePasswordHash).

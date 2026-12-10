@@ -77,7 +77,6 @@ type OperatorMetadata struct {
 	state            protoimpl.MessageState        `protogen:"open.v1"`
 	Type             OperatorMetadata_OperatorType `protobuf:"varint,1,opt,name=type,json=t,proto3,enum=authentication.service.v1.OperatorMetadata_OperatorType" json:"type,omitempty"` // 操作者类型
 	UserId           uint64                        `protobuf:"varint,2,opt,name=user_id,json=uid,proto3" json:"user_id,omitempty"`                                                      // 用户ID
-	TenantId         uint64                        `protobuf:"varint,3,opt,name=tenant_id,json=tid,proto3" json:"tenant_id,omitempty"`                                                  // 租户ID
 	OrgUnitId        uint64                        `protobuf:"varint,4,opt,name=org_unit_id,json=ouid,proto3" json:"org_unit_id,omitempty"`                                             // 当前操作所属的组织单元
 	DataScope        v1.DataScope                  `protobuf:"varint,5,opt,name=data_scope,json=ds,proto3,enum=identity.service.v1.DataScope" json:"data_scope,omitempty"`              // 数据权限范围策略
 	RoleIds          []uint64                      `protobuf:"varint,6,rep,packed,name=role_ids,json=rids,proto3" json:"role_ids,omitempty"`                                            // 用于存放少量的核心角色 ID 或标记位
@@ -129,13 +128,6 @@ func (x *OperatorMetadata) GetType() OperatorMetadata_OperatorType {
 func (x *OperatorMetadata) GetUserId() uint64 {
 	if x != nil {
 		return x.UserId
-	}
-	return 0
-}
-
-func (x *OperatorMetadata) GetTenantId() uint64 {
-	if x != nil {
-		return x.TenantId
 	}
 	return 0
 }
@@ -246,11 +238,10 @@ var File_authentication_service_v1_operator_proto protoreflect.FileDescriptor
 
 const file_authentication_service_v1_operator_proto_rawDesc = "" +
 	"\n" +
-	"(authentication/service/v1/operator.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fidentity/service/v1/types.proto\"\xd9\x06\n" +
+	"(authentication/service/v1/operator.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fidentity/service/v1/types.proto\"\xc2\x06\n" +
 	"\x10OperatorMetadata\x12`\n" +
 	"\x04type\x18\x01 \x01(\x0e28.authentication.service.v1.OperatorMetadata.OperatorTypeB\x15\xbaG\x12\x92\x02\x0f操作者类型R\x01t\x12$\n" +
-	"\auser_id\x18\x02 \x01(\x04B\x0e\xbaG\v\x92\x02\b用户IDR\x03uid\x12&\n" +
-	"\ttenant_id\x18\x03 \x01(\x04B\x0e\xbaG\v\x92\x02\b租户IDR\x03tid\x12B\n" +
+	"\auser_id\x18\x02 \x01(\x04B\x0e\xbaG\v\x92\x02\b用户IDR\x03uid\x12B\n" +
 	"\vorg_unit_id\x18\x04 \x01(\x04B'\xbaG$\x92\x02!当前操作所属的组织单元R\x04ouid\x12V\n" +
 	"\n" +
 	"data_scope\x18\x05 \x01(\x0e2\x1e.identity.service.v1.DataScopeB\x1e\xbaG\x1b\x92\x02\x18数据权限范围策略R\x02ds\x12O\n" +
@@ -267,7 +258,7 @@ const file_authentication_service_v1_operator_proto_rawDesc = "" +
 	"\aSERVICE\x10\x02B\x0f\n" +
 	"\r_service_nameB\f\n" +
 	"\n" +
-	"_host_name\"O\n" +
+	"_host_nameJ\x04\b\x03\x10\x04R\ttenant_id\"O\n" +
 	"\x15SignedOperatorPayload\x12\x18\n" +
 	"\apayload\x18\x01 \x01(\fR\apayload\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\fR\tsignatureB\xf9\x01\n" +

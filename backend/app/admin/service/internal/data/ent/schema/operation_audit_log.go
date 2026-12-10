@@ -148,7 +148,6 @@ func (OperationAuditLog) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.AutoIncrementId{},
 		mixin.CreatedAt{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
@@ -166,13 +165,8 @@ func (OperationAuditLog) Indexes() []ent.Index {
 		// IP 及按 IP + 时间 的查询
 		index.Fields("ip_address"),
 		index.Fields("ip_address", "created_at"),
-
-		// 多租户与时间范围查询（常用）
-		index.Fields("tenant_id"),
 		index.Fields("created_at"),
-		index.Fields("tenant_id", "created_at"),
-		// 租户 + 用户 + 时间（审计/报表常用）
-		index.Fields("tenant_id", "user_id", "created_at"),
+		index.Fields("user_id", "created_at"),
 
 		// 资源定位复合索引：资源类型 + 资源ID
 		index.Fields("resource_type", "resource_id"),
@@ -188,11 +182,4 @@ func (OperationAuditLog) Indexes() []ent.Index {
 		// 日志哈希用于快速去重/检索
 		index.Fields("log_hash"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (OperationAuditLog) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

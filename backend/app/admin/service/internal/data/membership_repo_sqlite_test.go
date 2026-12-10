@@ -77,7 +77,7 @@ func newMembershipRepoSqlite(t *testing.T) *MembershipRepo {
 }
 
 // TestMembershipRepoSqlite_AssignAndRelationPropagation 覆盖
-// AssignTenantMembershipWith 的完整写入链路：membership 行落库（含状态枚举转换）
+// AssignMembershipWith 的完整写入链路：membership 行落库（含状态枚举转换）
 // 与三张关联表（角色/单元/岗位）的联动写入，随后经各 List 查询路径交叉验证。
 func TestMembershipRepoSqlite_AssignAndRelationPropagation(t *testing.T) {
 	repo := newMembershipRepoSqlite(t)
@@ -91,13 +91,13 @@ func TestMembershipRepoSqlite_AssignAndRelationPropagation(t *testing.T) {
 		testPosA   = uint32(20001)
 	)
 
-	require.NoError(t, repo.AssignTenantMembershipWith(ctx, &identityV1.Membership{
+	require.NoError(t, repo.AssignMembershipWith(ctx, &identityV1.Membership{
 		UserId:      trans.Ptr(testUserID),
 		RoleIds:     []uint32{testRoleA, testRoleB},
 		OrgUnitIds:  []uint32{testUnitA},
 		PositionIds: []uint32{testPosA},
 		Status:      trans.Ptr(identityV1.Membership_ACTIVE),
-	}), "分配租户成员关系（含角色/单元/岗位关联）应成功")
+	}), "分配成员关系（含角色/单元/岗位关联）应成功")
 
 	// membership 主表：1 行，user_id 与状态枚举按载荷落库
 	membershipRows, err := repo.entClient.Client().Membership.Query().All(ctx)
@@ -149,15 +149,15 @@ func TestMembershipRepoSqlite_AssignAndRelationPropagation(t *testing.T) {
 	require.Empty(t, noneUsers, "按不存在的角色查询应返回空")
 }
 
-// TestMembershipRepoSqlite_GetMembershipByUserTenantAndActive 验证按用户+租户
+// TestMembershipRepoSqlite_GetMembershipByUserIDAndActive 验证按用户
 // 的单条查询与活跃成员列表查询。
-func TestMembershipRepoSqlite_GetMembershipByUserTenantAndActive(t *testing.T) {
+func TestMembershipRepoSqlite_GetMembershipByUserIDAndActive(t *testing.T) {
 	repo := newMembershipRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
 
 	const testUserID = uint32(17002)
 
-	require.NoError(t, repo.AssignTenantMembershipWith(ctx, &identityV1.Membership{
+	require.NoError(t, repo.AssignMembershipWith(ctx, &identityV1.Membership{
 		UserId: trans.Ptr(testUserID),
 		Status: trans.Ptr(identityV1.Membership_ACTIVE),
 	}), "写入一条无关联的成员关系应成功")
@@ -167,9 +167,9 @@ func TestMembershipRepoSqlite_GetMembershipByUserTenantAndActive(t *testing.T) {
 	require.Len(t, rows, 1)
 	membershipID := uint32(rows[0].ID)
 
-	// 命中：按用户 + 租户（0）
-	got, err := repo.GetMembershipByUserTenant(ctx, testUserID, 0)
-	require.NoError(t, err, "按用户+租户查询已存在成员关系应命中")
+	// 命中：按用户
+	got, err := repo.GetMembershipByUserID(ctx, testUserID)
+	require.NoError(t, err, "按用户查询已存在成员关系应命中")
 	require.Equal(t, testUserID, got.GetUserId(), "命中记录的 user_id 应与写入一致")
 	require.Equal(t, membershipID, got.GetId(), "命中记录的主键应与写入时一致")
 	// 读视图：status 经 backfillEnumsFrom 回填如实呈现（写入为 ACTIVE）。
@@ -184,33 +184,33 @@ func TestMembershipRepoSqlite_GetMembershipByUserTenantAndActive(t *testing.T) {
 	require.Equal(t, identityV1.Membership_ACTIVE, actives[0].GetStatus(), "活跃列表的读视图应回填 status")
 
 	// 未命中：不存在的用户
-	_, err = repo.GetMembershipByUserTenant(ctx, 99999, 0)
+	_, err = repo.GetMembershipByUserID(ctx, 99999)
 	require.Error(t, err, "查询不存在的用户成员关系应返回错误")
 	noneActives, err := repo.GetUserActiveMemberships(ctx, 99999)
 	require.NoError(t, err)
 	require.Empty(t, noneActives, "不存在用户的活跃列表应为空")
 }
 
-// TestMembershipRepoSqlite_UpsertIdempotent 验证 AssignTenantMembershipWith 的
-// upsert 语义：同一 (tenant_id, user_id) 重复分配只更新既有行而不新增。
+// TestMembershipRepoSqlite_UpsertIdempotent 验证 AssignMembershipWith 的
+// upsert 语义：同一 user_id 重复分配只更新既有行而不新增。
 func TestMembershipRepoSqlite_UpsertIdempotent(t *testing.T) {
 	repo := newMembershipRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
 
 	const testUserID = uint32(17003)
 
-	require.NoError(t, repo.AssignTenantMembershipWith(ctx, &identityV1.Membership{
+	require.NoError(t, repo.AssignMembershipWith(ctx, &identityV1.Membership{
 		UserId: trans.Ptr(testUserID),
 		Status: trans.Ptr(identityV1.Membership_ACTIVE),
 	}), "首次分配应成功")
-	require.NoError(t, repo.AssignTenantMembershipWith(ctx, &identityV1.Membership{
+	require.NoError(t, repo.AssignMembershipWith(ctx, &identityV1.Membership{
 		UserId: trans.Ptr(testUserID),
 		Status: trans.Ptr(identityV1.Membership_ACTIVE),
 	}), "重复分配应按 upsert 语义成功")
 
 	count, err := repo.entClient.Client().Membership.Query().Count(ctx)
 	require.NoError(t, err)
-	require.Equal(t, 1, count, "重复分配同一 (tenant, user) 不应新增 membership 行")
+	require.Equal(t, 1, count, "重复分配同一用户不应新增 membership 行")
 }
 
 // TestMembershipRepoSqlite_SetUserFields 验证 Membership 表单值冗余字段与
@@ -221,7 +221,7 @@ func TestMembershipRepoSqlite_SetUserFields(t *testing.T) {
 
 	const testUserID = uint32(17004)
 
-	require.NoError(t, repo.AssignTenantMembershipWith(ctx, &identityV1.Membership{
+	require.NoError(t, repo.AssignMembershipWith(ctx, &identityV1.Membership{
 		UserId: trans.Ptr(testUserID),
 		Status: trans.Ptr(identityV1.Membership_ACTIVE),
 	}), "写入初始成员关系应成功")
@@ -250,10 +250,10 @@ func TestMembershipRepoSqlite_SetUserFields(t *testing.T) {
 	require.NotNil(t, row.Status, "status 应已被更新")
 	require.Equal(t, entMembership.StatusDisabled, *row.Status, "proto Membership_DISABLED 应映射为 ent StatusDisabled")
 
-	// 读视图：更新为 DISABLED 后，GetMembershipByUserTenant 的读视图应经回填
+	// 读视图：更新为 DISABLED 后，GetMembershipByUserID 的读视图应经回填
 	// 如实呈现 DISABLED（而非零值缺省）。
-	updated, err := repo.GetMembershipByUserTenant(ctx, testUserID, 0)
-	require.NoError(t, err, "更新后的成员关系应仍可按用户+租户命中")
+	updated, err := repo.GetMembershipByUserID(ctx, testUserID)
+	require.NoError(t, err, "更新后的成员关系应仍可按用户命中")
 	require.Equal(t, identityV1.Membership_DISABLED, updated.GetStatus(), "更新后的读视图应回填 status 为 DISABLED")
 	require.NotNil(t, row.EndAt, "end_at 应已被更新")
 	require.True(t, row.EndAt.After(time.Now().Add(23*time.Hour)), "end_at 应更新为 24 小时后的时刻")
@@ -265,21 +265,21 @@ func TestMembershipRepoSqlite_SetUserFields(t *testing.T) {
 	require.Nil(t, row.RoleID, "role_id 应已被清空")
 }
 
-// TestMembershipRepoSqlite_TenantScopeGuard 验证依赖 queryMembershipID 的
-// 各查询/分配入口在平台上下文（System viewer，无租户范围）下的闸门行为。
-func TestMembershipRepoSqlite_TenantScopeGuard(t *testing.T) {
+// TestMembershipRepoSqlite_SystemContext 验证依赖 queryMembershipID 的
+// 各查询/分配入口在系统上下文（System viewer）下的行为。
+func TestMembershipRepoSqlite_SystemContext(t *testing.T) {
 	repo := newMembershipRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
 
 	const testUserID = uint32(17005)
 
-	// GetMembershipIDByUserID：需要租户范围
+	// GetMembershipIDByUserID：没有成员关系行时报错
 	_, err := repo.GetMembershipIDByUserID(ctx, testUserID)
-	require.Error(t, err, "平台上下文按用户查 membershipID 应被拒绝")
+	require.Error(t, err, "没有成员关系行时按用户查 membershipID 应报错")
 
-	// GetMembershipID：需要租户范围
+	// GetMembershipID：同上
 	_, err = repo.GetMembershipID(ctx, testUserID)
-	require.Error(t, err, "平台上下文 GetMembershipID 应被拒绝")
+	require.Error(t, err, "没有成员关系行时 GetMembershipID 应报错")
 
 	// Assign/Query 关联入口：均经 queryMembershipID，同样被拒
 	require.Error(t, repo.AssignMembershipRoles(ctx, testUserID, nil),

@@ -129,8 +129,8 @@ func boolStr(v *bool) string {
 // authorizeExportRequest 校验 Bearer token 并重建 auth/ent 两层上下文。
 // 返回 nil 表示已写好 401 响应，调用方直接 return。
 //
-// viewer 重建：单租户下一律 SystemContext。
-// 是否放行租户用户由各 handler 在拿到 operator 后自行定夺（审计/台账=平台闸）。
+// viewer 重建：一律 SystemContext。
+// 是否放行由各 handler 在拿到 operator 后自行定夺（审计/台账=平台管理员）。
 func authorizeExportRequest(
 	w http.ResponseWriter,
 	r *http.Request,

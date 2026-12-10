@@ -59,10 +59,10 @@ func TestMiniappHTTP_ForceLogoutAppSessionRespectsScopeAndCeiling(t *testing.T) 
 	extraPerm := createPerm("test:users:list", seed.seedProbeAPI(t, "/admin/v1/users", "GET"))
 
 	all, self := identityV1.DataScope_ALL.Enum(), identityV1.DataScope_SELF.Enum()
-	targetRole := seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "fl-target", []uint32{e.permID, extraPerm}, self, nil)
-	scopedRole := seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "fl-scoped", []uint32{e.permID, forcePerm, extraPerm}, self, nil)
-	lowRole := seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "fl-low", []uint32{e.permID, forcePerm}, all, nil)
-	okRole := seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "fl-ok", []uint32{e.permID, forcePerm, extraPerm}, all, nil)
+	targetRole := seed.seedRole(t, permissionV1.Role_SYSTEM, "fl-target", []uint32{e.permID, extraPerm}, self, nil)
+	scopedRole := seed.seedRole(t, permissionV1.Role_SYSTEM, "fl-scoped", []uint32{e.permID, forcePerm, extraPerm}, self, nil)
+	lowRole := seed.seedRole(t, permissionV1.Role_SYSTEM, "fl-low", []uint32{e.permID, forcePerm}, all, nil)
+	okRole := seed.seedRole(t, permissionV1.Role_SYSTEM, "fl-ok", []uint32{e.permID, forcePerm, extraPerm}, all, nil)
 
 	target := e.seedUser("fl-target-user", "13800000001", targetRole)
 	e.seedUser("fl-scoped-op", "13800000002", scopedRole)
@@ -124,7 +124,7 @@ func TestMiniappOffline_SessionEntriesRetryAfterPartialRedisFailure(t *testing.T
 			return err
 		},
 		"管理员强制下线": func(f *offlineFixture, _ context.Context) error {
-			_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, 0, true), forceLogoutReq(authenticationV1.ClientType_app, f.uid, f.jtiA))
+			_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, true), forceLogoutReq(authenticationV1.ClientType_app, f.uid, f.jtiA))
 			return err
 		},
 	}
@@ -182,7 +182,7 @@ func TestMiniappSilentLogin_NoTokenForUnboundBindingWhenVersionBumpFails(t *test
 	f.fault.set(func(cmd string, args []string) bool {
 		return cmd == "incr" && len(args) > 1 && args[1] == fmt.Sprintf("rv:1:%d", f.uid)
 	})
-	_, err = f.mini.DeleteUserBinding(opCtx(f.sys, 9001, 0, true), &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA})
+	_, err = f.mini.DeleteUserBinding(opCtx(f.sys, 9001, true), &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA})
 	requireReason(t, err, 503, "SERVICE_UNAVAILABLE")
 	f.fault.set(nil)
 	after, err := f.authenticator.ReadRevokeVersion(context.Background(), authenticationV1.ClientType_app, f.uid)

@@ -107,7 +107,6 @@ func TestOperationAuditLogHandleFieldMapping(t *testing.T) {
 	assert.Equal(t, auditV1.OperationAuditLog_UPDATE, rec.GetAction())
 	assert.Equal(t, "5", rec.GetResourceId(), "ResourceId ← REST 路径最后的纯数字段")
 	assert.Equal(t, uint32(42), rec.GetUserId(), "UserId ← 令牌 uid")
-	assert.Equal(t, uint32(7), rec.GetTenantId(), "TenantId ← 令牌 tid")
 	assert.Equal(t, "alice", rec.GetUsername(), "Username ← 令牌 sub")
 	assert.Equal(t, "127.0.0.1", rec.GetIpAddress())
 	assert.Equal(t, "req-op-1", rec.GetRequestId(), "RequestId ← X-Request-ID 头")
@@ -265,13 +264,13 @@ func TestOperationAuditLogHandleWriteFuncNil(t *testing.T) {
 // 显式报错且产出 nil，而非半成品。
 func TestOperationAuditLogHashAndSignatureEdges(t *testing.T) {
 	assert.Equal(t, "", auditutil.HashLog(nil))
-	sig, err := auditutil.SignLogContent(nil, 0, 0, nil, "")
+	sig, err := auditutil.SignLogContent(nil, 0, nil, "")
 	assert.Error(t, err, "无私钥时签名必须显式报错")
 	assert.Nil(t, sig)
 }
 
 // a1 F3：未验签的 JWT 不能决定审计身份。伪造 tid=9/uid=1 的令牌打写接口，
-// 认证失败（这里不注入已验签身份），审计按匿名记录：user_id=0、tenant 0、无用户名。
+// 认证失败（这里不注入已验签身份），审计按匿名记录：user_id=0、无用户名。
 func TestOperationAuditLogIgnoresUnverifiedToken(t *testing.T) {
 	env := newAuditServer(t)
 	env.fire(nethttp.MethodDelete, "/case/77", map[string]string{
@@ -283,7 +282,6 @@ func TestOperationAuditLogIgnoresUnverifiedToken(t *testing.T) {
 	require.Len(t, env.capture.operation, 1)
 	rec := env.capture.operation[0]
 	assert.Zero(t, rec.GetUserId())
-	assert.Zero(t, rec.GetTenantId())
 	assert.Empty(t, rec.GetUsername())
 	assert.False(t, rec.GetSuccess())
 }
@@ -299,6 +297,5 @@ func TestLoginAuditLogIgnoresUnverifiedToken(t *testing.T) {
 	require.Len(t, env.capture.login, 1)
 	rec := env.capture.login[0]
 	assert.Zero(t, rec.GetUserId())
-	assert.Zero(t, rec.GetTenantId())
 	assert.Empty(t, rec.GetUsername())
 }

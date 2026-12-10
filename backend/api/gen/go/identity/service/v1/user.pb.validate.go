@@ -60,10 +60,6 @@ func (m *User) validate(all bool) error {
 		// no validation rules for Id
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.OrgUnitId != nil {
 		// no validation rules for OrgUnitId
 	}

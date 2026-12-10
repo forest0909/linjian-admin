@@ -36,8 +36,6 @@ type InternalMessageCategory struct {
 	SortOrder *uint32 `json:"sort_order,omitempty"`
 	// 备注
 	Remark *string `json:"remark,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 名称
 	Name *string `json:"name,omitempty"`
 	// 编码
@@ -54,7 +52,7 @@ func (*InternalMessageCategory) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case internalmessagecategory.FieldIsEnabled:
 			values[i] = new(sql.NullBool)
-		case internalmessagecategory.FieldID, internalmessagecategory.FieldCreatedBy, internalmessagecategory.FieldUpdatedBy, internalmessagecategory.FieldDeletedBy, internalmessagecategory.FieldSortOrder, internalmessagecategory.FieldTenantID:
+		case internalmessagecategory.FieldID, internalmessagecategory.FieldCreatedBy, internalmessagecategory.FieldUpdatedBy, internalmessagecategory.FieldDeletedBy, internalmessagecategory.FieldSortOrder:
 			values[i] = new(sql.NullInt64)
 		case internalmessagecategory.FieldRemark, internalmessagecategory.FieldName, internalmessagecategory.FieldCode, internalmessagecategory.FieldIconURL:
 			values[i] = new(sql.NullString)
@@ -143,13 +141,6 @@ func (_m *InternalMessageCategory) assignValues(columns []string, values []any) 
 			} else if value.Valid {
 				_m.Remark = new(string)
 				*_m.Remark = value.String
-			}
-		case internalmessagecategory.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case internalmessagecategory.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -251,11 +242,6 @@ func (_m *InternalMessageCategory) String() string {
 	if v := _m.Remark; v != nil {
 		builder.WriteString("remark=")
 		builder.WriteString(*v)
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.Name; v != nil {

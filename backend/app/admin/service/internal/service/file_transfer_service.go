@@ -107,7 +107,7 @@ func parseKey(key string) (folder, filename, ext string) {
 // recordFile 记录文件元数据到数据库
 func (s *FileTransferService) recordFile(
 	ctx context.Context,
-	tenantID, userID uint32,
+	userID uint32,
 	fileData []byte,
 	sourceFileName string,
 	info oss.UploadInfo,
@@ -133,7 +133,6 @@ func (s *FileTransferService) recordFile(
 			Size:          trans.Ptr(uint64(info.Size)),
 			LinkUrl:       trans.Ptr(downloadUrl),
 			CreatedBy:     trans.Ptr(userID),
-			TenantId:      trans.Ptr(tenantID),
 		},
 	}); err != nil {
 		s.log.Errorf(context.Background(), "Failed to create file record: %v", err)
@@ -212,7 +211,7 @@ func (s *FileTransferService) directUploadFile(ctx context.Context, req *storage
 
 	if err = s.recordFile(
 		ctx,
-		operator.GetTenantId(), operator.GetUserId(),
+		operator.GetUserId(),
 		req.GetFile(),
 		req.GetSourceFileName(),
 		info, downloadUrl); err != nil {
@@ -309,7 +308,7 @@ func (s *FileTransferService) ServeImageHandler(w http.ResponseWriter, r *http.R
 // presignedUploadFile 预签名上传文件
 func (s *FileTransferService) presignedUploadFile(ctx context.Context, req *storageV1.UploadFileRequest) (*storageV1.UploadFileResponse, error) {
 	// 预签名上传路径已禁用：该路径无法在服务端可靠记录文件元数据
-	// （sourceFileName/tenantId/userId/sha256 无法从 MinIO 事件通知获得，
+	// （sourceFileName/userId/sha256 无法从 MinIO 事件通知获得，
 	// 且 x-amz-meta-* 客户端可伪造）。当前业务上传统一走 directUploadFile
 	// （服务端中转，已正确落库）。待有预签名直传刚需时，需引入
 	// MinIO 事件通知 + 待确认表 + 回调端点 + 定时清理的完整闭环。

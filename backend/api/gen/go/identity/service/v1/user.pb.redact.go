@@ -174,8 +174,6 @@ func (x *User) Redact() {
 
 	// Safe field: Id
 
-	// Safe field: TenantId
-
 	// Safe field: OrgUnitId
 
 	// Safe field: OrgUnitIds

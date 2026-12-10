@@ -30,8 +30,6 @@ type MembershipRole struct {
 	UpdatedBy *uint32 `json:"updated_by,omitempty"`
 	// 删除者ID
 	DeletedBy *uint32 `json:"deleted_by,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// membership ID
 	MembershipID *uint32 `json:"membership_id,omitempty"`
 	// 角色ID
@@ -58,7 +56,7 @@ func (*MembershipRole) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case membershiprole.FieldIsPrimary:
 			values[i] = new(sql.NullBool)
-		case membershiprole.FieldID, membershiprole.FieldCreatedBy, membershiprole.FieldUpdatedBy, membershiprole.FieldDeletedBy, membershiprole.FieldTenantID, membershiprole.FieldMembershipID, membershiprole.FieldRoleID, membershiprole.FieldAssignedBy:
+		case membershiprole.FieldID, membershiprole.FieldCreatedBy, membershiprole.FieldUpdatedBy, membershiprole.FieldDeletedBy, membershiprole.FieldMembershipID, membershiprole.FieldRoleID, membershiprole.FieldAssignedBy:
 			values[i] = new(sql.NullInt64)
 		case membershiprole.FieldStatus:
 			values[i] = new(sql.NullString)
@@ -126,13 +124,6 @@ func (_m *MembershipRole) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DeletedBy = new(uint32)
 				*_m.DeletedBy = uint32(value.Int64)
-			}
-		case membershiprole.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case membershiprole.FieldMembershipID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -252,11 +243,6 @@ func (_m *MembershipRole) String() string {
 	builder.WriteString(", ")
 	if v := _m.DeletedBy; v != nil {
 		builder.WriteString("deleted_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

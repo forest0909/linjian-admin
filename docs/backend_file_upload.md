@@ -83,13 +83,13 @@ UploadFileRequest.Source
 2. **大小校验**：`len(file) > MaxUploadSize`（50 MiB）则拒绝，防 DoS。
 3. **MIME 嗅探**：`oss.DetectFileType` 按文件内容（非客户端声明）判定真实 MIME，命中白名单才放行；用真实类型覆盖客户端声明，防 bucket 路由被绕过。
 4. **目录安全校验**：`oss.IsFileDirectorySafe` 拒绝 `..`、绝对路径、非法字符，防穿越。
-5. **操作者身份**：`auth.FromContext(ctx)` 从认证上下文取 tenantId / userId。
+5. **操作者身份**：`auth.FromContext(ctx)` 从认证上下文取 userId。
 6. **bucket / objectName 兜底**：未指定时按 MIME 推断 bucket、按目录+文件名+UUID 生成 objectName。
 7. **上传到 MinIO**：`s.mc.UploadFile(...)` 返回 `UploadInfo`（含 Bucket/Key/Size）与 `downloadUrl`。
 8. **元数据落库**：`recordFile(...)` 写入 `storage.File` 表。
 9. **返回**：下载 URL。
 
-关键点：**服务端持有完整文件字节**，因此 tenantId/userId/sourceFileName/sha256 都可在服务端取得，元数据完整。
+关键点：**服务端持有完整文件字节**，因此 userId/sourceFileName/sha256 都可在服务端取得，元数据完整。
 
 ### presignedUploadFile（预签名上传，已禁用）
 
@@ -123,9 +123,8 @@ return nil, storageV1.ErrorUploadFailed(
 | `LinkUrl` | MinIO 返回的 `downloadUrl` |
 | `FileGuid` | `id.NewGUIDv7()` 新生成 |
 | `CreatedBy` | 认证上下文的 `userId` —— **需认证上下文** |
-| `TenantId` | 认证上下文的 `tenantId` —— **需认证上下文** |
 
-> 标 **需...** 的四项（sourceFileName / tenantId / userId / sha256）只能在上传时由服务端取得，无法从 MinIO 事件通知或对象 key 反推。这是预签名路径无法简单复用 recordFile 的根本原因。
+> 标 **需...** 的三项（sourceFileName / userId / sha256）只能在上传时由服务端取得，无法从 MinIO 事件通知或对象 key 反推。这是预签名路径无法简单复用 recordFile 的根本原因。
 
 元数据落库失败的处理（同文件 215-226 行的孤儿对象分支）：对象已入 OSS 但 DB 写入失败时（孤儿对象），记录 error 日志并返回错误，不掩盖问题，便于上层感知与后续清理。
 
@@ -169,7 +168,7 @@ sig = HMAC-SHA256(GOWIND_CRYPTO_KEY, "{path}|{expires}")   // hex
   安全性完全由 handler 内的三重校验承担：参数齐全 → `expires` 未过 → 签名验证（均失败即 403/400）。
 - 通过后拆分 `{bucket}/{object}`，经 `GetObjectReader` 从 MinIO **流式回源**（Content-Type/Content-Length 按对象元数据回填，
   响应头 `Cache-Control: public, max-age=31536000, immutable`）。
-- 该端点不做租户/用户级鉴别：**签名 URL 是不记名凭证**——持有者即可在有效期内访问对象，无接收方绑定、不可撤销轮换（除非换 `GOWIND_CRYPTO_KEY` 全量作废）。
+- 该端点不做用户级鉴别：**签名 URL 是不记名凭证**——持有者即可在有效期内访问对象，无接收方绑定、不可撤销轮换（除非换 `GOWIND_CRYPTO_KEY` 全量作废）。
 
 ### 边界与注意
 
@@ -187,8 +186,8 @@ sig = HMAC-SHA256(GOWIND_CRYPTO_KEY, "{path}|{expires}")   // hex
 
 预签名上传（presignedUploadFile）当前禁用，原因如下：
 
-1. **元数据无法可靠落库**：该路径服务端不接触文件字节，`recordFile` 所需的 sourceFileName / tenantId / userId / sha256 四个字段无法取得——前三个未编码进对象 key（key 仅由 UUID/SHA/HMAC/时间戳+扩展名生成），sha256 需原始字节。
-2. **客户端不可信**：把 tenantId/userId 放进 `x-amz-meta-*` 对象元数据的方案不可行——浏览器请求可被篡改，恶意用户可伪造 `x-amz-meta-user-id` 冒充他人上传，破坏 directUploadFile 从认证上下文取身份的安全语义。
+1. **元数据无法可靠落库**：该路径服务端不接触文件字节，`recordFile` 所需的 sourceFileName / userId / sha256 三个字段无法取得——前两个未编码进对象 key（key 仅由 UUID/SHA/HMAC/时间戳+扩展名生成），sha256 需原始字节。
+2. **客户端不可信**：把 userId 放进 `x-amz-meta-*` 对象元数据的方案不可行——浏览器请求可被篡改，恶意用户可伪造 `x-amz-meta-user-id` 冒充他人上传，破坏 directUploadFile 从认证上下文取身份的安全语义。
 3. **当前无刚需**：业务无大文件直传需求（`MaxUploadSize = 50 MiB`，前端无分片上传），服务端中转零问题且安全语义完整。
 4. **当前无调用方**：前端上传实际走 JSON+base64（对应 directUploadFile），presign 分支无人调用。
 
@@ -197,7 +196,7 @@ sig = HMAC-SHA256(GOWIND_CRYPTO_KEY, "{path}|{expires}")   // hex
 若未来确需预签名大文件直传（减轻后端带宽），启用前需引入完整闭环：
 
 1. **MinIO 事件通知**：配置 bucket notification（webhook 或 queue），在对象真正写入时由 MinIO 回调服务端。
-2. **待确认表**：presignedUploadFile 签发 URL 前，把 sourceFileName / tenantId / userId 存入一张「待确认」表，关联 objectKey。
+2. **待确认表**：presignedUploadFile 签发 URL 前，把 sourceFileName / userId 存入一张「待确认」表，关联 objectKey。
 3. **回调端点**：服务端新增一个接收 MinIO 事件通知的 HTTP 端点（需加入 `rest_server.go` 的白名单豁免 auth，因 MinIO 回调无法携带 token）。
 4. **配对补全**：回调端点按事件 payload 的 objectKey 匹配待确认表，补全元数据字段，并 GetObject 下载对象计算 sha256，最后落库。
 5. **定时清理**：待确认表加 `created_at`，由定时任务清理 24 小时未完成（拿了 URL 却未上传）的过期记录，防表无限膨胀。

@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/go-kratos/kratos/v2/encoding"
+	_ "github.com/go-kratos/kratos/v2/encoding/json"
+	kerrors "github.com/go-kratos/kratos/v2/errors"
 	"github.com/stretchr/testify/require"
 	paginationV1 "go-wind-admin/third_party/go-crud/api/gen/go/pagination/v1"
 	"go-wind-admin/third_party/go-utils/mapper"
@@ -52,7 +55,7 @@ func newPositionRepoSqlite(t *testing.T) *PositionRepo {
 // 对 PositionRepo 执行 Create，证明 repo 层集成测试基建可用（写入真实数据库表）。
 func TestPositionRepoSqlite_Create(t *testing.T) {
 	repo := newPositionRepoSqlite(t)
-	// 注入系统级 ViewerContext，满足 ent mixin 的多租户隐私规则要求
+	// 注入系统级 ViewerContext
 	ctx := enttest.NewSystemContext(context.Background())
 
 	// 通过 repo 的 Create API 写入一条记录，走完 mapper/converter → ent builder → SQLite 的完整链路
@@ -117,7 +120,7 @@ func TestPositionRepoSqlite_List(t *testing.T) {
 }
 
 // TestPositionRepoSqlite_Get 验证 PositionRepo.Get 按主键查询的命中与未命中，
-// 以及按名称/编码查询固定匹配租户 0。
+// 以及按名称/编码查询。
 func TestPositionRepoSqlite_Get(t *testing.T) {
 	repo := newPositionRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
@@ -152,7 +155,7 @@ func TestPositionRepoSqlite_Get(t *testing.T) {
 	})
 	require.Error(t, err, "查询不存在的主键应返回错误")
 
-	// 按名称 / 编码查询：固定按租户 0 匹配
+	// 按名称 / 编码查询
 	byName, err := repo.Get(ctx, &identityV1.GetPositionRequest{
 		QueryBy: &identityV1.GetPositionRequest_Name{Name: "sqlite查询职位"},
 	})
@@ -197,6 +200,75 @@ func TestPositionRepoSqlite_Update(t *testing.T) {
 	require.Equal(t, fmt.Sprintf("POS_SQLITE_%d", 4001), *after.Code, "掩码外字段 code 应保持原值")
 }
 
+// TestPositionRepoSqlite_Update_StaleTenantIDField 旧客户端还在请求体里带 tenantId、
+// 在掩码里带 tenant_id。请求体经 HTTP 层同款 JSON 编解码器解析：未知的 tenantId 被丢弃；
+// 掩码里的 tenant_id 不是消息上的字段，Update 返回 400，表不变。
+func TestPositionRepoSqlite_Update_StaleTenantIDField(t *testing.T) {
+	repo := newPositionRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	require.NoError(t, repo.Create(ctx, &identityV1.CreatePositionRequest{
+		Data: &identityV1.Position{
+			Name:   trans.Ptr("旧名"),
+			Code:   trans.Ptr("POS_STALE_TENANT"),
+			Status: identityV1.Position_ON.Enum(),
+		},
+	}))
+	row, err := repo.entClient.Client().Position.Query().Only(ctx)
+	require.NoError(t, err)
+
+	codec := encoding.GetCodec("json")
+	decode := func(body string) *identityV1.UpdatePositionRequest {
+		req := &identityV1.UpdatePositionRequest{}
+		require.NoError(t, codec.Unmarshal([]byte(body), req), "请求体里多出的 tenantId 应被丢弃，不报错")
+		req.Id = row.ID
+		return req
+	}
+
+	// 只在请求体里带 tenantId：照常更新。
+	err = repo.Update(ctx, decode(`{"data":{"name":"新名","tenantId":7},"updateMask":"name"}`))
+	require.NoError(t, err)
+	got, err := repo.entClient.Client().Position.Get(ctx, row.ID)
+	require.NoError(t, err)
+	require.Equal(t, "新名", *got.Name)
+
+	// 掩码里带 tenant_id：400，不是 500。
+	err = repo.Update(ctx, decode(`{"data":{"name":"不该写入","tenantId":7},"updateMask":"name,tenantId"}`))
+	require.Error(t, err)
+	require.Equal(t, 400, kerrors.Code(err), "掩码里的未知字段应返回 400：%v", err)
+	got, err = repo.entClient.Client().Position.Get(ctx, row.ID)
+	require.NoError(t, err)
+	require.Equal(t, "新名", *got.Name, "被拒绝的请求不应改动数据")
+}
+
+// TestPositionRepoSqlite_Update_AllowMissingUnknownMaskField allow_missing 的创建分支同样校验掩码：
+// 目标不存在、掩码里带已删除的 tenant_id 时返回 400，不新建岗位；掩码合法时照旧创建。
+func TestPositionRepoSqlite_Update_AllowMissingUnknownMaskField(t *testing.T) {
+	repo := newPositionRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	err := repo.Update(ctx, &identityV1.UpdatePositionRequest{
+		Id:           77,
+		Data:         &identityV1.Position{Name: trans.Ptr("不该新建"), Code: trans.Ptr("POS_AM_BADMASK")},
+		UpdateMask:   &fieldmaskpb.FieldMask{Paths: []string{"name", "tenant_id"}},
+		AllowMissing: trans.Ptr(true),
+	})
+	require.Equal(t, 400, kerrors.Code(err), "掩码里的未知字段应返回 400：%v", err)
+	n, err := repo.entClient.Client().Position.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Zero(t, n, "被拒绝的请求不应新建岗位")
+
+	require.NoError(t, repo.Update(ctx, &identityV1.UpdatePositionRequest{
+		Id:           77,
+		Data:         &identityV1.Position{Id: trans.Ptr(uint32(77)), Name: trans.Ptr("新建"), Code: trans.Ptr("POS_AM_OK")},
+		UpdateMask:   &fieldmaskpb.FieldMask{Paths: []string{"name", "code"}},
+		AllowMissing: trans.Ptr(true),
+	}))
+	got, err := repo.entClient.Client().Position.Get(ctx, 77)
+	require.NoError(t, err)
+	require.Equal(t, "新建", *got.Name)
+}
+
 // TestPositionRepoSqlite_TypeAllValuesLand 验证全部 6 个岗位类型枚举值
 // 经 typeConverter 的 ToEntity 转换后如实落库，并在读路径（Get）经
 // queryEnumsAndBackfill 如实回填。
@@ -211,7 +283,7 @@ func TestPositionRepoSqlite_Update(t *testing.T) {
 // 现经 converter 统一回填——落库断言走 ent 行值，回填断言走 DTO 读视图。
 func TestPositionRepoSqlite_TypeAllValuesLand(t *testing.T) {
 	repo := newPositionRepoSqlite(t)
-	// 注入系统级 ViewerContext，满足 ent mixin 的多租户隐私规则要求
+	// 注入系统级 ViewerContext
 	ctx := enttest.NewSystemContext(context.Background())
 
 	cases := []struct {
@@ -280,8 +352,7 @@ func TestPositionRepoSqlite_Delete(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, count, "删除后 position 表计数应归零")
 
-	// PositionRepo.Delete 走按谓词的批量删除：删除不存在的 ID 命中 0 行、不报错（与
-	// TenantRepo 的 DeleteOneID 报 NotFound 不同），表内仍为 0 条。
+	// PositionRepo.Delete 走按谓词的批量删除：删除不存在的 ID 命中 0 行、不报错，表内仍为 0 条。
 	require.NoError(t, repo.Delete(ctx, &identityV1.DeletePositionRequest{
 		QueryBy: &identityV1.DeletePositionRequest_Id{Id: 99999},
 	}), "按谓词批量删除不存在的 ID 应为无命中且不报错")

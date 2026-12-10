@@ -3,7 +3,6 @@ package data
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	paginationV1 "go-wind-admin/third_party/go-crud/api/gen/go/pagination/v1"
 	"go-wind-admin/third_party/go-utils/trans"
@@ -99,9 +98,8 @@ func (p *AuthorizerProvider) ProvidePolicies(_ context.Context) (authorizer.Perm
 		// 平台管理员放行全部接口：它的语义就是"拥有所有功能"，不能依赖逐条接口绑定——
 		// 种子里的接口 ID 清单是按位置写死的，新增接口也不会自动绑给它，
 		// 逐条绑定迟早漏掉接口，把平台管理员自己锁在门外。
-		if role.GetTenantId() == 0 && role.GetCode() == constants.PlatformAdminRoleCode {
+		if role.GetCode() == constants.PlatformAdminRoleCode {
 			result[role.GetCode()] = append(result[role.GetCode()], authorizer.PermissionData{
-				Domain: "0",
 				Path:   "/*",
 				Method: "ANY",
 			})
@@ -141,13 +139,12 @@ func (p *AuthorizerProvider) ProvidePolicies(_ context.Context) (authorizer.Perm
 			}
 
 			var data = authorizer.PermissionData{
-				Domain: strconv.FormatUint(uint64(role.GetTenantId()), 10),
 				Path:   api.GetPath(),
 				Method: api.GetMethod(),
 			}
 			authorizerDataArray = append(authorizerDataArray, data)
 		}
-		// 每条策略自带角色所属租户域（固定为 0），追加而非覆盖。
+		// 追加而非覆盖。
 		if len(authorizerDataArray) > 0 {
 			result[role.GetCode()] = append(result[role.GetCode()], authorizerDataArray...)
 		}

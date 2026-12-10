@@ -30,8 +30,6 @@ type RoleOrgUnit struct {
 	UpdatedBy *uint32 `json:"updated_by,omitempty"`
 	// 删除者ID
 	DeletedBy *uint32 `json:"deleted_by,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 角色ID（关联sys_roles.id）
 	RoleID *uint32 `json:"role_id,omitempty"`
 	// 组织单元ID（关联org_units.id）
@@ -44,7 +42,7 @@ func (*RoleOrgUnit) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case roleorgunit.FieldID, roleorgunit.FieldCreatedBy, roleorgunit.FieldUpdatedBy, roleorgunit.FieldDeletedBy, roleorgunit.FieldTenantID, roleorgunit.FieldRoleID, roleorgunit.FieldOrgUnitID:
+		case roleorgunit.FieldID, roleorgunit.FieldCreatedBy, roleorgunit.FieldUpdatedBy, roleorgunit.FieldDeletedBy, roleorgunit.FieldRoleID, roleorgunit.FieldOrgUnitID:
 			values[i] = new(sql.NullInt64)
 		case roleorgunit.FieldCreatedAt, roleorgunit.FieldUpdatedAt, roleorgunit.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
@@ -110,13 +108,6 @@ func (_m *RoleOrgUnit) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DeletedBy = new(uint32)
 				*_m.DeletedBy = uint32(value.Int64)
-			}
-		case roleorgunit.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case roleorgunit.FieldRoleID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -195,11 +186,6 @@ func (_m *RoleOrgUnit) String() string {
 	builder.WriteString(", ")
 	if v := _m.DeletedBy; v != nil {
 		builder.WriteString("deleted_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

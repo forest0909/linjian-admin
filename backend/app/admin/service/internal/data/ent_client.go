@@ -44,6 +44,11 @@ func NewEntClient(ctx *bootstrap.Context) (*entCrud.EntClient[*ent.Client], func
 
 		// run the auto migration tool
 		if cfg.Data.Database.GetMigrate() {
+			// 必须先于自动迁移的升级步骤（删列删索引），在启动锁内执行（见 schema_upgrade.go）。
+			if err := RunPreMigrateSchemaUpgrades(ctx.Context(), drv, l); err != nil {
+				l.Errorf(context.Background(), "[UPGRADE] pre-migrate schema upgrade failed: %v", err)
+				panic("[UPGRADE] pre-migrate schema upgrade failed")
+			}
 			if err := client.Schema.Create(ctx.Context(), migrate.WithForeignKeys(true)); err != nil {
 				l.Errorf(context.Background(), "[ENT] failed creating schema resources: %v", err)
 				panic("[ENT] failed creating schema resources")

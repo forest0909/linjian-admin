@@ -33,7 +33,6 @@ type OnlineSession struct {
 	Jti           *string                `protobuf:"bytes,1,opt,name=jti,proto3,oneof" json:"jti,omitempty"`
 	UserId        *uint32                `protobuf:"varint,2,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`                                                       // 用户ID
 	Username      *string                `protobuf:"bytes,3,opt,name=username,proto3,oneof" json:"username,omitempty"`                                                                  // 用户名
-	TenantId      *uint32                `protobuf:"varint,4,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                                                 // 租户ID
 	ClientType    *v1.ClientType         `protobuf:"varint,5,opt,name=client_type,json=clientType,proto3,enum=authentication.service.v1.ClientType,oneof" json:"client_type,omitempty"` // 客户端类型
 	IpAddress     *string                `protobuf:"bytes,6,opt,name=ip_address,json=ipAddress,proto3,oneof" json:"ip_address,omitempty"`                                               // 登录IP
 	UserAgent     *string                `protobuf:"bytes,7,opt,name=user_agent,json=userAgent,proto3,oneof" json:"user_agent,omitempty"`                                               // 浏览器User-Agent
@@ -99,13 +98,6 @@ func (x *OnlineSession) GetUsername() string {
 		return *x.Username
 	}
 	return ""
-}
-
-func (x *OnlineSession) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
-	}
-	return 0
 }
 
 func (x *OnlineSession) GetClientType() v1.ClientType {
@@ -489,36 +481,33 @@ var File_online_session_service_v1_online_session_proto protoreflect.FileDescrip
 
 const file_online_session_service_v1_online_session_proto_rawDesc = "" +
 	"\n" +
-	".online_session/service/v1/online_session.proto\x12\x19online_session.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.authentication/service/v1/authentication.proto\"\xa4\x06\n" +
+	".online_session/service/v1/online_session.proto\x12\x19online_session.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a.authentication/service/v1/authentication.proto\"\xe5\x05\n" +
 	"\rOnlineSession\x12:\n" +
 	"\acurrent\x18\n" +
 	" \x01(\bB\x1b\xbaG\x18\x92\x02\x15是否为当前会话H\x00R\acurrent\x88\x01\x01\x12.\n" +
 	"\x03jti\x18\x01 \x01(\tB\x17\xbaG\x14\x92\x02\x11会话令牌对IDH\x01R\x03jti\x88\x01\x01\x12,\n" +
 	"\auser_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b用户IDH\x02R\x06userId\x88\x01\x01\x120\n" +
-	"\busername\x18\x03 \x01(\tB\x0f\xbaG\f\x92\x02\t用户名H\x03R\busername\x88\x01\x01\x12@\n" +
-	"\ttenant_id\x18\x04 \x01(\rB\x1e\xbaG\x1b\x92\x02\x18租户ID，0代表平台H\x04R\btenantId\x88\x01\x01\x12b\n" +
-	"\vclient_type\x18\x05 \x01(\x0e2%.authentication.service.v1.ClientTypeB\x15\xbaG\x12\x92\x02\x0f客户端类型H\x05R\n" +
+	"\busername\x18\x03 \x01(\tB\x0f\xbaG\f\x92\x02\t用户名H\x03R\busername\x88\x01\x01\x12b\n" +
+	"\vclient_type\x18\x05 \x01(\x0e2%.authentication.service.v1.ClientTypeB\x15\xbaG\x12\x92\x02\x0f客户端类型H\x04R\n" +
 	"clientType\x88\x01\x01\x122\n" +
 	"\n" +
-	"ip_address\x18\x06 \x01(\tB\x0e\xbaG\v\x92\x02\b登录IPH\x06R\tipAddress\x88\x01\x01\x12=\n" +
+	"ip_address\x18\x06 \x01(\tB\x0e\xbaG\v\x92\x02\b登录IPH\x05R\tipAddress\x88\x01\x01\x12=\n" +
 	"\n" +
-	"user_agent\x18\a \x01(\tB\x19\xbaG\x16\x92\x02\x13浏览器User-AgentH\aR\tuserAgent\x88\x01\x01\x120\n" +
-	"\tdevice_id\x18\b \x01(\tB\x0e\xbaG\v\x92\x02\b设备IDH\bR\bdeviceId\x88\x01\x01\x12x\n" +
-	"\blogin_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB<\xbaG9\x92\x026登录时间（刷新轮换继承首次登录时间）H\tR\aloginAt\x88\x01\x01B\n" +
+	"user_agent\x18\a \x01(\tB\x19\xbaG\x16\x92\x02\x13浏览器User-AgentH\x06R\tuserAgent\x88\x01\x01\x120\n" +
+	"\tdevice_id\x18\b \x01(\tB\x0e\xbaG\v\x92\x02\b设备IDH\aR\bdeviceId\x88\x01\x01\x12x\n" +
+	"\blogin_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB<\xbaG9\x92\x026登录时间（刷新轮换继承首次登录时间）H\bR\aloginAt\x88\x01\x01B\n" +
 	"\n" +
 	"\b_currentB\x06\n" +
 	"\x04_jtiB\n" +
 	"\n" +
 	"\b_user_idB\v\n" +
-	"\t_usernameB\f\n" +
-	"\n" +
-	"_tenant_idB\x0e\n" +
+	"\t_usernameB\x0e\n" +
 	"\f_client_typeB\r\n" +
 	"\v_ip_addressB\r\n" +
 	"\v_user_agentB\f\n" +
 	"\n" +
 	"_device_idB\v\n" +
-	"\t_login_at\"\xe7\x01\n" +
+	"\t_login_atJ\x04\b\x04\x10\x05R\ttenant_id\"\xe7\x01\n" +
 	"\x18ListOnlineSessionRequest\x12K\n" +
 	"\akeyword\x18\x01 \x01(\tB,\xbaG)\x92\x02&关键词，模糊匹配用户名或IPH\x00R\akeyword\x88\x01\x01\x12%\n" +
 	"\x04page\x18\x02 \x01(\rB\f\xbaG\t\x92\x02\x06页码H\x01R\x04page\x88\x01\x01\x124\n" +

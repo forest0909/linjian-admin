@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	kerrors "github.com/go-kratos/kratos/v2/errors"
 	"github.com/redis/go-redis/v9"
 	"go-wind-admin/third_party/go-wind/log"
 
@@ -15,6 +18,7 @@ import (
 	"go-wind-admin/third_party/go-utils/trans"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	paginationV1 "go-wind-admin/third_party/go-crud/api/gen/go/pagination/v1"
@@ -22,7 +26,6 @@ import (
 	"go-wind-admin/third_party/go-crud/entgo/field"
 	"go-wind-admin/third_party/go-crud/entgo/filter"
 	"go-wind-admin/third_party/go-crud/entgo/pagination"
-	"go-wind-admin/third_party/go-crud/entgo/rule"
 	"go-wind-admin/third_party/go-crud/entgo/sorting"
 	"go-wind-admin/third_party/go-crud/entgo/update"
 	paginationCurd "go-wind-admin/third_party/go-crud/pagination"
@@ -34,6 +37,49 @@ import (
 // errDtoNotProtoMessage 由写路径在 DTO 未实现 proto.Message 时返回：
 // 此前的未检查断言会直接 panic。
 var errDtoNotProtoMessage = errors.New("entgo: dto must implement proto.Message")
+
+// invalidFieldMaskError 掩码里有消息上不存在的字段（拼错或客户端还在用已删除的字段）是请求错误，
+// 返回 400，不能落成 500。reason 用 BAD_REQUEST，前端已有它的译文。
+func invalidFieldMaskError(err error) error {
+	return kerrors.BadRequest("BAD_REQUEST", err.Error())
+}
+
+// ValidateUpdateMask 检查更新掩码里的每条原始路径：取第一个点之前的顶层段，对照消息上的字段
+// （proto 名、JSON 名，或按 UpdateOne/UpdateX 的规则转成 snake_case 后的名字，任一命中即可），
+// 有不存在的顶层字段时返回 400。嵌套段（第一个点之后）不校验。逐条看原始路径，不先做
+// FieldMask.Normalize：那一步会把 meta,meta.typo 这类父子路径合并掉，未知子路径就看不到了；
+// 也不把 meta.title 整串转成 snake_case 再校验，那样会误拒合法的子路径。
+// 不改 dto，也不改调用方的掩码。
+// 仓储在选 allow_missing 的创建分支之前调用它：创建分支不经过 UpdateOne/UpdateX，
+// 而且有的仓储会把 UpdateOne 的错误重新包成 500。
+// skipPaths 是仓储在调用 UpdateOne/UpdateX 之前自己从掩码里剔掉、另行处理的路径（不区分大小写），
+// 例如用户的 password（不在 User 消息上）。
+func ValidateUpdateMask(dto proto.Message, updateMask *fieldmaskpb.FieldMask, skipPaths ...string) error {
+	if dto == nil || updateMask == nil {
+		return nil
+	}
+	fields := dto.ProtoReflect().Descriptor().Fields()
+	var unknown []string
+	for _, p := range updateMask.GetPaths() {
+		if slices.ContainsFunc(skipPaths, func(s string) bool { return strings.EqualFold(s, p) }) {
+			continue
+		}
+		top, _, _ := strings.Cut(p, ".")
+		if fields.ByName(protoreflect.Name(top)) != nil || fields.ByJSONName(top) != nil {
+			continue
+		}
+		if snake := field.NormalizePaths([]string{top}); len(snake) == 1 && fields.ByName(protoreflect.Name(snake[0])) != nil {
+			continue
+		}
+		unknown = append(unknown, p)
+	}
+	if len(unknown) > 0 {
+		err := fmt.Errorf("invalid field mask: paths %v are not valid for message type %T", unknown, dto)
+		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", updateMask, err.Error()))
+		return invalidFieldMaskError(err)
+	}
+	return nil
+}
 
 // Repository Ent查询器
 type Repository[
@@ -730,7 +776,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), createMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", createMask, err.Error()))
-		return nil, err
+		return nil, invalidFieldMaskError(err)
 	}
 
 	if doCreateFieldFunc != nil {
@@ -776,7 +822,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), createMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", createMask, err.Error()))
-		return err
+		return invalidFieldMaskError(err)
 	}
 
 	if doCreateFieldFunc != nil {
@@ -848,7 +894,7 @@ func (r *Repository[
 
 		if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), createMask); err != nil {
 			log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", createMask, err.Error()))
-			return nil, err
+			return nil, invalidFieldMaskError(err)
 		}
 		// 将 DTO 映射为 ENTITY（依赖 mapper 提供 ToEntity）
 		ent := r.mapper.ToEntity(dto)
@@ -908,11 +954,6 @@ func (r *Repository[
 		builder.Where(predicates...)
 	}
 
-	// 写侧租户行级强制（R-1）：注入 tenant_id 谓词到 UpdateOne 的 WHERE。
-	if err := rule.InjectTenantWhereIntoBuilder[ENTITY](ctx, builder); err != nil {
-		return nil, err
-	}
-
 	field.NormalizeFieldMaskPaths(updateMask)
 
 	dtoProto, ok := any(dto).(proto.Message)
@@ -921,7 +962,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), updateMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", updateMask, err.Error()))
-		return nil, err
+		return nil, invalidFieldMaskError(err)
 	}
 
 	if doUpdateFieldFunc != nil {
@@ -1023,12 +1064,6 @@ func (r *Repository[
 		builder.Where(predicates...)
 	}
 
-	// 写侧租户行级强制（R-1）：注入 tenant_id 谓词到 Update 的 WHERE，
-	// 语义与查询侧 EvalQuery 一致（缺身份 fail-closed / 平台放行 / 租户注入）。
-	if err := rule.InjectTenantWhereIntoBuilder[ENTITY](ctx, builder); err != nil {
-		return err
-	}
-
 	field.NormalizeFieldMaskPaths(updateMask)
 
 	dtoProto, ok := any(dto).(proto.Message)
@@ -1037,7 +1072,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), updateMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", updateMask, err.Error()))
-		return err
+		return invalidFieldMaskError(err)
 	}
 
 	if doUpdateFieldFunc != nil {
@@ -1072,11 +1107,6 @@ func (r *Repository[
 
 	if len(predicates) > 0 {
 		builder.Where(predicates...)
-	}
-
-	// 写侧租户行级强制（R-1）：注入 tenant_id 谓词到 Delete 的 WHERE。
-	if err := rule.InjectTenantWhereIntoBuilder[ENTITY](ctx, builder); err != nil {
-		return 0, err
 	}
 
 	var affected int

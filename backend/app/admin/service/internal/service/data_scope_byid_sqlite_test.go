@@ -19,6 +19,8 @@ import (
 
 	"go-wind-admin/app/admin/service/internal/data"
 	"go-wind-admin/app/admin/service/internal/data/ent"
+	"go-wind-admin/app/admin/service/internal/data/ent/orgunit"
+	"go-wind-admin/app/admin/service/internal/data/ent/position"
 	"go-wind-admin/app/admin/service/internal/data/enttest"
 	"go-wind-admin/pkg/middleware/auth"
 
@@ -41,7 +43,7 @@ func seedTwoUnits(t *testing.T, client *ent.Client, sys context.Context) {
 
 // unitOnlyOperatorCtx 操作人 10，数据范围 UNIT[1]。
 func unitOnlyOperatorCtx() context.Context {
-	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, 0, "",
+	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, "",
 		[]viewer.DataScope{{ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{1}}}))
 	return auth.NewContext(ctx, &authenticationV1.UserTokenPayload{UserId: 10})
 }
@@ -167,7 +169,7 @@ func newOrgUnitServiceWithClient(t *testing.T) (*OrgUnitService, *ent.Client, co
 }
 
 func operatorCtx(uid uint64, scopes ...viewer.DataScope) context.Context {
-	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(uid, 0, 0, "", scopes))
+	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(uid, 0, "", scopes))
 	return auth.NewContext(ctx, &authenticationV1.UserTokenPayload{UserId: uint32(uid)})
 }
 
@@ -251,7 +253,7 @@ func TestDataScope_UpdateAllowMissing(t *testing.T) {
 	t.Run("user", func(t *testing.T) {
 		svc, client, sys := newUserServiceWithRealUserRepo(t)
 		seedTwoUnits(t, client, sys)
-		roleID := seedUserSvcRoleOn(t, svc.roleRepo, sys, nil, permissionV1.Role_SYSTEM, "DS_ALLOW_MISSING")
+		roleID := seedUserSvcRoleOn(t, svc.roleRepo, sys, permissionV1.Role_SYSTEM, "DS_ALLOW_MISSING")
 		// 新建用户带角色会触发令牌吊销，需要一个真实的认证器
 		mr := miniredis.RunT(t)
 		rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
@@ -262,7 +264,7 @@ func TestDataScope_UpdateAllowMissing(t *testing.T) {
 		svc.authenticator = authenticator
 
 		adminCtx := auth.NewContext(
-			viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, 0, "", []viewer.DataScope{all})),
+			viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, "", []viewer.DataScope{all})),
 			&authenticationV1.UserTokenPayload{UserId: 10, IsPlatformAdmin: trans.Ptr(true)})
 		_, err = svc.Update(adminCtx, &identityV1.UpdateUserRequest{
 			Id:           99,
@@ -285,4 +287,200 @@ func TestDataScope_UpdateAllowMissing(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "before", *row.Nickname)
 	})
+}
+
+// TestUserService_PositionNamesFollowDataScope 用户列表和详情回填岗位名称时按调用者的岗位范围过滤：
+// 范围外的岗位名称不出现，请求本身照常成功；ALL 看得到全部名称。
+func TestUserService_PositionNamesFollowDataScope(t *testing.T) {
+	svc, client, sys := newUserServiceWithRealUserRepo(t)
+	seedTwoUnits(t, client, sys)
+	// 用户 10 挂两个岗位：单元 1 的「可见岗位」和单元 2、由别人创建的「越界岗位」
+	inPos, err := client.Position.Create().SetName("可见岗位").SetCode("DS_POS_IN").SetOrgUnitID(1).SetCreatedBy(10).Save(sys)
+	require.NoError(t, err)
+	outPos, err := client.Position.Create().SetName("越界岗位").SetCode("DS_POS_OUT").SetOrgUnitID(2).SetCreatedBy(11).Save(sys)
+	require.NoError(t, err)
+	require.NoError(t, client.UserPosition.Create().SetUserID(10).SetPositionID(inPos.ID).Exec(sys))
+	require.NoError(t, client.UserPosition.Create().SetUserID(10).SetPositionID(outPos.ID).Exec(sys))
+
+	ctx := unitOnlyOperatorCtx()
+
+	got, err := svc.Get(ctx, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: 10}})
+	require.NoError(t, err)
+	require.ElementsMatch(t, []uint32{inPos.ID, outPos.ID}, got.GetPositionIds())
+	require.Equal(t, []string{"可见岗位"}, got.GetPositionNames(), "详情不应带出范围外的岗位名称")
+
+	listed, err := svc.List(ctx, &paginationV1.PagingRequest{})
+	require.NoError(t, err)
+	require.Len(t, listed.GetItems(), 1)
+	require.Equal(t, []string{"可见岗位"}, listed.GetItems()[0].GetPositionNames(), "列表不应带出范围外的岗位名称")
+
+	all := operatorCtx(10, viewer.DataScope{ScopeType: viewer.ScopeTypeAll})
+	got, err = svc.Get(all, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: 10}})
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{"可见岗位", "越界岗位"}, got.GetPositionNames())
+}
+
+// TestPositionService_DataScopeWrites 岗位改删和用户、组织单元一致：越界与不存在同样 404，什么都不写；
+// 范围内照常；ALL 与平台管理员不受影响；allow_missing 只在目标确实不存在时创建，越界的已有岗位仍 404。
+func TestPositionService_DataScopeWrites(t *testing.T) {
+	all := viewer.DataScope{ScopeType: viewer.ScopeTypeAll}
+	platformAdminCtx := auth.NewContext(
+		viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, "", []viewer.DataScope{all})),
+		&authenticationV1.UserTokenPayload{UserId: 10, IsPlatformAdmin: trans.Ptr(true)})
+
+	// 单元 1 的岗位 in（可见）和单元 2、别人创建的岗位 out（UNIT[1] 看不到）
+	seed := func(t *testing.T) (*PositionService, *ent.Client, context.Context, uint32, uint32) {
+		entClient := enttest.NewEntClientForTest(t)
+		svc := newPositionServiceForTest(t, entClient)
+		client := entClient.Client()
+		sys := enttest.NewSystemContext(context.Background())
+		in, err := client.Position.Create().SetName("in").SetCode("DSW_IN").SetOrgUnitID(1).SetCreatedBy(10).Save(sys)
+		require.NoError(t, err)
+		out, err := client.Position.Create().SetName("out").SetCode("DSW_OUT").SetOrgUnitID(2).SetCreatedBy(11).Save(sys)
+		require.NoError(t, err)
+		return svc, client, sys, in.ID, out.ID
+	}
+	rename := func(id uint32, name string) *identityV1.UpdatePositionRequest {
+		return &identityV1.UpdatePositionRequest{
+			Id:         id,
+			Data:       &identityV1.Position{Name: trans.Ptr(name)},
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"name"}},
+		}
+	}
+	del := func(id uint32) *identityV1.DeletePositionRequest {
+		return &identityV1.DeletePositionRequest{QueryBy: &identityV1.DeletePositionRequest_Id{Id: id}}
+	}
+	nameOf := func(t *testing.T, client *ent.Client, sys context.Context, id uint32) string {
+		row, err := client.Position.Get(sys, id)
+		require.NoError(t, err)
+		return *row.Name
+	}
+
+	t.Run("越界修改和删除 404，行不变", func(t *testing.T) {
+		svc, client, sys, _, out := seed(t)
+		ctx := unitOnlyOperatorCtx()
+
+		_, err := svc.Update(ctx, rename(out, "hijack"))
+		require.True(t, kerrors.IsNotFound(err), "Update: %v", err)
+		require.Equal(t, "out", nameOf(t, client, sys, out))
+
+		_, err = svc.Delete(ctx, del(out))
+		require.True(t, kerrors.IsNotFound(err), "Delete: %v", err)
+		exist, err := client.Position.Query().Where(position.IDEQ(out)).Exist(sys)
+		require.NoError(t, err)
+		require.True(t, exist, "越界删除不应生效")
+	})
+
+	t.Run("范围内照常改删", func(t *testing.T) {
+		svc, client, sys, in, _ := seed(t)
+		ctx := unitOnlyOperatorCtx()
+
+		_, err := svc.Update(ctx, rename(in, "renamed"))
+		require.NoError(t, err)
+		require.Equal(t, "renamed", nameOf(t, client, sys, in))
+
+		_, err = svc.Delete(ctx, del(in))
+		require.NoError(t, err)
+		exist, err := client.Position.Query().Where(position.IDEQ(in)).Exist(sys)
+		require.NoError(t, err)
+		require.False(t, exist)
+	})
+
+	for name, ctx := range map[string]context.Context{
+		"ALL":   operatorCtx(10, all),
+		"平台管理员": platformAdminCtx,
+	} {
+		t.Run(name+" 不受影响", func(t *testing.T) {
+			svc, client, sys, _, out := seed(t)
+
+			_, err := svc.Update(ctx, rename(out, "by-all"))
+			require.NoError(t, err)
+			require.Equal(t, "by-all", nameOf(t, client, sys, out))
+
+			_, err = svc.Delete(ctx, del(out))
+			require.NoError(t, err)
+			exist, err := client.Position.Query().Where(position.IDEQ(out)).Exist(sys)
+			require.NoError(t, err)
+			require.False(t, exist)
+		})
+	}
+
+	t.Run("allow_missing", func(t *testing.T) {
+		svc, client, sys, _, out := seed(t)
+
+		// 越界的已有岗位：404，不改、不新建
+		req := rename(out, "hijack")
+		req.AllowMissing = trans.Ptr(true)
+		_, err := svc.Update(unitOnlyOperatorCtx(), req)
+		require.True(t, kerrors.IsNotFound(err), "越界 + allow_missing 应 404，得到 %v", err)
+		require.Equal(t, "out", nameOf(t, client, sys, out))
+		n, err := client.Position.Query().Count(sys)
+		require.NoError(t, err)
+		require.Equal(t, 2, n, "不应新建岗位")
+
+		// 目标确实不存在：照旧创建
+		_, err = svc.Update(unitOnlyOperatorCtx(), &identityV1.UpdatePositionRequest{
+			Id:           99,
+			Data:         &identityV1.Position{Name: trans.Ptr("created"), Code: trans.Ptr("DSW_NEW"), OrgUnitId: trans.Ptr(uint32(1))},
+			AllowMissing: trans.Ptr(true),
+		})
+		require.NoError(t, err)
+		require.Equal(t, "created", nameOf(t, client, sys, 99))
+	})
+}
+
+// TestOrgUnitService_DeleteWithHiddenPositions 删除前的岗位检查读全量：SELF 操作人删除自己所属的单元，
+// 单元下只有别人创建（他看不见）的岗位，也照样 400 拒绝；提示里不带岗位数量，单元和岗位都不动。
+func TestOrgUnitService_DeleteWithHiddenPositions(t *testing.T) {
+	svc, client, sys := newOrgUnitServiceWithClient(t)
+	seedTwoUnits(t, client, sys)
+	for _, code := range []string{"HIDDEN_POS_A", "HIDDEN_POS_B", "HIDDEN_POS_C"} {
+		require.NoError(t, client.Position.Create().SetName(code).SetCode(code).SetOrgUnitID(1).SetCreatedBy(11).Exec(sys))
+	}
+
+	_, err := svc.Delete(operatorCtx(10, viewer.DataScope{ScopeType: viewer.ScopeTypeSelf}),
+		&identityV1.DeleteOrgUnitRequest{QueryBy: &identityV1.DeleteOrgUnitRequest_Id{Id: 1}})
+	require.True(t, kerrors.IsBadRequest(err), "子树下有岗位应 400，得到 %v", err)
+	require.NotContains(t, kerrors.FromError(err).GetMessage(), "3", "提示不应带出岗位数量")
+
+	exist, err := client.OrgUnit.Query().Where(orgunit.IDEQ(1)).Exist(sys)
+	require.NoError(t, err)
+	require.True(t, exist)
+	n, err := client.Position.Query().Count(sys)
+	require.NoError(t, err)
+	require.Equal(t, 3, n)
+}
+
+// TestPositionService_UpdateAllowMissingFailClosed 范围不合法（无档位、缺 viewer）时，allow_missing 指向
+// 不存在的 id 也和指向已有岗位一样被拒绝，不新建任何岗位；删除同样拒绝。
+func TestPositionService_UpdateAllowMissingFailClosed(t *testing.T) {
+	entClient := enttest.NewEntClientForTest(t)
+	svc := newPositionServiceForTest(t, entClient)
+	client := entClient.Client()
+	sys := enttest.NewSystemContext(context.Background())
+	existing, err := client.Position.Create().SetName("old").SetCode("FC_OLD").SetOrgUnitID(1).SetCreatedBy(10).Save(sys)
+	require.NoError(t, err)
+
+	for name, ctx := range map[string]context.Context{
+		"无档位":      operatorCtx(10),
+		"缺 viewer": auth.NewContext(context.Background(), &authenticationV1.UserTokenPayload{UserId: 10}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, id := range []uint32{existing.ID, 9999} {
+				_, err := svc.Update(ctx, &identityV1.UpdatePositionRequest{
+					Id:           id,
+					Data:         &identityV1.Position{Name: trans.Ptr("hijack"), Code: trans.Ptr("FC_NEW"), OrgUnitId: trans.Ptr(uint32(1))},
+					AllowMissing: trans.Ptr(true),
+				})
+				require.True(t, kerrors.IsForbidden(err), "id %d: 应 403，得到 %v", id, err)
+			}
+			_, err := svc.Delete(ctx, &identityV1.DeletePositionRequest{QueryBy: &identityV1.DeletePositionRequest_Id{Id: existing.ID}})
+			require.True(t, kerrors.IsForbidden(err), "Delete: 应 403，得到 %v", err)
+
+			rows, err := client.Position.Query().All(sys)
+			require.NoError(t, err)
+			require.Len(t, rows, 1, "不应新建或删除岗位")
+			require.Equal(t, "old", *rows[0].Name)
+		})
+	}
 }

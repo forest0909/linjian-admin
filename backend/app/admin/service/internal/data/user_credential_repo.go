@@ -182,7 +182,6 @@ func (r *UserCredentialRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data 
 	builder := tx.UserCredential.Create()
 	builder.
 		SetUserID(data.GetUserId()).
-		SetNillableTenantID(data.TenantId).
 		SetNillableIdentityType(r.identityTypeConverter.ToEntity(data.IdentityType)).
 		SetNillableIdentifier(data.Identifier).
 		SetNillableCredentialType(r.credentialTypeConverter.ToEntity(data.CredentialType)).
@@ -208,6 +207,11 @@ func (r *UserCredentialRepo) Update(ctx context.Context, req *authenticationV1.U
 	}
 	if req.GetId() == 0 {
 		return authenticationV1.ErrorBadRequest("id is required")
+	}
+
+	// 掩码在选分支之前校验：allow_missing 的创建分支不用掩码，否则不存在的字段会被静默忽略。
+	if err := entCrud.ValidateUpdateMask(req.Data, req.GetUpdateMask()); err != nil {
+		return err
 	}
 
 	// 如果不存在则创建
@@ -304,8 +308,6 @@ func (r *UserCredentialRepo) DeleteByIdentifier(ctx context.Context, identityTyp
 		usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(&identityType)),
 		usercredential.IdentifierEQ(identifier),
 	)
-	// 单租户：只认租户 0，旧库遗留的同名 tenant_id>0 凭证不受影响
-	builder.Where(usercredential.TenantIDEQ(0))
 	if affected, err := builder.Exec(ctx); err != nil {
 		if ent.IsNotFound(err) {
 			return authenticationV1.ErrorNotFound("user credential not found")
@@ -354,9 +356,6 @@ func (r *UserCredentialRepo) GetByIdentifier(ctx context.Context, req *authentic
 		usercredential.IdentifierEQ(req.GetIdentifier()),
 	)
 
-	// 单租户：只认租户 0，旧库遗留的同名 tenant_id>0 凭证不参与匹配
-	whereConds = append(whereConds, usercredential.TenantIDEQ(0))
-
 	builder.Where(whereConds...)
 
 	entity, err := builder.Only(ctx)
@@ -384,23 +383,20 @@ func (r *UserCredentialRepo) performDummyVerify(plainCredential string) {
 	_, _ = r.passwordCrypto.Verify(plainCredential, dummyPasswordHash)
 }
 
-// FindUserCredential 在指定租户范围内根据身份类型+标识符查询单条凭证并校验密码。
-// 单租户：登录固定传 tenantID = 0，旧库遗留的 tenant_id>0 凭证不参与匹配。
-// (tenant_id, identity_type, identifier) 在该 tenant 内唯一，无需跨租户消歧。
+// FindUserCredential 根据身份类型+标识符查询单条凭证并校验密码。
 // needDecrypt 为 true 时，plainCredential 应为 base64+AES 加密密文，会自动解密。
 // 返回匹配到的用户 ID，调用方可据此通过 ID 查找用户。
-func (r *UserCredentialRepo) FindUserCredential(ctx context.Context, tenantID uint32, identityType authenticationV1.UserCredential_IdentityType, identifier, plainCredential string, needDecrypt bool) (uint32, error) {
-	userID, _, err := r.FindUserCredentialWithSnapshot(ctx, tenantID, identityType, identifier, plainCredential, needDecrypt)
+func (r *UserCredentialRepo) FindUserCredential(ctx context.Context, identityType authenticationV1.UserCredential_IdentityType, identifier, plainCredential string, needDecrypt bool) (uint32, error) {
+	userID, _, err := r.FindUserCredentialWithSnapshot(ctx, identityType, identifier, plainCredential, needDecrypt)
 	return userID, err
 }
 
 // LookupCredentialUserID 只按身份类型和标识符找凭证归属的用户 ID，不校验密码。没找到返回 0。
 // 小程序密码登录用它在校验密码之前确定用户，好先读撤销版本。结果不能当作认证依据。
-func (r *UserCredentialRepo) LookupCredentialUserID(ctx context.Context, tenantID uint32, identityType authenticationV1.UserCredential_IdentityType, identifier string) (uint32, error) {
+func (r *UserCredentialRepo) LookupCredentialUserID(ctx context.Context, identityType authenticationV1.UserCredential_IdentityType, identifier string) (uint32, error) {
 	entities, err := r.entClient.Client().UserCredential.Query().
 		Select(usercredential.FieldUserID).
 		Where(
-			usercredential.TenantIDEQ(tenantID),
 			usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(trans.Ptr(identityType))),
 			usercredential.IdentifierEQ(identifier),
 		).
@@ -421,7 +417,7 @@ func (r *UserCredentialRepo) LookupCredentialUserID(ctx context.Context, tenantI
 // FindUserCredentialWithSnapshot 同 FindUserCredential，另外返回校验时读到的凭证值（snapshot）。
 // 小程序绑定事务拿它重新确认：锁住用户行之后凭证值还是这个，说明密码在校验之后没被改过。
 // 比的是哈希值而不是更新时间：每次改密哈希都会变，不受时间精度影响。
-func (r *UserCredentialRepo) FindUserCredentialWithSnapshot(ctx context.Context, tenantID uint32, identityType authenticationV1.UserCredential_IdentityType, identifier, plainCredential string, needDecrypt bool) (uint32, string, error) {
+func (r *UserCredentialRepo) FindUserCredentialWithSnapshot(ctx context.Context, identityType authenticationV1.UserCredential_IdentityType, identifier, plainCredential string, needDecrypt bool) (uint32, string, error) {
 	if needDecrypt {
 		bytesPass, err := base64.StdEncoding.DecodeString(plainCredential)
 		if err != nil {
@@ -447,7 +443,6 @@ func (r *UserCredentialRepo) FindUserCredentialWithSnapshot(ctx context.Context,
 			usercredential.FieldExtraInfo,
 		).
 		Where(
-			usercredential.TenantIDEQ(tenantID),
 			usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(trans.Ptr(identityType))),
 			usercredential.IdentifierEQ(identifier),
 		).
@@ -489,7 +484,7 @@ func (r *UserCredentialRepo) FindUserCredentialWithSnapshot(ctx context.Context,
 	return 0, "", authenticationV1.ErrorInvalidPassword("incorrect password")
 }
 
-// pickLiveCredential 从同一 (tenant, identity_type, identifier) 命中的凭证里挑出唯一一条。
+// pickLiveCredential 从同一 (identity_type, identifier) 命中的凭证里挑出唯一一条。
 // 旧版删除用户不清凭证，同名重建后会留下 user_id 已不存在的孤儿行，Only() 因此 NotSingular。
 // 只有多行时才去掉孤儿：单行沿用原语义，不额外查用户表。
 // 去掉孤儿后仍多于一行属于真实数据冲突，按 NotSingular 报错。
@@ -507,7 +502,7 @@ func (r *UserCredentialRepo) pickLiveCredential(ctx context.Context, entities []
 			userIDs = append(userIDs, *e.UserID)
 		}
 	}
-	// 用户 ID 全局唯一，按系统上下文查存在性，不受调用方租户视角影响。
+	// 按系统上下文查存在性。
 	liveIDs, err := r.entClient.Client().User.Query().
 		Where(user.IDIn(userIDs...)).
 		IDs(viewer.WithSystemContext(ctx))
@@ -540,8 +535,7 @@ func (r *UserCredentialRepo) pickLiveCredential(ctx context.Context, entities []
 }
 
 func (r *UserCredentialRepo) VerifyCredential(ctx context.Context, req *authenticationV1.VerifyCredentialRequest) (*authenticationV1.VerifyCredentialResponse, error) {
-	// 该内部 RPC 请求未携带租户信息，按平台（tenant 0）范围校验。
-	if _, err := r.FindUserCredential(ctx, 0, req.GetIdentityType(), req.GetIdentifier(), req.GetCredential(), req.GetNeedDecrypt()); err != nil {
+	if _, err := r.FindUserCredential(ctx, req.GetIdentityType(), req.GetIdentifier(), req.GetCredential(), req.GetNeedDecrypt()); err != nil {
 		return nil, err
 	}
 
@@ -651,12 +645,11 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, userID uint32
 		return authenticationV1.ErrorInternalServerError("query user failed")
 	}
 
-	// 按 user_id 定位，并且只认租户 0：旧库遗留的同名 tenant_id>0 凭证不参与匹配，也不会被一并改掉。
-	tenantWhere := []predicate.UserCredential{
+	// 按 user_id 定位：同名凭证属于别的用户时不参与匹配，也不会被一并改掉。
+	credWhere := []predicate.UserCredential{
 		usercredential.UserIDEQ(userID),
 		usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(trans.Ptr(req.GetIdentityType()))),
 		usercredential.IdentifierEQ(req.GetIdentifier()),
-		usercredential.TenantIDEQ(0),
 	}
 
 	entity, err := client.UserCredential.
@@ -666,7 +659,7 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, userID uint32
 			usercredential.FieldCredential,
 			usercredential.FieldExtraInfo,
 		).
-		Where(tenantWhere...).
+		Where(credWhere...).
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -706,7 +699,7 @@ func (r *UserCredentialRepo) ChangeCredential(ctx context.Context, userID uint32
 		r.passwordHistoryCount(ctx))
 
 	builder := client.UserCredential.Update()
-	builder.Where(tenantWhere...)
+	builder.Where(credWhere...)
 	builder.
 		SetCredential(newCredential).
 		SetNillableExtraInfo(extraInfo).
@@ -758,12 +751,11 @@ func (r *UserCredentialRepo) resetCredential(ctx context.Context, client *ent.Cl
 		req.NewCredential = string(plainPassword)
 	}
 
-	// 按 user_id 定位，并且只认租户 0：旧库遗留的同名 tenant_id>0 凭证不参与匹配，也不会被一并改掉。
-	tenantWhere := []predicate.UserCredential{
+	// 按 user_id 定位：同名凭证属于别的用户时不参与匹配，也不会被一并改掉。
+	credWhere := []predicate.UserCredential{
 		usercredential.UserIDEQ(userID),
 		usercredential.IdentityTypeEQ(*r.identityTypeConverter.ToEntity(trans.Ptr(req.GetIdentityType()))),
 		usercredential.IdentifierEQ(req.GetIdentifier()),
-		usercredential.TenantIDEQ(0),
 	}
 
 	entity, err := client.UserCredential.
@@ -773,7 +765,7 @@ func (r *UserCredentialRepo) resetCredential(ctx context.Context, client *ent.Cl
 			usercredential.FieldCredential,
 			usercredential.FieldExtraInfo,
 		).
-		Where(tenantWhere...).
+		Where(credWhere...).
 		Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -808,7 +800,7 @@ func (r *UserCredentialRepo) resetCredential(ctx context.Context, client *ent.Cl
 		r.passwordHistoryCount(ctx))
 
 	builder := client.UserCredential.Update()
-	builder.Where(tenantWhere...)
+	builder.Where(credWhere...)
 	builder.
 		SetCredential(newCredential).
 		SetNillableExtraInfo(extraInfo).

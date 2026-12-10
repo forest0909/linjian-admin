@@ -68,7 +68,7 @@ func newNotifySeamEnv(t *testing.T) *notifySeamEnv {
 		internalMessageCategoryRepo:  data.NewInternalMessageCategoryRepoForTest(entClient),
 		internalMessageRecipientRepo: data.NewInternalMessageRecipientRepoForTest(entClient),
 		userRepo: &internalMessageServiceUserRepoStub{
-			tenantByUserID: map[uint32]uint32{1024: 0},
+			userIDs: map[uint32]bool{1024: true},
 		},
 		internalMessagePublisher: pub,
 	}
@@ -97,8 +97,6 @@ func TestDirectedSendWritesRecipientAndSSE(t *testing.T) {
 	require.Len(t, inbox.GetItems(), 1)
 	require.Equal(t, resp.GetMessageId(), inbox.GetItems()[0].GetMessageId())
 	require.Equal(t, uint32(1024), inbox.GetItems()[0].GetRecipientUserId())
-	require.Equal(t, uint32(0), inbox.GetItems()[0].GetTenantId(),
-		"单租户：收件行固定落在租户 0")
 
 	payload := ssePayloadAt(t, e.pub, 0)
 	require.NotZero(t, payload["id"], "SSE 载荷必须带收件行主键")
@@ -117,7 +115,7 @@ func TestBroadcastSsePayloadCarriesRecipientId(t *testing.T) {
 		return users
 	}
 	e.im.userRepo = &broadcastUserRepoStub{
-		usersByTenant: map[uint32][]*identityV1.User{0: mkUsers(701, 702, 703)},
+		users: mkUsers(701, 702, 703),
 	}
 
 	msg, err := e.im.internalMessageRepo.Create(e.ctx, &internalMessageV1.CreateInternalMessageRequest{

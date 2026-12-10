@@ -13,7 +13,7 @@ import { serverExportFile } from '@/utils/server-export';
  *
  * serverExport 提供时追加「服务端全量 (XLSX)」项：由后端生成（上限远大于客户端
  * 聚合），query 经 PaginationQuery 同源序列化透传——导出的即当前搜索看到的。
- * 仅接入与该列表读接口同权限语义的 :export 锚点（平台闸/租户视角由后端定）。
+ * 仅接入与该列表读接口同权限语义的 :export 锚点（权限和数据范围由后端定）。
  */
 export interface TableExportServerExport {
   /** 后端 :export 锚点（如 'admin/v1/audit-logs:export'） */

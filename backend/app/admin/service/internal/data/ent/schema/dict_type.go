@@ -54,7 +54,6 @@ func (DictType) Mixin() []ent.Mixin {
 		mixin.OperatorID{},
 		mixin.IsEnabled{},
 		mixin.SortOrder{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
@@ -74,14 +73,9 @@ func (DictType) Edges() []ent.Edge {
 // Indexes of the DictType.
 func (DictType) Indexes() []ent.Index {
 	return []ent.Index{
-		// 租户级唯一：同一租户下 type_code 唯一
-		index.Fields("tenant_id", "type_code").
+		index.Fields("type_code").
 			Unique().
-			StorageKey("uix_sys_dict_types_tenant_type_code"),
-
-		// 支持按租户快速筛选
-		index.Fields("tenant_id").
-			StorageKey("idx_sys_dict_types_tenant_id"),
+			StorageKey("uix_sys_dict_types_type_code"),
 
 		// 按启用状态过滤
 		index.Fields("is_enabled").
@@ -91,11 +85,4 @@ func (DictType) Indexes() []ent.Index {
 		index.Fields("sort_order").
 			StorageKey("idx_sys_dict_types_sort_order"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (DictType) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

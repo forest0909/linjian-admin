@@ -17,12 +17,8 @@ message UserTokenPayload {
     }
   ]; // 用户ID
 
-  optional uint32 tenant_id = 2 [
-    json_name = "tid",
-    (gnostic.openapi.v3.property) = {
-      description: "租户ID"
-    }
-  ]; // 租户ID
+  reserved 2;
+  reserved "tenant_id";
 
   optional string client_id = 3 [
     json_name = "cid",

@@ -67,9 +67,8 @@ func (Audit) Hooks() []ent.Hook {
 				}
 
 				entry := &audit.Entry{
-					TraceID:  vc.TraceID(),
-					TenantID: vc.TenantID(),
-					UserID:   vc.UserID(),
+					TraceID: vc.TraceID(),
+					UserID:  vc.UserID(),
 
 					Timestamp: time.Now(),
 

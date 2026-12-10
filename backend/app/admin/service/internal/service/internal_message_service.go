@@ -396,7 +396,6 @@ func (s *InternalMessageService) SendMessage(ctx context.Context, req *internalM
 // 状态直接写 RECEIVED 并落 received_at：SENT→RECEIVED 的流转本应由客户端确认送达
 // （MarkNotificationsStatus），但该接口没有 HTTP 路由也无人调用，若写 SENT，
 // 按 status=RECEIVED 过滤的收件箱/未读列表将永远查不到新消息。
-// 单租户：收件行不打租户，落库为租户 0。
 func newMessageRecipient(messageId, recipientUserId, senderUserId uint32, now *time.Time, title, content string) *internalMessageV1.InternalMessageRecipient {
 	return &internalMessageV1.InternalMessageRecipient{
 		MessageId:       trans.Ptr(messageId),
@@ -457,7 +456,6 @@ func (s *InternalMessageService) sendNotification(ctx context.Context, messageId
 
 // executeBroadcast 执行全员广播 fan-out：按页拉取用户 + 分批幂等写入收件记录 + 逐条 SSE 推送。
 // 由 AsyncBroadcastMessage（asynq handler）和 fanoutBroadcastGoroutine（回退路径）共用。
-// 注意 viewer：ent 的 TenantPrivacy 在 viewer 缺失时会返回 error，调用方必须传入带 viewer 的 ctx。
 //
 // categoryId 保留在签名里，供调用方传入消息分类；偏好退订已随通知域删除，这里不再按它过滤。
 func (s *InternalMessageService) executeBroadcast(ctx context.Context, messageId, senderUserId, categoryId uint32, title, content string) {
@@ -533,7 +531,7 @@ func broadcastUserBatchRequest(afterID uint32) *paginationV1.PagingRequest {
 
 // fanoutBroadcastGoroutine 是 asynq 未配置时的回退路径：
 // 在脱离请求的后台 ctx 上异步执行 fan-out（客户端断连不会中断投递）。
-// viewer 从请求 ctx 取出后贴到后台 ctx，保持租户可见性。
+// viewer 从请求 ctx 取出后贴到后台 ctx。
 func (s *InternalMessageService) fanoutBroadcastGoroutine(messageId, senderUserId, categoryId uint32, title, content string, vc viewer.Context) {
 	go func() {
 		broadcastCtx, cancel := context.WithTimeout(context.Background(), defaultBroadcastTimeout)
@@ -549,8 +547,7 @@ func (s *InternalMessageService) fanoutBroadcastGoroutine(messageId, senderUserI
 // 从 payload 取 messageId，从 DB 取回消息本体后执行 fan-out。
 // asynq 的重试机制保证进程重启后未完成的投递自动恢复；
 // 幂等性由 (message_id, recipient_user_id) 唯一约束 + CreateBulk 的 ON CONFLICT DO NOTHING 保证。
-// 注意：asynq handler 的 ctx 不携带请求期的 viewer，以系统上下文执行，
-// 否则 ent 租户隐私层会拒绝查询。
+// 注意：asynq handler 的 ctx 不携带请求期的 viewer，以系统上下文执行。
 func (s *InternalMessageService) AsyncBroadcastMessage(taskType string, taskData *task.BroadcastMessageTaskData) error {
 	s.log.Infof(context.Background(), "AsyncBroadcastMessage [%s] messageId=%d", taskType, taskData.MessageId)
 

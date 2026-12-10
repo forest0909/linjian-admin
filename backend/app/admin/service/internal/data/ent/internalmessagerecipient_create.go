@@ -64,20 +64,6 @@ func (_c *InternalMessageRecipientCreate) SetNillableDeletedAt(v *time.Time) *In
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *InternalMessageRecipientCreate) SetTenantID(v uint32) *InternalMessageRecipientCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *InternalMessageRecipientCreate) SetNillableTenantID(v *uint32) *InternalMessageRecipientCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetMessageID sets the "message_id" field.
 func (_c *InternalMessageRecipientCreate) SetMessageID(v uint32) *InternalMessageRecipientCreate {
 	_c.mutation.SetMessageID(v)
@@ -161,9 +147,6 @@ func (_c *InternalMessageRecipientCreate) Mutation() *InternalMessageRecipientMu
 
 // Save creates the InternalMessageRecipient in the database.
 func (_c *InternalMessageRecipientCreate) Save(ctx context.Context) (*InternalMessageRecipient, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -187,15 +170,6 @@ func (_c *InternalMessageRecipientCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
-}
-
-// defaults sets the default values of the builder before save.
-func (_c *InternalMessageRecipientCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := internalmessagerecipient.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -254,10 +228,6 @@ func (_c *InternalMessageRecipientCreate) createSpec() (*InternalMessageRecipien
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(internalmessagerecipient.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(internalmessagerecipient.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.MessageID(); ok {
 		_spec.SetField(internalmessagerecipient.FieldMessageID, field.TypeUint32, value)
@@ -488,9 +458,6 @@ func (u *InternalMessageRecipientUpsertOne) UpdateNewValues() *InternalMessageRe
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(internalmessagerecipient.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(internalmessagerecipient.FieldTenantID)
 		}
 	}))
 	return u
@@ -736,7 +703,6 @@ func (_c *InternalMessageRecipientCreateBulk) Save(ctx context.Context) ([]*Inte
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
-			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*InternalMessageRecipientMutation)
 				if !ok {
@@ -868,9 +834,6 @@ func (u *InternalMessageRecipientUpsertBulk) UpdateNewValues() *InternalMessageR
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(internalmessagerecipient.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(internalmessagerecipient.FieldTenantID)
 			}
 		}
 	}))

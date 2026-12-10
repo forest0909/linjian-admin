@@ -533,41 +533,41 @@ func TestUserCredentialRepoSqlite_PasswordLifecycle(t *testing.T) {
 	}), "建停用凭证行应成功")
 
 	// FindUserCredential：正确口令命中
-	uid, err := repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME,
+	uid, err := repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME,
 		"sqlite_pw_user", pw0, false)
 	require.NoError(t, err, "正确口令应命中")
 	require.Equal(t, uint32(77), uid, "应返回落库 user_id")
 
 	// FindUserCredential：错误口令
-	_, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME,
+	_, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME,
 		"sqlite_pw_user", "Wr0ng!Passw0rd#00", false)
 	require.Error(t, err, "错误口令应返回错误")
 
 	// FindUserCredential：用户不存在
-	_, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME,
+	_, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME,
 		"no_such_pw_user_zzz", pw0, false)
 	require.Error(t, err, "不存在的用户应返回错误")
 
 	// FindUserCredential：停用状态行
-	_, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_EMAIL,
+	_, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_EMAIL,
 		"disabled@x", "tok-disabled", false)
 	require.Error(t, err, "停用状态的凭证应按用户不存在拒绝")
 
 	// FindUserCredential：needDecrypt 路径——正确 AES 载荷命中
 	encGood, err := crypto.AesEncrypt([]byte(pw0), crypto.DefaultAESKey, nil)
 	require.NoError(t, err)
-	uid, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME,
+	uid, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME,
 		"sqlite_pw_user", base64.StdEncoding.EncodeToString(encGood), true)
 	require.NoError(t, err, "AES 加密载荷解密后应命中")
 	require.Equal(t, uint32(77), uid)
 
 	// FindUserCredential：needDecrypt 路径——非 base64 载荷报错
-	_, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME,
+	_, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME,
 		"sqlite_pw_user", "!!not-base64!!", true)
 	require.Error(t, err, "非法 base64 载荷应报错")
 
 	// FindUserCredential：needDecrypt 路径——base64 合法但 AES 解密失败
-	_, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME,
+	_, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME,
 		"sqlite_pw_user", base64.StdEncoding.EncodeToString([]byte("garbage-not-aes")), true)
 	require.Error(t, err, "AES 解密失败应报错")
 
@@ -637,10 +637,10 @@ func TestUserCredentialRepoSqlite_PasswordLifecycle(t *testing.T) {
 	ok, err := repo.passwordCrypto.Verify(pw0, history[0])
 	require.NoError(t, err)
 	require.True(t, ok, "历史首条应为旧口令 pw0 的哈希")
-	uid, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw1, false)
+	uid, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw1, false)
 	require.NoError(t, err, "轮换后新口令 pw1 应命中")
 	require.Equal(t, uint32(77), uid)
-	_, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw0, false)
+	_, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw0, false)
 	require.Error(t, err, "轮换后旧口令 pw0 应失效")
 
 	// 历史口令检查：轮换回 pw0 应被历史拒绝
@@ -664,7 +664,7 @@ func TestUserCredentialRepoSqlite_PasswordLifecycle(t *testing.T) {
 		NeedDecrypt:   true,
 	}), "AES 载荷的 ChangeCredential 应解密后轮换成功")
 	require.Len(t, readHistory(), 2, "二次轮换后历史应含 2 条旧哈希")
-	uid, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw2, false)
+	uid, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw2, false)
 	require.NoError(t, err, "AES 轮换后新口令 pw2 应命中")
 	require.Equal(t, uint32(77), uid)
 
@@ -684,10 +684,10 @@ func TestUserCredentialRepoSqlite_PasswordLifecycle(t *testing.T) {
 		NewCredential: pw3,
 	}), "ResetCredential 轮换应成功")
 	require.Len(t, readHistory(), 3, "三次轮换后历史应封顶 3 条")
-	uid, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw3, false)
+	uid, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw3, false)
 	require.NoError(t, err, "重置后新口令 pw3 应命中")
 	require.Equal(t, uint32(77), uid)
-	_, err = repo.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw2, false)
+	_, err = repo.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "sqlite_pw_user", pw2, false)
 	require.Error(t, err, "重置后旧口令 pw2 应失效")
 
 	// ResetCredential：历史口令与弱口令均被拒绝

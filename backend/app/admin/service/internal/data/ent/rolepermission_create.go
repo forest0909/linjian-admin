@@ -106,20 +106,6 @@ func (_c *RolePermissionCreate) SetNillableDeletedBy(v *uint32) *RolePermissionC
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *RolePermissionCreate) SetTenantID(v uint32) *RolePermissionCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *RolePermissionCreate) SetNillableTenantID(v *uint32) *RolePermissionCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
 func (_c *RolePermissionCreate) SetStatus(v rolepermission.Status) *RolePermissionCreate {
 	_c.mutation.SetStatus(v)
@@ -187,9 +173,7 @@ func (_c *RolePermissionCreate) Mutation() *RolePermissionMutation {
 
 // Save creates the RolePermission in the database.
 func (_c *RolePermissionCreate) Save(ctx context.Context) (*RolePermission, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -216,11 +200,7 @@ func (_c *RolePermissionCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *RolePermissionCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := rolepermission.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *RolePermissionCreate) defaults() {
 	if _, ok := _c.mutation.Status(); !ok {
 		v := rolepermission.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -233,7 +213,6 @@ func (_c *RolePermissionCreate) defaults() error {
 		v := rolepermission.DefaultPriority
 		_c.mutation.SetPriority(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -318,10 +297,6 @@ func (_c *RolePermissionCreate) createSpec() (*RolePermission, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(rolepermission.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(rolepermission.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(rolepermission.FieldStatus, field.TypeEnum, value)
@@ -612,9 +587,6 @@ func (u *RolePermissionUpsertOne) UpdateNewValues() *RolePermissionUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(rolepermission.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(rolepermission.FieldTenantID)
 		}
 	}))
 	return u
@@ -1062,9 +1034,6 @@ func (u *RolePermissionUpsertBulk) UpdateNewValues() *RolePermissionUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(rolepermission.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(rolepermission.FieldTenantID)
 			}
 		}
 	}))

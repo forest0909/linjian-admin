@@ -3,7 +3,7 @@ import type { PaginationQuery } from '@/core';
 
 /**
  * 服务端全量导出（XLSX，后端统一行数上限）：query 走 PaginationQuery 的
- * 同源序列化（contains 转换/租户字段清理与列表页一致），导出的即当前搜索看到的。
+ * 同源序列化（contains 转换与列表页一致），导出的即当前搜索看到的。
  * 仅接入与各列表读接口同权限语义的 :export 锚点。
  */
 export async function serverExportFile(url: string, query: PaginationQuery): Promise<void> {

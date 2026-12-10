@@ -64,20 +64,6 @@ func (_c *UserCredentialCreate) SetNillableDeletedAt(v *time.Time) *UserCredenti
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *UserCredentialCreate) SetTenantID(v uint32) *UserCredentialCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *UserCredentialCreate) SetNillableTenantID(v *uint32) *UserCredentialCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetUserID sets the "user_id" field.
 func (_c *UserCredentialCreate) SetUserID(v uint32) *UserCredentialCreate {
 	_c.mutation.SetUserID(v)
@@ -315,9 +301,7 @@ func (_c *UserCredentialCreate) Mutation() *UserCredentialMutation {
 
 // Save creates the UserCredential in the database.
 func (_c *UserCredentialCreate) Save(ctx context.Context) (*UserCredential, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -344,11 +328,7 @@ func (_c *UserCredentialCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserCredentialCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := usercredential.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *UserCredentialCreate) defaults() {
 	if _, ok := _c.mutation.IdentityType(); !ok {
 		v := usercredential.DefaultIdentityType
 		_c.mutation.SetIdentityType(v)
@@ -365,7 +345,6 @@ func (_c *UserCredentialCreate) defaults() error {
 		v := usercredential.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -454,10 +433,6 @@ func (_c *UserCredentialCreate) createSpec() (*UserCredential, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(usercredential.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(usercredential.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(usercredential.FieldUserID, field.TypeUint32, value)
@@ -924,9 +899,6 @@ func (u *UserCredentialUpsertOne) UpdateNewValues() *UserCredentialUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(usercredential.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(usercredential.FieldTenantID)
 		}
 	}))
 	return u
@@ -1528,9 +1500,6 @@ func (u *UserCredentialUpsertBulk) UpdateNewValues() *UserCredentialUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(usercredential.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(usercredential.FieldTenantID)
 			}
 		}
 	}))

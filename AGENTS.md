@@ -1,6 +1,6 @@
 # AGENTS.md — 林间 Admin（linjian-admin）开发指南（AI Agent 入口）
 
-> 本仓库是单租户管理端：Go 后端 + React 前端（`frontend/admin/react`）。管理端前端只有 React；另有微信小程序脚手架在 `frontend/miniapp`（Taro，规范见 `frontend/miniapp/AGENTS.md`，接入文档见 `docs/miniapp.md`）。没有 AI 模块。租户、套餐、配额已删除；底层 `tenant_id` 列和 ent 租户隐私规则保留，值固定为 0，新模块不需要做租户处理（见 `docs/tenant_isolation.md`）。
+> 本仓库是管理端：Go 后端 + React 前端（`frontend/admin/react`）。管理端前端只有 React；另有微信小程序脚手架在 `frontend/miniapp`（Taro，规范见 `frontend/miniapp/AGENTS.md`，接入文档见 `docs/miniapp.md`）。没有 AI 模块。没有租户概念：表上没有 `tenant_id` 列，令牌没有 `tid` 声明，鉴权不分域；旧库升级见 `docs/tenant_isolation.md`。
 
 本文件是仓库入口：布局、门禁、铁律。管理端前端规范见 `frontend/admin/react/AGENTS.md`，小程序规范见 `frontend/miniapp/AGENTS.md`。
 
@@ -83,7 +83,7 @@ docs/                       文档（总入口 docs/README.md）
 - **接客户已有数据库（外部数据源，PG/MySQL/SQL Server，不走 ent）**：`docs/crud_module_guide/external.md`
 - 认证与令牌链路：`docs/authentication.md`
 - **微信小程序**：`docs/miniapp.md`（登录流程、配置、本地开发、验收清单、下线和解绑的语义）；小程序前端规范 `frontend/miniapp/AGENTS.md`
-- `tenant_id` 遗留列与旧库升级清理：`docs/tenant_isolation.md`
+- 租户层删除后的旧库升级：`docs/tenant_isolation.md`
 - 任务调度：`docs/task_system.md`
 - SSE：`docs/sse_architecture.md`
 - 数据权限范围：`docs/data_scope_design.md`

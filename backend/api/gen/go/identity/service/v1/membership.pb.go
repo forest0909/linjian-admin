@@ -27,12 +27,12 @@ const (
 type Membership_Status int32
 
 const (
-	Membership_DISABLED Membership_Status = 0 // 已停用 (管理员手动封禁该成员在该租户的权限（例如离职、停职调查）。)
-	Membership_ACTIVE   Membership_Status = 1 // 生效中 (成员在该租户下权限正常，可正常切换/进入。)
-	Membership_PENDING  Membership_Status = 2 // 待审核 (用户申请加入租户，或被管理员添加但尚未通过审核。)
-	Membership_INVITED  Membership_Status = 3 // 待接受 (租户发出了邀请，但用户尚未在个人中心点击接受。)
-	Membership_EXPIRED  Membership_Status = 4 // 已过期 (成员在当前租户的任期到期（常用于外包人员、临时项目组成员）。)
-	Membership_REJECTED Membership_Status = 5 // 已拒绝 (加入申请被租户管理员拒绝，或用户拒绝了邀请。)
+	Membership_DISABLED Membership_Status = 0 // 已停用 (管理员手动封禁该成员的权限（例如离职、停职调查）。)
+	Membership_ACTIVE   Membership_Status = 1 // 生效中 (成员权限正常，可正常切换/进入。)
+	Membership_PENDING  Membership_Status = 2 // 待审核 (用户申请加入，或被管理员添加但尚未通过审核。)
+	Membership_INVITED  Membership_Status = 3 // 待接受 (管理员发出了邀请，但用户尚未在个人中心点击接受。)
+	Membership_EXPIRED  Membership_Status = 4 // 已过期 (成员的任期到期（常用于外包人员、临时项目组成员）。)
+	Membership_REJECTED Membership_Status = 5 // 已拒绝 (加入申请被管理员拒绝，或用户拒绝了邀请。)
 )
 
 // Enum value maps for Membership_Status.
@@ -87,7 +87,6 @@ type Membership struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            *uint32                `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`                                                    // ID
 	UserId        *uint32                `protobuf:"varint,2,opt,name=user_id,json=userId,proto3,oneof" json:"user_id,omitempty"`                              // 用户ID
-	TenantId      *uint32                `protobuf:"varint,3,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                        // 租户ID
 	IsPrimary     *bool                  `protobuf:"varint,4,opt,name=is_primary,json=isPrimary,proto3,oneof" json:"is_primary,omitempty"`                     // 是否主身份
 	Status        *Membership_Status     `protobuf:"varint,5,opt,name=status,proto3,enum=identity.service.v1.Membership_Status,oneof" json:"status,omitempty"` // 状态
 	AssignedAt    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=assigned_at,json=assignedAt,proto3,oneof" json:"assigned_at,omitempty"`                   // 分配时间（UTC）
@@ -151,13 +150,6 @@ func (x *Membership) GetId() uint32 {
 func (x *Membership) GetUserId() uint32 {
 	if x != nil && x.UserId != nil {
 		return *x.UserId
-	}
-	return 0
-}
-
-func (x *Membership) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
 	}
 	return 0
 }
@@ -299,44 +291,43 @@ var File_identity_service_v1_membership_proto protoreflect.FileDescriptor
 
 const file_identity_service_v1_membership_proto_rawDesc = "" +
 	"\n" +
-	"$identity/service/v1/membership.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe2\r\n" +
+	"$identity/service/v1/membership.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\r\n" +
 	"\n" +
 	"Membership\x12\x1d\n" +
 	"\x02id\x18\x01 \x01(\rB\b\xbaG\x05\x92\x02\x02IDH\x00R\x02id\x88\x01\x01\x12,\n" +
-	"\auser_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b用户IDH\x01R\x06userId\x88\x01\x01\x120\n" +
-	"\ttenant_id\x18\x03 \x01(\rB\x0e\xbaG\v\x92\x02\b租户IDH\x02R\btenantId\x88\x01\x01\x129\n" +
+	"\auser_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b用户IDH\x01R\x06userId\x88\x01\x01\x129\n" +
 	"\n" +
-	"is_primary\x18\x04 \x01(\bB\x15\xbaG\x12\x92\x02\x0f是否主身份H\x03R\tisPrimary\x88\x01\x01\x12Q\n" +
-	"\x06status\x18\x05 \x01(\x0e2&.identity.service.v1.Membership.StatusB\f\xbaG\t\x92\x02\x06状态H\x04R\x06status\x88\x01\x01\x12]\n" +
-	"\vassigned_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15分配时间（UTC）H\x05R\n" +
+	"is_primary\x18\x04 \x01(\bB\x15\xbaG\x12\x92\x02\x0f是否主身份H\x02R\tisPrimary\x88\x01\x01\x12Q\n" +
+	"\x06status\x18\x05 \x01(\x0e2&.identity.service.v1.Membership.StatusB\f\xbaG\t\x92\x02\x06状态H\x03R\x06status\x88\x01\x01\x12]\n" +
+	"\vassigned_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15分配时间（UTC）H\x04R\n" +
 	"assignedAt\x88\x01\x01\x12>\n" +
-	"\vassigned_by\x18\a \x01(\rB\x18\xbaG\x15\x92\x02\x12分配者用户 IDH\x06R\n" +
+	"\vassigned_by\x18\a \x01(\rB\x18\xbaG\x15\x92\x02\x12分配者用户 IDH\x05R\n" +
 	"assignedBy\x88\x01\x01\x12Y\n" +
-	"\tjoined_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15加入时间（UTC）H\aR\bjoinedAt\x88\x01\x01\x12N\n" +
-	"\bstart_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f生效时间H\bR\astartAt\x88\x01\x01\x12J\n" +
+	"\tjoined_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15加入时间（UTC）H\x06R\bjoinedAt\x88\x01\x01\x12N\n" +
+	"\bstart_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f生效时间H\aR\astartAt\x88\x01\x01\x12J\n" +
 	"\x06end_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f失效时间H\tR\x05endAt\x88\x01\x01\x12,\n" +
-	"\arole_id\x18\x14 \x01(\rB\x0e\xbaG\v\x92\x02\b角色IDH\n" +
-	"R\x06roleId\x88\x01\x01\x12)\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f失效时间H\bR\x05endAt\x88\x01\x01\x12,\n" +
+	"\arole_id\x18\x14 \x01(\rB\x0e\xbaG\v\x92\x02\b角色IDH\tR\x06roleId\x88\x01\x01\x12)\n" +
 	"\brole_ids\x18\x15 \x03(\rB\x0e\xbaG\v\x92\x02\b角色IDR\aroleIds\x124\n" +
-	"\vposition_id\x18\x16 \x01(\rB\x0e\xbaG\v\x92\x02\b岗位IDH\vR\n" +
+	"\vposition_id\x18\x16 \x01(\rB\x0e\xbaG\v\x92\x02\b岗位IDH\n" +
+	"R\n" +
 	"positionId\x88\x01\x01\x121\n" +
 	"\fposition_ids\x18\x17 \x03(\rB\x0e\xbaG\v\x92\x02\b岗位IDR\vpositionIds\x123\n" +
-	"\vorg_unit_id\x18\x18 \x01(\rB\x0e\xbaG\v\x92\x02\b组织IDH\fR\torgUnitId\x88\x01\x01\x120\n" +
+	"\vorg_unit_id\x18\x18 \x01(\rB\x0e\xbaG\v\x92\x02\b组织IDH\vR\torgUnitId\x88\x01\x01\x120\n" +
 	"\forg_unit_ids\x18\x19 \x03(\rB\x0e\xbaG\v\x92\x02\b组织IDR\n" +
 	"orgUnitIds\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\rR\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\fR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\x0eR\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\rR\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\x0fR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\x0eR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x10R\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\x0fR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x11R\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x10R\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x12R\tdeletedAt\x88\x01\x01\"W\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x11R\tdeletedAt\x88\x01\x01\"W\n" +
 	"\x06Status\x12\f\n" +
 	"\bDISABLED\x10\x00\x12\n" +
 	"\n" +
@@ -347,9 +338,7 @@ const file_identity_service_v1_membership_proto_rawDesc = "" +
 	"\bREJECTED\x10\x05B\x05\n" +
 	"\x03_idB\n" +
 	"\n" +
-	"\b_user_idB\f\n" +
-	"\n" +
-	"_tenant_idB\r\n" +
+	"\b_user_idB\r\n" +
 	"\v_is_primaryB\t\n" +
 	"\a_statusB\x0e\n" +
 	"\f_assigned_atB\x0e\n" +
@@ -367,7 +356,7 @@ const file_identity_service_v1_membership_proto_rawDesc = "" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_atB\xd1\x01\n" +
+	"\v_deleted_atJ\x04\b\x03\x10\x04R\ttenant_idB\xd1\x01\n" +
 	"\x17com.identity.service.v1B\x0fMembershipProtoP\x01Z7go-wind-admin/api/gen/go/identity/service/v1;identitypb\xa2\x02\x03ISX\xaa\x02\x13Identity.Service.V1\xca\x02\x13Identity\\Service\\V1\xe2\x02\x1fIdentity\\Service\\V1\\GPBMetadata\xea\x02\x15Identity::Service::V1b\x06proto3"
 
 var (

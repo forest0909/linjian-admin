@@ -3,7 +3,7 @@
 > **定位**：本仓认证机制的唯一权威说明——登录链路全流程、令牌结构与配置、刷新轮换与 Cookie、
 > 限流与图形验证码、会话管理与吊销、白名单端点、运维与已知问题。
 > 前端权限消费侧（路由/按钮/字段黑名单）见 [frontend_authority.md](./frontend_authority.md)；
-> 数据范围另见 [data_scope_design.md](./data_scope_design.md)；`tenant_id` 遗留列见 [tenant_isolation.md](./tenant_isolation.md)。
+> 数据范围另见 [data_scope_design.md](./data_scope_design.md)。
 
 ## 1. 组件地图
 
@@ -25,26 +25,23 @@
 
 ```
 POST /admin/v1/login（grant_type=password）
-  ├─ 0  ctx 复位：NoopContext + privacy.Allow（登录查询绕过租户隔离——显式豁免通道）
+  ├─ 0  ctx 复位：NoopContext（登录前没有操作人身份）
   ├─ 1  限流预检：IP + 用户名双维度 Redis 计数（锁定期直接 400）
   ├─ 2  图形验证码：X-Captcha-Id/X-Captcha-Value Header，Redis verify-and-delete（单次有效）
-  ├─ 3  单租户：凭证与用户都按 tenant_id = 0 查（旧库遗留的 tid>0 账号登录不了）
-  ├─ 4  identifier 反查：输入含 @ → email、纯数字 → mobile，反查真实 username；多行歧义拒绝
-  ├─ 5  凭证校验（user_credential_repo.FindUserCredential）：
-  │      AES 解密（DefaultAESKey）→ 按 (tenant 0, USERNAME, username) 查凭证 → bcrypt 比对；
+  ├─ 3  identifier 反查：输入含 @ → email、纯数字 → mobile，反查真实 username；多行歧义拒绝
+  ├─ 4  凭证校验（user_credential_repo.FindUserCredential）：
+  │      AES 解密（DefaultAESKey）→ 按 (USERNAME, username) 查凭证 → bcrypt 比对；
   │      用户不存在时跑一次假 bcrypt（恒定时间防枚举）
   │      失败 → 限流计数自增 + 统一 INVALID_PASSWORD 文案（防用户名枚举，真实原因进日志/审计）
-  ├─ 6  取用户行：按凭证返回的 user_id 精确 Get
-  ├─ 7  纵深防御：用户行 tenant 也必须是 0，否则按用户名或密码错误拒绝
-  │      （`authentication_service.go:504-509`——它在取到用户行之后，不在凭证库里）
-  ├─ 8  授权丰富（`resolveUserAuthority`，调用点 `:520`）：
+  ├─ 5  取用户行：按凭证返回的 user_id 精确 Get
+  ├─ 6  授权丰富（`resolveUserAuthority`，调用点 `:520`）：
   │      **先**查 `user.status != NORMAL` 即拒（`:419`，Forbidden "user is disabled"）；
-  │      再 authorizeAndEnrich*（一对一/一对多按 DefaultUserTenantRelationType）：
-  │      角色链（user→role / membership→role）→ 权限码集合须含 SystemAccessBackendPermissionCode
+  │      再 authorizeAndEnrichUserTokenPayload：
+  │      角色链（user→role）→ 权限码集合须含 SystemAccessBackendPermissionCode
   │      → 角色 codes 进 token；fillAdminFlags（平台管理员旗标）；
   │      聚合数据范围（dss/dsu）与字段黑名单（hfs）进 token。
   │      hfs 只在非平台管理员时按角色聚合（见第 3.1 节）
-  └─ 9  签发：CreateUserToken（access + refresh，jti，Redis 令牌对入缓存）
+  └─ 7  签发：CreateUserToken（access + refresh，jti，Redis 令牌对入缓存）
          → 会话元数据记录 + last_login 记录（均 best-effort）
          → 限流计数清零
          → refresh 经 HttpOnly Cookie 下发（见第 4 章），响应体只回 access + expires_in
@@ -87,7 +84,6 @@ USER_NOT_FOUND / USER_FREEZE / INVALID_PASSWORD 归并为同文案。
 | claim | 字段 | 说明 |
 |---|---|---|
 | `uid` | user_id | 用户 ID |
-| `tid` | tenant_id | 遗留声明，固定为 0 |
 | `cid` / `did` | client_id / device_id | 客户端/设备标识 |
 | `sub` | username | 用户名 |
 | `roc` | roles | 角色码列表。只含状态为启用的角色；停用角色不参与登录和刷新时的角色码、管理员标志、数据范围、隐藏字段，也不装进 casbin |
@@ -115,7 +111,7 @@ USER_NOT_FOUND / USER_FREEZE / INVALID_PASSWORD 归并为同文案。
   `applyJwtKeyOverrides` 应用覆盖；只从 yaml 读到示例私钥时告警，经 `GWA_AUTH_JWT_PRIVATE_KEY`
   注入的就是示例私钥时拒绝启动）；轮换命令见 [backend_deploy.md](./backend_deploy.md)；
 - **引擎有 admin 和 app 两套**。`getAuthenticator` 按 `ClientType` 选引擎：admin 引擎签发 access + refresh；app 引擎只签发 access token（不签 refresh、不设 Cookie），有效期同样取 `access_token_expires`。刷新端点仍强制 admin。
-  - 令牌里写入 `ct` 声明（`client_type`）。`Authenticate` 验签后读 `ct`：**没有这个声明按 admin**（升级前签发的管理端令牌，在未过期、未吊销、租户为 0 且 Redis 记录还在的情况下继续可用）；值不是 admin 或 app 则拒绝。之后用这个类型拼 `at:{ct}:{uid}:{jti}` 查 Redis，比较完整 token 字符串。
+  - 令牌里写入 `ct` 声明（`client_type`）。`Authenticate` 验签后读 `ct`：**没有这个声明按 admin**（升级前签发的管理端令牌，在未过期、未吊销且 Redis 记录还在的情况下继续可用）；值不是 admin 或 app 则拒绝。之后用这个类型拼 `at:{ct}:{uid}:{jti}` 查 Redis，比较完整 token 字符串。
   - **`wechat.yaml` 的 `app_id` 为空时一切 app 签发都拒绝**，包括 `/admin/v1/login` 带 `client_type=app`。多实例部署要先让所有实例升级到能识别 `ct` 的版本，再填 `app_id`。
 
 ### 3.3 签发与吊销模型（`internal/data/authenticator.go`）
@@ -167,7 +163,7 @@ SameSite=Lax 按站点判断——localhost 不同端口同站，dev 直连后�
   踢一个会话时没有那枚 RT 的原文；
 - **代际链**（`lin:{ct}:{uid}:{jti}`，值=上一代 jti，TTL 同 AT）：因旧 AT 不随轮换
   删除，踢下线（`RevokeTokenByJti`）沿链回溯删除整条世系的 AT，保住「踢即全灭」；
-- 重新走授权丰富（第 2 章第 9 步同款，角色/数据范围/字段黑名单**随每次刷新重算**——
+- 重新走授权丰富（第 2 章第 6 步同款，角色/数据范围/字段黑名单**随每次刷新重算**——
   这是"档位变更最迟随刷新生效"的机制根源）；
 - 会话元数据**继承旧会话的登录时间**（旧元数据已随旧令牌对原子删除，新元数据携带
   loginAt）；宽限兑换出的独立会话无可继承，登录时间取当下；
@@ -233,8 +229,7 @@ SameSite=Lax 按站点判断——localhost 不同端口同站，dev 直连后�
   字段权限、启用/停用都在 Role 消息上，没有单独的分配 RPC。`Update` 在 `roleRepo.Update`
   改写 mask 之前，用更新前读到的角色和请求比较。只有 mask 里出现、仓库这次真的会写入、
   并且写入后的值和旧值不同的授权字段才吊销。授权字段是 `status`、`data_scope`、`org_units`、
-  `permissions`、`field_permissions`、`code`、`type`。`tenant_id` 在角色上不可变，更新写不进非空值；
-  只有 mask 把它置空才会 SET NULL，这才算变更。mask 为 nil 时标量按全量比较；这三项关联只有
+  `permissions`、`field_permissions`、`code`、`type`。mask 为 nil 时标量按全量比较；这三项关联只有
   mask 显式带上才替换。空 mask 会先追加 `updated_by`，仓库只更新审计字段，不吊销。
   集合忽略顺序和重复。字段权限按 resource 归并，隐藏字段按集合比较，空列表和没有该资源视为相同。
   `org_units` 不在 mask 里时保留原集合（管理端只在 SELECTED_UNITS 档提交这个字段），这不算变更。
@@ -314,9 +309,9 @@ selector 的语义是"命中白名单 ⇒ 返回 false ⇒ 不执行该中间件
 
 ### 13.2 绑定
 
-- 绑定存在 `sys_user_credentials`，不改 ent schema：`identity_type=SOCIAL_OAUTH`、`provider=wechat_miniapp`、`provider_account_id=openid`、`status=ENABLED`、`tenant_id=0`，`credential` 字段不设置。不记 UnionID。
-- 「一个 openid 只对应一个用户」由现有唯一索引 `(tenant_id, provider, provider_account_id)` 保证；一个用户可以有多行。
-- 公开的两个登录接口没有登录身份，只做两种写死条件的查询：按已验证的手机号查用户（`tenant_id = 0 AND mobile = ?`）、按已验证的 openid 查绑定。
+- 绑定存在 `sys_user_credentials`，不改 ent schema：`identity_type=SOCIAL_OAUTH`、`provider=wechat_miniapp`、`provider_account_id=openid`、`status=ENABLED`，`credential` 字段不设置。不记 UnionID。
+- 「一个 openid 只对应一个用户」由现有唯一索引 `(provider, provider_account_id)` 保证；一个用户可以有多行。
+- 公开的两个登录接口没有登录身份，只做两种写死条件的查询：按已验证的手机号查用户（`mobile = ?`）、按已验证的 openid 查绑定。
 
 ### 13.3 令牌和会话
 

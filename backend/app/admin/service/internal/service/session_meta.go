@@ -39,7 +39,6 @@ func newSessionMeta(ctx context.Context, tokenPayload *authenticationV1.UserToke
 
 	return &data.SessionMeta{
 		Username:  tokenPayload.GetUsername(),
-		TenantId:  tokenPayload.GetTenantId(),
 		Ip:        netutil.ClientIPFromContext(ctx),
 		UserAgent: ua,
 		DeviceId:  tokenPayload.GetDeviceId(),
