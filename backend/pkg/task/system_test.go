@@ -17,7 +17,7 @@ func TestIsSystemTaskType(t *testing.T) {
 	}
 }
 
-// 广播 handler 只按 message_id 工作，payload 里不能有租户/范围字段可供信任；
+// 广播 handler 只按 message_id 工作，payload 里不能有范围字段可供信任；
 // 升级前入队的旧任务带 tenant_id，解码时必须被丢弃。
 func TestBroadcastMessageTaskData_IgnoresLegacyTenant(t *testing.T) {
 	if n := reflect.TypeOf(BroadcastMessageTaskData{}).NumField(); n != 1 {

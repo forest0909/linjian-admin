@@ -208,8 +208,8 @@ func TestInternalMessageRecipientRepoSqlite_EnumReadback(t *testing.T) {
 // TestInternalMessageRecipientInboxWritesSqlite 钉住收件箱三个写口（标已读 / 改状态 / 从收件箱删除）
 // 的归属：user_id 是别人的时候，别人的行碰不到。
 //
-// 为什么必须跑出来而不是读代码：读侧的同形洞（repo.List 的归属谓词）正是"看着有租户隔离、
-// 其实同租户内换一个 id 就行"，而写侧后果更重——DeleteNotificationFromInbox 在 recipient_ids
+// 为什么必须跑出来而不是读代码：读侧的同形洞（repo.List 的归属谓词）正是"看着有归属过滤、
+// 其实换一个 id 就行"，而写侧后果更重——DeleteNotificationFromInbox 在 recipient_ids
 // 为空时按用户维度**整箱删除**，换一个 id 就是清空别人的收件箱。
 //
 // 钉住之后有两种语义，都写死在下面，免得下次有人当成 bug 顺手"修"成另一种：
@@ -335,10 +335,10 @@ func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 		own, _ := statusOf(t, repo, ownID)
 		require.Equal(t, entInternalMessageRecipient.StatusRead, own, "合法调用方（传自己的 id）不受影响")
 		other, _ := statusOf(t, repo, otherID)
-		require.Equal(t, entInternalMessageRecipient.StatusReceived, other, "同租户另一个人的行仍不受影响")
+		require.Equal(t, entInternalMessageRecipient.StatusReceived, other, "另一个人的行仍不受影响")
 	})
 
-	t.Run("租户 0 的普通用户碰不到别人的行", func(t *testing.T) {
+	t.Run("普通用户碰不到别人的行", func(t *testing.T) {
 		repo, _, otherID := newEnv(t)
 
 		require.NoError(t, repo.MarkNotificationAsRead(

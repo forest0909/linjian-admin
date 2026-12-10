@@ -10,8 +10,8 @@
 //   - Update：启用开关单字段提交时 typeName 从旧行回填；未注册回填名拒绝；
 //     启用/停用分别触发注册/注销。
 //   - Delete：PERIODIC 任务删除时同步注销调度项。
-//   - ControlTask：Stop/Start/Restart 的调度调用（租户上下文按 typeName 取行）、
-//     未知控制类型拒绝、平台上下文按名查询的租户闸门、停用任务与一次性任务的
+//   - ControlTask：Stop/Start/Restart 的调度调用（按 typeName 取行）、
+//     未知控制类型拒绝、停用任务与一次性任务的
 //     停止语义拒绝。
 //   - StartAllTask/RestartAllTask：调度项按任务行 ID 绑定（同名互不覆盖）、DELAY 一次性投递、
 //     系统级常驻审计归档只注册一次；StopAllTask 只注销用户任务；系统任务类型保留。

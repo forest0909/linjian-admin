@@ -260,7 +260,7 @@ func TestRoleRepoSqlite_ListAndGet(t *testing.T) {
 	})
 	require.Error(t, err, "查询不存在的主键应返回错误")
 
-	// 单租户：按编码查询直接命中（此前要求 tid>0 的租户闸门已随多租户移除）
+	// 按编码查询直接命中
 	byCode, err := repo.Get(ctx, &permissionV1.GetRoleRequest{
 		QueryBy: &permissionV1.GetRoleRequest_Code{Code: fmt.Sprintf("ROLE_SQLITE_%d", 12001)},
 	})
@@ -285,7 +285,7 @@ func TestRoleRepoSqlite_ListAndGet(t *testing.T) {
 		fmt.Sprintf("ROLE_SQLITE_%d", 12002),
 	}, codes, "按 ID 列表应返回两条角色编码")
 
-	// 按编码列表查询：单租户下直接命中
+	// 按编码列表查询直接命中
 	byCodes, err := repo.ListRolesByRoleCodes(ctx, []string{fmt.Sprintf("ROLE_SQLITE_%d", 12001)})
 	require.NoError(t, err)
 	require.Len(t, byCodes, 1)
@@ -403,7 +403,7 @@ func TestRoleRepoSqlite_CanAssignRole(t *testing.T) {
 	repo := newRoleRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
 
-	// 启用的普通租户角色：可分配
+	// 启用的普通角色：可分配
 	require.NoError(t, repo.Create(ctx, &permissionV1.CreateRoleRequest{
 		Data: &permissionV1.Role{
 			Name:   trans.Ptr("可分配角色"),

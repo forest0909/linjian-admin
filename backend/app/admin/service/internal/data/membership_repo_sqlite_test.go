@@ -97,7 +97,7 @@ func TestMembershipRepoSqlite_AssignAndRelationPropagation(t *testing.T) {
 		OrgUnitIds:  []uint32{testUnitA},
 		PositionIds: []uint32{testPosA},
 		Status:      trans.Ptr(identityV1.Membership_ACTIVE),
-	}), "分配租户成员关系（含角色/单元/岗位关联）应成功")
+	}), "分配成员关系（含角色/单元/岗位关联）应成功")
 
 	// membership 主表：1 行，user_id 与状态枚举按载荷落库
 	membershipRows, err := repo.entClient.Client().Membership.Query().All(ctx)
@@ -149,7 +149,7 @@ func TestMembershipRepoSqlite_AssignAndRelationPropagation(t *testing.T) {
 	require.Empty(t, noneUsers, "按不存在的角色查询应返回空")
 }
 
-// TestMembershipRepoSqlite_GetMembershipByUserIDAndActive 验证按用户+租户
+// TestMembershipRepoSqlite_GetMembershipByUserIDAndActive 验证按用户
 // 的单条查询与活跃成员列表查询。
 func TestMembershipRepoSqlite_GetMembershipByUserIDAndActive(t *testing.T) {
 	repo := newMembershipRepoSqlite(t)
@@ -167,9 +167,9 @@ func TestMembershipRepoSqlite_GetMembershipByUserIDAndActive(t *testing.T) {
 	require.Len(t, rows, 1)
 	membershipID := uint32(rows[0].ID)
 
-	// 命中：按用户 + 租户（0）
+	// 命中：按用户
 	got, err := repo.GetMembershipByUserID(ctx, testUserID)
-	require.NoError(t, err, "按用户+租户查询已存在成员关系应命中")
+	require.NoError(t, err, "按用户查询已存在成员关系应命中")
 	require.Equal(t, testUserID, got.GetUserId(), "命中记录的 user_id 应与写入一致")
 	require.Equal(t, membershipID, got.GetId(), "命中记录的主键应与写入时一致")
 	// 读视图：status 经 backfillEnumsFrom 回填如实呈现（写入为 ACTIVE）。
@@ -253,7 +253,7 @@ func TestMembershipRepoSqlite_SetUserFields(t *testing.T) {
 	// 读视图：更新为 DISABLED 后，GetMembershipByUserID 的读视图应经回填
 	// 如实呈现 DISABLED（而非零值缺省）。
 	updated, err := repo.GetMembershipByUserID(ctx, testUserID)
-	require.NoError(t, err, "更新后的成员关系应仍可按用户+租户命中")
+	require.NoError(t, err, "更新后的成员关系应仍可按用户命中")
 	require.Equal(t, identityV1.Membership_DISABLED, updated.GetStatus(), "更新后的读视图应回填 status 为 DISABLED")
 	require.NotNil(t, row.EndAt, "end_at 应已被更新")
 	require.True(t, row.EndAt.After(time.Now().Add(23*time.Hour)), "end_at 应更新为 24 小时后的时刻")
@@ -273,13 +273,13 @@ func TestMembershipRepoSqlite_SystemContext(t *testing.T) {
 
 	const testUserID = uint32(17005)
 
-	// GetMembershipIDByUserID：需要租户范围
+	// GetMembershipIDByUserID：没有成员关系行时报错
 	_, err := repo.GetMembershipIDByUserID(ctx, testUserID)
-	require.Error(t, err, "平台上下文按用户查 membershipID 应被拒绝")
+	require.Error(t, err, "没有成员关系行时按用户查 membershipID 应报错")
 
-	// GetMembershipID：需要租户范围
+	// GetMembershipID：同上
 	_, err = repo.GetMembershipID(ctx, testUserID)
-	require.Error(t, err, "平台上下文 GetMembershipID 应被拒绝")
+	require.Error(t, err, "没有成员关系行时 GetMembershipID 应报错")
 
 	// Assign/Query 关联入口：均经 queryMembershipID，同样被拒
 	require.Error(t, repo.AssignMembershipRoles(ctx, testUserID, nil),

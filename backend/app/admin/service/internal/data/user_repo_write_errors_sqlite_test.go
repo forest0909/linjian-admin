@@ -59,7 +59,7 @@ func TestUserRepoSqlite_EmptyEmailNormalizedToNull(t *testing.T) {
 	}
 }
 
-// 真正的唯一冲突（同租户同邮箱）映射为 409，Create 和 Update 都是。
+// 真正的唯一冲突（同邮箱）映射为 409，Create 和 Update 都是。
 func TestUserRepoSqlite_DuplicateEmailReturns409(t *testing.T) {
 	repo := newUserRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())

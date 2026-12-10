@@ -13,8 +13,8 @@ func NewSystemContext() Context {
 }
 
 // WithSystemContext 向 ctx 注入系统后台任务身份。
-// 定时任务/服务间调用等无用户身份的执行路径经此获得满足租户隐私规则
-// 强制要求的 ViewerContext。
+// 定时任务/服务间调用等无用户身份的执行路径经此获得 ViewerContext，
+// 数据范围过滤对系统身份不生效。
 func WithSystemContext(ctx context.Context) context.Context {
 	return WithContext(ctx, NewSystemContext())
 }

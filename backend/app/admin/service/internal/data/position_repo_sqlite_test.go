@@ -55,7 +55,7 @@ func newPositionRepoSqlite(t *testing.T) *PositionRepo {
 // 对 PositionRepo 执行 Create，证明 repo 层集成测试基建可用（写入真实数据库表）。
 func TestPositionRepoSqlite_Create(t *testing.T) {
 	repo := newPositionRepoSqlite(t)
-	// 注入系统级 ViewerContext，满足 ent mixin 的多租户隐私规则要求
+	// 注入系统级 ViewerContext
 	ctx := enttest.NewSystemContext(context.Background())
 
 	// 通过 repo 的 Create API 写入一条记录，走完 mapper/converter → ent builder → SQLite 的完整链路
@@ -120,7 +120,7 @@ func TestPositionRepoSqlite_List(t *testing.T) {
 }
 
 // TestPositionRepoSqlite_Get 验证 PositionRepo.Get 按主键查询的命中与未命中，
-// 以及按名称/编码查询固定匹配租户 0。
+// 以及按名称/编码查询。
 func TestPositionRepoSqlite_Get(t *testing.T) {
 	repo := newPositionRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
@@ -155,7 +155,7 @@ func TestPositionRepoSqlite_Get(t *testing.T) {
 	})
 	require.Error(t, err, "查询不存在的主键应返回错误")
 
-	// 按名称 / 编码查询：固定按租户 0 匹配
+	// 按名称 / 编码查询
 	byName, err := repo.Get(ctx, &identityV1.GetPositionRequest{
 		QueryBy: &identityV1.GetPositionRequest_Name{Name: "sqlite查询职位"},
 	})
@@ -255,7 +255,7 @@ func TestPositionRepoSqlite_Update_StaleTenantIDField(t *testing.T) {
 // 现经 converter 统一回填——落库断言走 ent 行值，回填断言走 DTO 读视图。
 func TestPositionRepoSqlite_TypeAllValuesLand(t *testing.T) {
 	repo := newPositionRepoSqlite(t)
-	// 注入系统级 ViewerContext，满足 ent mixin 的多租户隐私规则要求
+	// 注入系统级 ViewerContext
 	ctx := enttest.NewSystemContext(context.Background())
 
 	cases := []struct {

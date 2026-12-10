@@ -13,7 +13,7 @@
 //     （netutil.HeaderFromContext / CookieFromContext 走接口断言可命中）。
 //
 // 覆盖目标：authentication_service.go 的 Login / doGrantTypePassword（限流预检、
-// 验证码闸门、租户解析、凭证校验与防枚举归一、租户纵深校验、
+// 验证码闸门、凭证校验与防枚举归一、
 // 授权链（角色→权限→后台访问→角色码/管理员标志）、数据范围与字段权限聚合（协作文件）、
 // 令牌签发、会话元数据、最后登录记录、限流清零）、Logout、RefreshToken
 // （cookie 注入 + 轮换 + 旧令牌对失效 + 会话元数据继承）、ValidateToken、WhoAmI、
@@ -584,7 +584,7 @@ func TestAuthSvcSqlite_LoginRateLimiterAliasCannotBypass(t *testing.T) {
 
 // TestAuthSvcSqlite_RoleScopeLoginChain 验证普通角色的登录链路与令牌聚合：
 // 角色（带 sys:access_backend 权限 + SELF 数据范围 + User 资源字段权限）登录成功，
-// 载荷租户为 0、[SELF] 数据范围（含单值镜像）与按"资源.字段"聚合的隐藏字段集。
+// 载荷的 [SELF] 数据范围（含单值镜像）与按"资源.字段"聚合的隐藏字段集。
 func TestAuthSvcSqlite_RoleScopeLoginChain(t *testing.T) {
 	e := newAuthenticationServiceForTest(t)
 	base := context.Background()
