@@ -95,15 +95,12 @@ func (s *MiniappAuthService) takeRequestQuota(ctx context.Context) error {
 	return nil
 }
 
-// loadUserForIssue 读用户行并确认它属于租户 0。userID 来自已验证的手机号匹配或绑定行。
+// loadUserForIssue 读用户行。userID 来自已验证的手机号匹配或绑定行。
 func (s *MiniappAuthService) loadUserForIssue(ctx context.Context, userID uint32) (*identityV1.User, error) {
 	user, err := s.userRepo.Get(ctx, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: userID}})
 	if err != nil {
 		s.log.Errorf(ctx, "miniapp login: get user [%d] failed: %s", userID, err.Error())
 		return nil, errMiniappUnavailable()
-	}
-	if user.GetTenantId() != 0 {
-		return nil, authenticationV1.ErrorForbidden("user is disabled")
 	}
 	return user, nil
 }

@@ -126,8 +126,7 @@ func (r *DictTypeRepo) Get(ctx context.Context, req *dictV1.GetDictTypeRequest) 
 	case *dictV1.GetDictTypeRequest_Id:
 		whereCond = append(whereCond, dicttype.IDEQ(req.GetId()))
 	case *dictV1.GetDictTypeRequest_Code:
-		// type_code 只在 (tenant_id, type_code) 上唯一：固定按租户 0 查
-		builder.Where(dicttype.TypeCodeEQ(req.GetCode()), dicttype.TenantIDEQ(0))
+		builder.Where(dicttype.TypeCodeEQ(req.GetCode()))
 	}
 
 	dto, err := r.repository.Get(ctx, builder, req.GetViewMask(), whereCond...)
@@ -155,7 +154,6 @@ func (r *DictTypeRepo) Create(ctx context.Context, req *dictV1.CreateDictTypeReq
 	})
 
 	builder := tx.DictType.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetNillableTypeCode(req.Data.TypeCode).
 		SetNillableTypeName(req.Data.TypeName).
 		SetNillableSortOrder(req.Data.SortOrder).

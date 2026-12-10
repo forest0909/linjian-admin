@@ -154,7 +154,7 @@ func (r *PermissionRepo) RetireCodes(ctx context.Context, retired map[string][]s
 	if len(retired) == 0 {
 		return nil
 	}
-	// 角色授权跨租户，按系统身份读写 / Role bindings span tenants.
+	// 按系统身份读写角色授权。
 	ctx = viewer.WithSystemContext(ctx)
 
 	codes := make([]string, 0, len(retired))
@@ -234,7 +234,6 @@ func (r *PermissionRepo) RetireCodes(ctx context.Context, retired map[string][]s
 				continue
 			}
 			if err = tx.RolePermission.Create().
-				SetNillableTenantID(b.TenantID).
 				SetRoleID(*b.RoleID).
 				SetPermissionID(newID).
 				SetNillableEffect(b.Effect).

@@ -172,7 +172,6 @@ func (r *FileRepo) Create(ctx context.Context, req *storageV1.CreateFileRequest)
 	}
 
 	builder := r.entClient.Client().File.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetNillableProvider(r.providerConverter.ToEntity(req.Data.Provider)).
 		SetNillableBucketName(req.Data.BucketName).
 		SetNillableFileDirectory(req.Data.FileDirectory).

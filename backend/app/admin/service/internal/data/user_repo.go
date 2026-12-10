@@ -75,16 +75,13 @@ type UserRepo interface {
 
 	ListUserRelationIDs(ctx context.Context, userID uint32) (roleIDs []uint32, positionIDs []uint32, orgUnitIDs []uint32, err error)
 
-	// CountByTenantIDs 批量统计各租户下的用户数，用于回填 tenant.member_count。
-	CountByTenantIDs(ctx context.Context, tenantIDs []uint32) (map[uint32]int, error)
-
-	// FindUserIDsByMobile 小程序一键登录按已验证的手机号查用户：tenant_id = 0 AND mobile = ?。
+	// FindUserIDsByMobile 小程序一键登录按已验证的手机号查用户：mobile = ?。
 	FindUserIDsByMobile(ctx context.Context, mobile string) ([]uint32, error)
 
 	// FindUsernameByIdentifier 登录 identifier 智能解析：含 @ 按 email 查、
 	// 纯数字按 mobile 查，其余原样视为 username 返回（userId=0 表示未反查）。
-	// mobile 在租户内非唯一，命中多行时返回错误（数据歧义应拒绝登录而非随机取一）。
-	FindUsernameByIdentifier(ctx context.Context, tenantID uint32, identifier string) (username string, userId uint32, err error)
+	// mobile 非唯一，命中多行时返回错误（数据歧义应拒绝登录而非随机取一）。
+	FindUsernameByIdentifier(ctx context.Context, identifier string) (username string, userId uint32, err error)
 }
 
 type userRepo struct {
@@ -506,8 +503,7 @@ func (r *userRepo) Get(ctx context.Context, req *identityV1.GetUserRequest) (*id
 	case *identityV1.GetUserRequest_Id:
 		whereCond = append(whereCond, user.IDEQ(req.GetId()))
 	case *identityV1.GetUserRequest_Username:
-		// username 只在 (tenant_id, username) 上唯一：固定按租户 0 查，旧库遗留的 tenant_id>0 行不参与匹配
-		whereCond = append(whereCond, user.UsernameEQ(req.GetUsername()), user.TenantIDEQ(0))
+		whereCond = append(whereCond, user.UsernameEQ(req.GetUsername()))
 	default:
 		whereCond = append(whereCond, user.IDEQ(req.GetId()))
 	}
@@ -524,7 +520,7 @@ func (r *userRepo) Get(ctx context.Context, req *identityV1.GetUserRequest) (*id
 
 	dto, err := r.repository.Get(ctx, builder, req.GetViewMask(), whereCond...)
 	if err != nil {
-		// 不存在（含别的租户的用户被租户过滤掉）回 404，不当成 500
+		// 不存在回 404，不当成 500
 		if ent.IsNotFound(err) {
 			return nil, identityV1.ErrorNotFound("user not found")
 		}
@@ -590,7 +586,6 @@ func (r *userRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *identityV
 	normalizeUserUniqueFields(data)
 
 	builder := tx.User.Create().
-		SetNillableTenantID(data.TenantId).
 		SetNillableUsername(data.Username).
 		SetNillableNickname(data.Nickname).
 		SetNillableRealname(data.Realname).
@@ -633,7 +628,7 @@ func (r *userRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *identityV
 	switch constants.DefaultUserTenantRelationType {
 	case constants.UserTenantRelationNone, constants.UserTenantRelationOneToOne:
 		if err = r.assignUserRelations(ctx, tx,
-			data.GetTenantId(), entity.ID,
+			entity.ID,
 			data.GetRoleIds(),
 			data.GetOrgUnitIds(),
 			data.GetPositionIds()); err != nil {
@@ -641,7 +636,7 @@ func (r *userRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *identityV
 		}
 	case constants.UserTenantRelationOneToMany:
 		if err = r.assignMembershipRelations(ctx, tx,
-			data.GetTenantId(), entity.ID,
+			entity.ID,
 			data.GetRoleIds(),
 			data.GetOrgUnitIds(),
 			data.GetPositionIds()); err != nil {
@@ -793,15 +788,12 @@ func (r *userRepo) UpdateGuarded(ctx context.Context, req *identityV1.UpdateUser
 		return outcome, err
 	}
 
-	var entity *identityV1.User
-	if explicitMask && len(req.GetUpdateMask().GetPaths()) == 0 {
-		// 显式 mask 过滤后没有用户字段要写：跳过用户行，只做下面的关联更新。
-		entity = r.mapper.ToDTO(current)
-	} else {
-		entity, err = r.updateUserRow(ctx, tx, req)
+	// 显式 mask 过滤后没有用户字段要写：跳过用户行，只做下面的关联更新。
+	if !explicitMask || len(req.GetUpdateMask().GetPaths()) > 0 {
+		_, err = r.updateUserRow(ctx, tx, req)
 	}
 	// 用户行没更新成功就不能再动关联：以前这里不查 err，紧接着被 assignUserRelations 的结果覆盖，
-	// 用户不存在 / 唯一冲突时照样按 tenant_id=0 重写关联并提交，接口回 200。
+	// 用户不存在 / 唯一冲突时照样重写关联并提交，接口回 200。
 	if err != nil {
 		return outcome, mapUserWriteError(r.log, ctx, "update user", err)
 	}
@@ -809,7 +801,6 @@ func (r *userRepo) UpdateGuarded(ctx context.Context, req *identityV1.UpdateUser
 	switch constants.DefaultUserTenantRelationType {
 	case constants.UserTenantRelationNone, constants.UserTenantRelationOneToOne:
 		if err = r.assignUserRelations(ctx, tx,
-			entity.GetTenantId(),
 			req.GetId(),
 			roleIds,
 			orgUnitIds,
@@ -818,7 +809,6 @@ func (r *userRepo) UpdateGuarded(ctx context.Context, req *identityV1.UpdateUser
 		}
 	case constants.UserTenantRelationOneToMany:
 		if err = r.assignMembershipRelations(ctx, tx,
-			entity.GetTenantId(),
 			req.GetId(),
 			roleIds,
 			orgUnitIds,
@@ -874,7 +864,7 @@ func (r *userRepo) updateUserRow(ctx context.Context, tx *ent.Tx, req *identityV
 
 // normalizeUserUniqueFields 把参与唯一索引的可选字段里的空串归一成 NULL。
 //
-// email 在 (tenant_id, email) 上有唯一索引，NULL 不参与唯一判定，空串参与：
+// email 上有唯一索引，NULL 不参与唯一判定，空串参与：
 // 两个都没填邮箱的用户一旦都存成 ""，第二个就写不进去。编辑表单清空邮箱、
 // 或者 updateMask 里带 email 而值为空时，email 置 nil，mask 里的 email 会让仓储把列写成 NULL。
 // username 有 NotEmpty 校验；mobile 只有普通索引，不受影响。
@@ -888,7 +878,7 @@ func normalizeUserUniqueFields(data *identityV1.User) {
 }
 
 // mapUserWriteError 把用户行写入失败映射成调用方能处理的错误：
-// 行不存在 → 404，唯一索引冲突（tenant_id+username / tenant_id+email）→ 409，其余 → 500。原始错误写日志。
+// 行不存在 → 404，唯一索引冲突（username / email）→ 409，其余 → 500。原始错误写日志。
 func mapUserWriteError(log *bLogger.Helper, ctx context.Context, op string, err error) error {
 	switch {
 	case ent.IsNotFound(err):
@@ -938,8 +928,7 @@ func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest
 	case *identityV1.DeleteUserRequest_Id:
 		builder.Where(user.IDEQ(req.GetId()))
 	case *identityV1.DeleteUserRequest_Username:
-		// username 只在 (tenant_id, username) 上唯一：固定按租户 0 删，不波及旧库遗留的同名 tenant_id>0 用户
-		builder.Where(user.UsernameEQ(req.GetUsername()), user.TenantIDEQ(0))
+		builder.Where(user.UsernameEQ(req.GetUsername()))
 	default:
 		builder.Where(user.IDEQ(req.GetId()))
 	}
@@ -948,7 +937,7 @@ func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest
 	userID := req.GetId()
 	if _, byName := req.QueryBy.(*identityV1.DeleteUserRequest_Username); byName {
 		if userID, err = tx.User.Query().
-			Where(user.UsernameEQ(req.GetUsername()), user.TenantIDEQ(0)).
+			Where(user.UsernameEQ(req.GetUsername())).
 			OnlyID(ctx); err != nil {
 			if ent.IsNotFound(err) {
 				return identityV1.ErrorNotFound("user not found")
@@ -1028,8 +1017,7 @@ func (r *userRepo) UserExists(ctx context.Context, req *identityV1.UserExistsReq
 	case *identityV1.UserExistsRequest_Id:
 		builder.Where(user.IDEQ(req.GetId()))
 	case *identityV1.UserExistsRequest_Username:
-		// username 只在 (tenant_id, username) 上唯一：固定按租户 0 查
-		builder.Where(user.UsernameEQ(req.GetUsername()), user.TenantIDEQ(0))
+		builder.Where(user.UsernameEQ(req.GetUsername()))
 	default:
 		return &identityV1.UserExistsResponse{
 			Exist: false,
@@ -1051,12 +1039,11 @@ func (r *userRepo) UserExists(ctx context.Context, req *identityV1.UserExistsReq
 
 // assignMembershipRelations 分配用户关联关系（通过 Membership 关联）
 func (r *userRepo) assignMembershipRelations(ctx context.Context, tx *ent.Tx,
-	tenantID, userID uint32,
+	userID uint32,
 	roleIDs, orgUnitIDs, positionIDs []uint32,
 ) error {
 	now := time.Now()
-	err := r.membershipRepo.AssignTenantMembershipWithTx(ctx, tx, &identityV1.Membership{
-		TenantId:   trans.Ptr(tenantID),
+	err := r.membershipRepo.AssignMembershipWithTx(ctx, tx, &identityV1.Membership{
 		UserId:     trans.Ptr(userID),
 		Status:     identityV1.Membership_ACTIVE.Enum(),
 		IsPrimary:  trans.Ptr(true),
@@ -1075,7 +1062,7 @@ func (r *userRepo) assignMembershipRelations(ctx context.Context, tx *ent.Tx,
 
 // assignUserRelations 分配用户关联关系
 func (r *userRepo) assignUserRelations(ctx context.Context, tx *ent.Tx,
-	tenantID, userID uint32,
+	userID uint32,
 	roleIDs, orgUnitIDs, positionIDs []uint32,
 ) (err error) {
 	if len(roleIDs) == 0 && len(orgUnitIDs) == 0 && len(positionIDs) == 0 {
@@ -1089,7 +1076,6 @@ func (r *userRepo) assignUserRelations(ctx context.Context, tx *ent.Tx,
 		var userRoles []*permissionV1.UserRole
 		for _, roleID := range roleIDs {
 			userRoles = append(userRoles, &permissionV1.UserRole{
-				TenantId:   trans.Ptr(tenantID),
 				UserId:     trans.Ptr(userID),
 				RoleId:     trans.Ptr(roleID),
 				Status:     permissionV1.UserRole_ACTIVE.Enum(),
@@ -1107,7 +1093,6 @@ func (r *userRepo) assignUserRelations(ctx context.Context, tx *ent.Tx,
 		var userOrgUnits []*identityV1.UserOrgUnit
 		for _, orgUnitID := range orgUnitIDs {
 			userOrgUnits = append(userOrgUnits, &identityV1.UserOrgUnit{
-				TenantId:   trans.Ptr(tenantID),
 				UserId:     trans.Ptr(userID),
 				OrgUnitId:  trans.Ptr(orgUnitID),
 				Status:     identityV1.UserOrgUnit_ACTIVE.Enum(),
@@ -1125,7 +1110,6 @@ func (r *userRepo) assignUserRelations(ctx context.Context, tx *ent.Tx,
 		var userPositions []*identityV1.UserPosition
 		for _, positionID := range positionIDs {
 			userPositions = append(userPositions, &identityV1.UserPosition{
-				TenantId:   trans.Ptr(tenantID),
 				UserId:     trans.Ptr(userID),
 				PositionId: trans.Ptr(positionID),
 				Status:     identityV1.UserPosition_ACTIVE.Enum(),
@@ -1302,43 +1286,22 @@ func (r *userRepo) ListUsersByIds(ctx context.Context, ids []uint32) ([]*identit
 	return dtos, nil
 }
 
-// CountByTenantIDs 批量统计各租户下的用户数。
-// 仅返回存在的 tenant_id 计数，未出现的 tenant 隐含 0。
-func (r *userRepo) CountByTenantIDs(ctx context.Context, tenantIDs []uint32) (map[uint32]int, error) {
-	result := make(map[uint32]int, len(tenantIDs))
-	if len(tenantIDs) == 0 {
-		return result, nil
-	}
-	for _, tid := range tenantIDs {
-		cnt, err := r.entClient.Client().User.Query().
-			Where(user.TenantIDEQ(tid)).
-			Count(ctx)
-		if err != nil {
-			r.log.Errorf(ctx, "count users by tenant %d failed: %s", tid, err.Error())
-			return nil, identityV1.ErrorInternalServerError("count users by tenant failed")
-		}
-		result[tid] = cnt
-	}
-	return result, nil
-}
-
 // FindUsernameByIdentifier 登录 identifier 智能解析。
 // 凭证表只存 USERNAME 维度的密码行，email/mobile 登录通过 user 表反查得到 username
 // 后仍走现有凭证校验，不改凭证数据模型。
-// mobile 在租户内非唯一索引：命中多行属于数据歧义，返回错误拒绝登录（而非随机取一行）。
-func (r *userRepo) FindUsernameByIdentifier(ctx context.Context, tenantID uint32, identifier string) (string, uint32, error) {
+// mobile 是非唯一索引：命中多行属于数据歧义，返回错误拒绝登录（而非随机取一行）。
+func (r *userRepo) FindUsernameByIdentifier(ctx context.Context, identifier string) (string, uint32, error) {
 	switch {
 	case strings.Contains(identifier, "@"):
 		entity, err := r.entClient.Client().User.Query().
 			Select(user.FieldID, user.FieldUsername, user.FieldStatus).
 			Where(
-				user.TenantIDEQ(tenantID),
 				user.EmailEQ(identifier),
 			).
 			Only(ctx)
 		if err != nil {
 			if ent.IsNotFound(err) {
-				r.log.Warnf(ctx, "login email [%s] not matched in tenant [%d], fallthrough to credential check", identifier, tenantID)
+				r.log.Warnf(ctx, "login email [%s] not matched, fallthrough to credential check", identifier)
 				return identifier, 0, nil
 			}
 			r.log.Errorf(ctx, "find user by email failed: %s", err.Error())
@@ -1350,7 +1313,6 @@ func (r *userRepo) FindUsernameByIdentifier(ctx context.Context, tenantID uint32
 		entities, err := r.entClient.Client().User.Query().
 			Select(user.FieldID, user.FieldUsername, user.FieldStatus).
 			Where(
-				user.TenantIDEQ(tenantID),
 				user.MobileEQ(identifier),
 			).
 			All(ctx)
@@ -1365,7 +1327,7 @@ func (r *userRepo) FindUsernameByIdentifier(ctx context.Context, tenantID uint32
 		case 1:
 			return *entities[0].Username, entities[0].ID, nil
 		default:
-			r.log.Errorf(ctx, "ambiguous mobile login: tenant=%d mobile=%s rows=%d", tenantID, phone.Mask(identifier), len(entities))
+			r.log.Errorf(ctx, "ambiguous mobile login: mobile=%s rows=%d", phone.Mask(identifier), len(entities))
 			return "", 0, identityV1.ErrorInternalServerError("ambiguous account identifier")
 		}
 
@@ -1387,13 +1349,12 @@ func isDigits(s string) bool {
 	return true
 }
 
-// FindUserIDsByMobile 按已验证的手机号查用户，条件写死：tenant_id = 0 AND mobile = ?，精确相等。
+// FindUserIDsByMobile 按已验证的手机号查用户，条件写死：mobile = ?，精确相等。
 // 小程序一键登录用：调用方没有登录身份，这里按登录的方式放行，只返回用户 ID。
 // mobile 不唯一，命中几行就返回几个，由调用方决定 0 行、多行怎么拒绝。
 func (r *userRepo) FindUserIDsByMobile(ctx context.Context, mobile string) ([]uint32, error) {
 	ids, err := r.entClient.Client().User.Query().
 		Where(
-			user.TenantIDEQ(0),
 			user.MobileEQ(mobile),
 		).
 		IDs(miniappLoginContext(ctx))

@@ -64,7 +64,7 @@ func (r *MembershipRepo) init() {
 	r.mapper.AppendConverters(r.statusConverter.NewConverterPair())
 }
 
-func (r *MembershipRepo) AssignTenantMembershipWith(ctx context.Context, data *identityV1.Membership) (err error) {
+func (r *MembershipRepo) AssignMembershipWith(ctx context.Context, data *identityV1.Membership) (err error) {
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
 	if err != nil {
@@ -76,7 +76,7 @@ func (r *MembershipRepo) AssignTenantMembershipWith(ctx context.Context, data *i
 		r.log.Errorf(ctx, "transaction rollback failed: %s", rollbackErr.Error())
 	})
 
-	if err = r.AssignTenantMembershipWithTx(ctx, tx, data); err != nil {
+	if err = r.AssignMembershipWithTx(ctx, tx, data); err != nil {
 		return err
 	}
 	if commitErr := commitEntTx(tx, &txCommitted); commitErr != nil {
@@ -86,8 +86,8 @@ func (r *MembershipRepo) AssignTenantMembershipWith(ctx context.Context, data *i
 	return nil
 }
 
-// AssignTenantMembershipWithTx 使用 Membership 数据为用户分配租户
-func (r *MembershipRepo) AssignTenantMembershipWithTx(ctx context.Context, tx *ent.Tx, data *identityV1.Membership) (err error) {
+// AssignMembershipWithTx 使用 Membership 数据为用户写入成员关系
+func (r *MembershipRepo) AssignMembershipWithTx(ctx context.Context, tx *ent.Tx, data *identityV1.Membership) (err error) {
 	var entity *ent.Membership
 	entity, err = r.upsertMembership(ctx, tx, data)
 	if err != nil {
@@ -126,7 +126,6 @@ func (r *MembershipRepo) AssignTenantMembershipWithTx(ctx context.Context, tx *e
 		for _, roleID := range roleIDs {
 			role := &permissionV1.MembershipRole{
 				MembershipId: trans.Ptr(entity.ID),
-				TenantId:     data.TenantId,
 				RoleId:       trans.Ptr(roleID),
 				Status:       trans.Ptr(permissionV1.MembershipRole_ACTIVE),
 				CreatedBy:    data.CreatedBy,
@@ -149,7 +148,6 @@ func (r *MembershipRepo) AssignTenantMembershipWithTx(ctx context.Context, tx *e
 		for _, orgUnitID := range orgUnitIDs {
 			orgUnit := &identityV1.MembershipOrgUnit{
 				MembershipId: trans.Ptr(entity.ID),
-				TenantId:     data.TenantId,
 				OrgUnitId:    trans.Ptr(orgUnitID),
 				Status:       trans.Ptr(identityV1.MembershipOrgUnit_ACTIVE),
 				CreatedBy:    data.CreatedBy,
@@ -172,7 +170,6 @@ func (r *MembershipRepo) AssignTenantMembershipWithTx(ctx context.Context, tx *e
 		for _, positionID := range positionIDs {
 			position := &identityV1.MembershipPosition{
 				MembershipId: trans.Ptr(entity.ID),
-				TenantId:     data.TenantId,
 				PositionId:   trans.Ptr(positionID),
 				Status:       trans.Ptr(identityV1.MembershipPosition_ACTIVE),
 				CreatedBy:    data.CreatedBy,
@@ -437,15 +434,12 @@ func (r *MembershipRepo) GetMembershipID(ctx context.Context, userID uint32) (me
 	return membershipID, nil
 }
 
-// GetMembershipByUserTenant 获取用户在指定租户下的 Membership 记录
-// 注意：tenantID 必须参与过滤，否则用户在多租户下的 membership 会导致 .Only() 报错，
-// 且可能返回错误租户的记录（鉴权按错误租户进行）。
-func (r *MembershipRepo) GetMembershipByUserTenant(ctx context.Context, userID, tenantID uint32) (*identityV1.Membership, error) {
+// GetMembershipByUserID 获取用户当前有效的 Membership 记录
+func (r *MembershipRepo) GetMembershipByUserID(ctx context.Context, userID uint32) (*identityV1.Membership, error) {
 	now := time.Now()
 	builder := r.entClient.Client().Membership.Query()
 	builder.Where(
 		membership.UserIDEQ(userID),
-		membership.TenantIDEQ(tenantID),
 		membership.Or(
 			membership.EndAtIsNil(),
 			membership.EndAtGT(now),
@@ -589,13 +583,9 @@ func (r *MembershipRepo) ListMembershipPositionIDs(ctx context.Context, userID u
 func (r *MembershipRepo) GetMembershipIDByUserID(ctx context.Context, userID uint32) (membershipID uint32, err error) {
 	now := time.Now()
 
-	// membership 按 (tenant_id, user_id) 组织：单租户固定按租户 0 查
-	const tid uint32 = 0
-
 	builder := r.entClient.Client().Membership.Query()
 	builder.Where(
 		membership.UserIDEQ(userID),
-		membership.TenantIDEQ(tid),
 		membership.Or(
 			membership.EndAtIsNil(),
 			membership.EndAtGT(now),
@@ -659,7 +649,6 @@ func (r *MembershipRepo) upsertMembership(ctx context.Context, tx *ent.Tx, data 
 	builder := tx.Membership.Create()
 
 	builder.
-		SetNillableTenantID(data.TenantId).
 		SetUserID(data.GetUserId()).
 		SetNillableRoleID(data.RoleId).
 		SetNillablePositionID(data.PositionId).
@@ -674,7 +663,6 @@ func (r *MembershipRepo) upsertMembership(ctx context.Context, tx *ent.Tx, data 
 		SetNillableCreatedBy(data.CreatedBy).
 		SetCreatedAt(now).
 		OnConflictColumns(
-			membership.FieldTenantID,
 			membership.FieldUserID,
 		).
 		UpdateNewValues().
@@ -696,13 +684,9 @@ func (r *MembershipRepo) queryMembershipID(
 ) (uint32, error) {
 	now := time.Now()
 
-	// membership 按 (tenant_id, user_id) 组织：单租户固定按租户 0 查
-	const tid uint32 = 0
-
 	membershipID, err := tx.Membership.Query().
 		Where(
 			membership.UserIDEQ(userID),
-			membership.TenantIDEQ(tid),
 			membership.Or(
 				membership.EndAtIsNil(),
 				membership.EndAtGT(now),

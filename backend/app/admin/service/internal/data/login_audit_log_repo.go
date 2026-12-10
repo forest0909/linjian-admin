@@ -183,7 +183,6 @@ func (r *LoginAuditLogRepo) Create(ctx context.Context, req *auditV1.CreateLogin
 	}
 
 	builder := r.entClient.Client().LoginAuditLog.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetNillableUserID(req.Data.UserId).
 		SetNillableUsername(req.Data.Username).
 		SetNillableIPAddress(req.Data.IpAddress).

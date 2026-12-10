@@ -115,7 +115,7 @@ func TestMembershipOrgUnitRepoSqlite_RemoveAndCleanByOrgUnit(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback() }()
 	require.NoError(t, repo.AssignMembershipOrgUnits(ctx, tx, testMembershipID, []*identityV1.MembershipOrgUnit{
-		// 两行 is_primary 取不同值：sys_membership_org_units 上 (tenant_id, membership_id, is_primary)
+		// 两行 is_primary 取不同值：sys_membership_org_units 上 (membership_id, is_primary)
 		// 是唯一索引，同主键的两行会被唯一约束拒绝。
 		{MembershipId: trans.Ptr(testMembershipID), OrgUnitId: trans.Ptr(testUnitA), IsPrimary: trans.Ptr(false), Status: trans.Ptr(identityV1.MembershipOrgUnit_ACTIVE)},
 		{MembershipId: trans.Ptr(testMembershipID), OrgUnitId: trans.Ptr(testUnitB), IsPrimary: trans.Ptr(true), Status: trans.Ptr(identityV1.MembershipOrgUnit_ACTIVE)},

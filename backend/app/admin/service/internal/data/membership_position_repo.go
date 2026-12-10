@@ -33,7 +33,7 @@ func NewMembershipPositionRepo(ctx *bootstrap.Context, entClient *entCrud.EntCli
 	}
 }
 
-// CleanRelationsByMembershipID 删除会员在某租户下的所有职位关联
+// CleanRelationsByMembershipID 删除成员身份的所有职位关联
 func (r *MembershipPositionRepo) CleanRelationsByMembershipID(ctx context.Context, tx *ent.Tx, membershipID uint32) error {
 	if membershipID == 0 {
 		return nil
@@ -149,7 +149,6 @@ func (r *MembershipPositionRepo) AssignMembershipPositions(
 		}
 		rm := tx.MembershipPosition.
 			Create().
-			SetNillableTenantID(data.TenantId).
 			SetMembershipID(data.GetMembershipId()).
 			SetPositionID(data.GetPositionId()).
 			SetNillableStatus(r.statusConverter.ToEntity(data.Status)).

@@ -157,10 +157,9 @@ func TestRoleMetadataRepoSqlite_TemplateVersionUpgrade(t *testing.T) {
 }
 
 // TestRoleMetadataRepoSqlite_Upsert 验证 Upsert 语义：
-// 冲突目标 (tenant_id, role_id) 与唯一索引 idx_role_metadata_tenant_role 一致后，
-// 首次调用走插入分支落新行；同键二次调用命中复合唯一索引走冲突更新分支
+// 冲突目标 role_id 与唯一索引 idx_role_metadata_role 一致，
+// 首次调用走插入分支落新行；同键二次调用命中唯一索引走冲突更新分支
 // （AddTemplateVersion(1) 使版本号 +1），且不新增行。
-// tenant_id 为可空列，显式给非空值才能确定性命中索引（NULL 在唯一索引中互异）。
 func TestRoleMetadataRepoSqlite_Upsert(t *testing.T) {
 	repo := newRoleMetadataRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
@@ -169,7 +168,6 @@ func TestRoleMetadataRepoSqlite_Upsert(t *testing.T) {
 
 	payload := &permissionV1.RoleMetadata{
 		RoleId:          trans.Ptr(roleID),
-		TenantId:        trans.Ptr(uint32(0)),
 		IsTemplate:      trans.Ptr(false),
 		TemplateVersion: trans.Ptr(int32(5)),
 		SyncPolicy:      permissionV1.RoleMetadata_AUTO.Enum(),
@@ -183,7 +181,7 @@ func TestRoleMetadataRepoSqlite_Upsert(t *testing.T) {
 	require.Len(t, rows, 1, "首次 Upsert 后应恰有 1 行")
 	require.Equal(t, int32(5), *rows[0].TemplateVersion, "插入分支版本号应为载荷值 5")
 
-	// 同键二次 Upsert：命中 (tenant_id, role_id) 复合唯一索引 → 冲突更新分支
+	// 同键二次 Upsert：命中 role_id 唯一索引 → 冲突更新分支
 	require.NoError(t, repo.Upsert(ctx, payload), "同键二次 Upsert 应走冲突更新分支不报错")
 	rows2, err := repo.entClient.Client().RoleMetadata.Query().All(ctx)
 	require.NoError(t, err)

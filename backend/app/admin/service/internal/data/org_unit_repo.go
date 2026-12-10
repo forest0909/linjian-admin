@@ -288,7 +288,6 @@ func (r *OrgUnitRepo) Create(ctx context.Context, req *identityV1.CreateOrgUnitR
 	})
 
 	builder := tx.OrgUnit.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetName(req.Data.GetName()).
 		SetNillableCode(req.Data.Code).
 		SetNillableStatus(r.statusConverter.ToEntity(req.Data.Status)).
@@ -632,10 +631,8 @@ func (r *OrgUnitRepo) computeUnitTreePath(parentPath string, nodeID uint32) stri
 	return entCrud.ComputeTreePath(parentPath, nodeID)
 }
 
-// ListOrgUnitIDsInTenant 返回 ids 中属于指定租户的子集（跨租户剔除）。
-// 登录聚合上下文为 privacy.Allow（绕过租户隐私层），本方法内的显式租户谓词
-// 是该路径上唯一的租户防线。
-func (r *OrgUnitRepo) ListOrgUnitIDsInTenant(ctx context.Context, tenantID uint32, ids []uint32) ([]uint32, error) {
+// ListExistingOrgUnitIDs 返回 ids 中仍然存在的单元。
+func (r *OrgUnitRepo) ListExistingOrgUnitIDs(ctx context.Context, ids []uint32) ([]uint32, error) {
 	if len(ids) == 0 {
 		return []uint32{}, nil
 	}
@@ -643,12 +640,11 @@ func (r *OrgUnitRepo) ListOrgUnitIDsInTenant(ctx context.Context, tenantID uint3
 	intIDs, err := r.entClient.Client().OrgUnit.Query().
 		Where(
 			orgunit.IDIn(ids...),
-			orgunit.TenantIDEQ(tenantID),
 		).
 		IDs(ctx)
 	if err != nil {
-		r.log.Errorf(ctx, "query org unit ids in tenant failed: %s", err.Error())
-		return nil, identityV1.ErrorInternalServerError("query org unit ids in tenant failed")
+		r.log.Errorf(ctx, "query existing org unit ids failed: %s", err.Error())
+		return nil, identityV1.ErrorInternalServerError("query existing org unit ids failed")
 	}
 
 	result := make([]uint32, len(intIDs))
@@ -659,10 +655,8 @@ func (r *OrgUnitRepo) ListOrgUnitIDsInTenant(ctx context.Context, tenantID uint3
 }
 
 // ListSelfAndDescendantOrgUnitIds 返回种子单元集及其全部后代的并集
-// （含种子自身），以 path 前缀匹配展开，全程限定指定租户。
-// UNIT_AND_CHILD 数据范围的登录期展开专用；登录上下文为 privacy.Allow，
-// 显式租户谓词是该路径上唯一的租户防线。
-func (r *OrgUnitRepo) ListSelfAndDescendantOrgUnitIds(ctx context.Context, tenantID uint32, seeds []uint32) ([]uint32, error) {
+// （含种子自身），以 path 前缀匹配展开。UNIT_AND_CHILD 数据范围的登录期展开专用。
+func (r *OrgUnitRepo) ListSelfAndDescendantOrgUnitIds(ctx context.Context, seeds []uint32) ([]uint32, error) {
 	if len(seeds) == 0 {
 		return []uint32{}, nil
 	}
@@ -670,7 +664,6 @@ func (r *OrgUnitRepo) ListSelfAndDescendantOrgUnitIds(ctx context.Context, tenan
 	seedPaths, err := r.entClient.Client().OrgUnit.Query().
 		Where(
 			orgunit.IDIn(seeds...),
-			orgunit.TenantIDEQ(tenantID),
 		).
 		Select(orgunit.FieldPath).
 		Strings(ctx)
@@ -692,7 +685,6 @@ func (r *OrgUnitRepo) ListSelfAndDescendantOrgUnitIds(ctx context.Context, tenan
 
 	intIDs, err := r.entClient.Client().OrgUnit.Query().
 		Where(
-			orgunit.TenantIDEQ(tenantID),
 			orgunit.Or(pathPreds...),
 		).
 		IDs(ctx)

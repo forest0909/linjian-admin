@@ -23,14 +23,14 @@ func newUserAndCredentialRepoSqlite(t *testing.T) (*userRepo, *UserCredentialRep
 	return ur, cr
 }
 
-func createUserWithPassword(t *testing.T, ur *userRepo, cr *UserCredentialRepo, ctx context.Context, tenantID uint32, username, pw string) uint32 {
+func createUserWithPassword(t *testing.T, ur *userRepo, cr *UserCredentialRepo, ctx context.Context, username, pw string) uint32 {
 	t.Helper()
 	tx, err := ur.BeginTx(ctx)
 	require.NoError(t, err)
-	u, err := ur.CreateWithTx(ctx, tx, &identityV1.User{Username: trans.Ptr(username), TenantId: trans.Ptr(tenantID)})
+	u, err := ur.CreateWithTx(ctx, tx, &identityV1.User{Username: trans.Ptr(username)})
 	require.NoError(t, err)
 	require.NoError(t, cr.CreateWithTx(ctx, tx, &authenticationV1.UserCredential{
-		UserId: u.Id, TenantId: trans.Ptr(tenantID),
+		UserId:       u.Id,
 		IdentityType: authenticationV1.UserCredential_USERNAME.Enum(), Identifier: trans.Ptr(username),
 		CredentialType: authenticationV1.UserCredential_PASSWORD_HASH.Enum(), Credential: trans.Ptr(pw),
 		IsPrimary: trans.Ptr(true), Status: authenticationV1.UserCredential_ENABLED.Enum(),
@@ -44,15 +44,15 @@ func TestUserRepoSqlite_DeleteRemovesCredentials(t *testing.T) {
 	ur, cr := newUserAndCredentialRepoSqlite(t)
 	ctx := enttest.NewSystemContext(context.Background())
 
-	oldID := createUserWithPassword(t, ur, cr, ctx, 0, "zs", "OldPass@1234")
+	oldID := createUserWithPassword(t, ur, cr, ctx, "zs", "OldPass@1234")
 	require.NoError(t, ur.Delete(ctx, &identityV1.DeleteUserRequest{QueryBy: &identityV1.DeleteUserRequest_Id{Id: oldID}}))
 
 	left, err := ur.entClient.Client().UserCredential.Query().Where(usercredential.UserIDEQ(oldID)).Count(ctx)
 	require.NoError(t, err)
 	require.Zero(t, left, "删除用户后不应留下凭证")
 
-	newID := createUserWithPassword(t, ur, cr, ctx, 0, "zs", "NewPass@1234")
-	uid, err := cr.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "zs", "NewPass@1234", false)
+	newID := createUserWithPassword(t, ur, cr, ctx, "zs", "NewPass@1234")
+	uid, err := cr.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "zs", "NewPass@1234", false)
 	require.NoError(t, err)
 	require.Equal(t, newID, uid)
 }
@@ -64,33 +64,33 @@ func TestUserCredentialRepoSqlite_FindSkipsOrphanCredentials(t *testing.T) {
 
 	// 模拟旧版删除：只有凭证，没有对应用户行
 	require.NoError(t, cr.Create(ctx, &authenticationV1.CreateUserCredentialRequest{Data: &authenticationV1.UserCredential{
-		UserId: trans.Ptr(uint32(9999)), TenantId: trans.Ptr(uint32(0)),
+		UserId:       trans.Ptr(uint32(9999)),
 		IdentityType: authenticationV1.UserCredential_USERNAME.Enum(), Identifier: trans.Ptr("zs"),
 		CredentialType: authenticationV1.UserCredential_PASSWORD_HASH.Enum(), Credential: trans.Ptr("OldPass@1234"),
 		Status: authenticationV1.UserCredential_ENABLED.Enum(),
 	}}))
-	newID := createUserWithPassword(t, ur, cr, ctx, 0, "zs", "NewPass@1234")
+	newID := createUserWithPassword(t, ur, cr, ctx, "zs", "NewPass@1234")
 
-	uid, err := cr.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "zs", "NewPass@1234", false)
+	uid, err := cr.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "zs", "NewPass@1234", false)
 	require.NoError(t, err, "孤儿凭证不应让登录变成 503")
 	require.Equal(t, newID, uid)
 
-	_, err = cr.FindUserCredential(ctx, 0, authenticationV1.UserCredential_USERNAME, "zs", "OldPass@1234", false)
+	_, err = cr.FindUserCredential(ctx, authenticationV1.UserCredential_USERNAME, "zs", "OldPass@1234", false)
 	require.Error(t, err, "孤儿凭证的旧密码不能登录")
 }
 
-// a1 F10：改密、重置按 user_id 定位（并固定租户 0）。遗留租户的同名凭证即使给出它的 user_id 也碰不到；
+// a1 F10：改密、重置按 user_id 定位，借别人的 identifier 改不到别的用户；
 // 缺 user_id 直接拒绝。
 func TestUserCredentialRepoSqlite_ChangeAndResetByUserID(t *testing.T) {
 	repo := newUserCredentialRepoSqlite(t)
 	sys := enttest.NewSystemContext(context.Background())
-	for _, c := range []struct{ uid, tid uint32 }{{1, 0}, {2, 0}, {501, 5}} {
+	for _, uid := range []uint32{1, 2} {
 		identifier := "admin"
-		if c.uid == 2 {
+		if uid == 2 {
 			identifier = "other"
 		}
 		require.NoError(t, repo.Create(sys, &authenticationV1.CreateUserCredentialRequest{Data: &authenticationV1.UserCredential{
-			UserId: trans.Ptr(c.uid), TenantId: trans.Ptr(c.tid),
+			UserId:       trans.Ptr(uid),
 			IdentityType: authenticationV1.UserCredential_USERNAME.Enum(), Identifier: trans.Ptr(identifier),
 			CredentialType: authenticationV1.UserCredential_PASSWORD_HASH.Enum(), Credential: trans.Ptr("Str0ng!Passw0rd#42"),
 			Status: authenticationV1.UserCredential_ENABLED.Enum(),
@@ -104,16 +104,10 @@ func TestUserCredentialRepoSqlite_ChangeAndResetByUserID(t *testing.T) {
 	})
 	require.True(t, authenticationV1.IsNotFound(err), "got %v", err)
 
-	// 遗留租户 5 的凭证：不在租户 0，碰不到
-	err = repo.ResetCredential(ctx, 501, &authenticationV1.ResetCredentialRequest{
-		IdentityType: authenticationV1.UserCredential_USERNAME, Identifier: "admin", NewCredential: "R3set!Passw0rd#99",
-	})
-	require.True(t, authenticationV1.IsNotFound(err), "got %v", err)
-
 	require.NoError(t, repo.ResetCredential(ctx, 1, &authenticationV1.ResetCredentialRequest{
 		IdentityType: authenticationV1.UserCredential_USERNAME, Identifier: "admin", NewCredential: "R3set!Passw0rd#99",
 	}))
-	uid, err := repo.FindUserCredential(sys, 0, authenticationV1.UserCredential_USERNAME, "admin", "R3set!Passw0rd#99", false)
+	uid, err := repo.FindUserCredential(sys, authenticationV1.UserCredential_USERNAME, "admin", "R3set!Passw0rd#99", false)
 	require.NoError(t, err)
 	require.Equal(t, uint32(1), uid)
 

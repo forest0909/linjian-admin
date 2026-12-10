@@ -177,7 +177,6 @@ type userServiceEnv struct {
 	stub *userServiceUserRepoStub
 	ctx  context.Context // SystemContext（仅用于种子数据写入）
 
-	nextLegacyTenant uint32
 }
 
 // newUserServiceForTest 白盒复刻 NewUserService 的字段初始化：log 换 NopLogger，
@@ -224,47 +223,33 @@ func newUserServiceForTest(t *testing.T) *userServiceEnv {
 }
 
 // seedUserSvcRole 落库一个角色并按 (tenant, code) 反查 ID。
-func (e *userServiceEnv) seedUserSvcRole(t *testing.T, tenantID *uint32, roleType permissionV1.Role_Type, roleCode string) uint32 {
+func (e *userServiceEnv) seedUserSvcRole(t *testing.T, roleType permissionV1.Role_Type, roleCode string) uint32 {
 	t.Helper()
 	require.NoError(t, e.svc.roleRepo.Create(e.ctx, &permissionV1.CreateRoleRequest{
 		Data: &permissionV1.Role{
-			TenantId: tenantID,
-			Name:     trans.Ptr("UserService 角色 " + roleCode),
-			Code:     trans.Ptr(roleCode),
-			Status:   permissionV1.Role_ON.Enum(),
-			Type:     roleType.Enum(),
+			Name:   trans.Ptr("UserService 角色 " + roleCode),
+			Code:   trans.Ptr(roleCode),
+			Status: permissionV1.Role_ON.Enum(),
+			Type:   roleType.Enum(),
 		},
 	}))
-	var wantTenant uint32
-	if tenantID != nil {
-		wantTenant = *tenantID
-	}
 	listResp, err := e.svc.roleRepo.List(e.ctx, &paginationV1.PagingRequest{})
 	require.NoError(t, err)
 	for _, item := range listResp.GetItems() {
-		if item.GetCode() == roleCode && item.GetTenantId() == wantTenant {
+		if item.GetCode() == roleCode {
 			return item.GetId()
 		}
 	}
-	t.Fatalf("角色 (%d, %s) 未在列表中反查到", wantTenant, roleCode)
+	t.Fatalf("角色 %s 未在列表中反查到", roleCode)
 	return 0
 }
 
-// seedUserSvcTenant 只分配一个遗留租户 ID（sys_tenants 已删除，租户号只是数据行上的数字）。
-// name/code 仅为可读性保留。
-func (e *userServiceEnv) seedUserSvcTenant(t *testing.T, name, code string) uint32 {
-	t.Helper()
-	e.nextLegacyTenant++
-	return 500 + e.nextLegacyTenant
-}
-
 // seedUserSvcCredential 落库一条 USERNAME/PASSWORD_HASH 凭证（bcrypt 经复杂度校验）。
-func (e *userServiceEnv) seedUserSvcCredential(t *testing.T, tenantID *uint32, userID uint32, identifier string) {
+func (e *userServiceEnv) seedUserSvcCredential(t *testing.T, userID uint32, identifier string) {
 	t.Helper()
 	require.NoError(t, e.svc.userCredentialRepo.Create(e.ctx, &authenticationV1.CreateUserCredentialRequest{
 		Data: &authenticationV1.UserCredential{
 			UserId:         trans.Ptr(userID),
-			TenantId:       tenantID,
 			IdentityType:   authenticationV1.UserCredential_USERNAME.Enum(),
 			Identifier:     trans.Ptr(identifier),
 			CredentialType: authenticationV1.UserCredential_PASSWORD_HASH.Enum(),
@@ -284,9 +269,9 @@ func (e *userServiceEnv) credentialCount(t *testing.T) int {
 }
 
 // findCred 以明文密码直查凭证（needDecrypt=false），返回匹配到的用户 ID。
-func (e *userServiceEnv) findCred(t *testing.T, tenantID uint32, identifier, plainPassword string) (uint32, error) {
+func (e *userServiceEnv) findCred(t *testing.T, identifier, plainPassword string) (uint32, error) {
 	t.Helper()
-	return e.svc.userCredentialRepo.FindUserCredential(e.ctx, tenantID,
+	return e.svc.userCredentialRepo.FindUserCredential(e.ctx,
 		authenticationV1.UserCredential_USERNAME, identifier, plainPassword, false)
 }
 
@@ -311,8 +296,8 @@ func (e *userServiceEnv) registerOperator(userID uint32) {
 func TestUserServiceSqlite_ListEnrichment(t *testing.T) {
 	e := newUserServiceForTest(t)
 
-	multiRoleID := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_MULTI_ENRICH")
-	systemRoleID := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_ENRICH")
+	multiRoleID := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_MULTI_ENRICH")
+	systemRoleID := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_ENRICH")
 
 	// 组织单元与职位（真实落库，经列表反查 ID）。
 	require.NoError(t, e.svc.orgUnitRepo.Create(e.ctx, &identityV1.CreateOrgUnitRequest{
@@ -425,9 +410,8 @@ func TestUserServiceSqlite_CountAndUserExists(t *testing.T) {
 func TestUserServiceSqlite_CreateGuards(t *testing.T) {
 	e := newUserServiceForTest(t)
 	base := context.Background()
-	tenantID := e.seedUserSvcTenant(t, "UserService 守卫租户", "USERSVC_TENANT_GUARD")
-	systemRoleID := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_GUARD")
-	tenantRoleID := e.seedUserSvcRole(t, trans.Ptr(tenantID), permissionV1.Role_TENANT, "USERSVC_ROLE_TENANT_GUARD")
+	systemRoleID := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_GUARD")
+	tenantRoleID := e.seedUserSvcRole(t, permissionV1.Role_TENANT, "USERSVC_ROLE_TENANT_GUARD")
 	require.NotZero(t, systemRoleID)
 	require.NotZero(t, tenantRoleID)
 
@@ -492,7 +476,7 @@ func TestUserServiceSqlite_CreateGuards(t *testing.T) {
 // 不满足复杂度的密文被拒绝；CreatedBy 注入操作人。
 func TestUserServiceSqlite_CreatePlatform(t *testing.T) {
 	e := newUserServiceForTest(t)
-	systemRoleID := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_CREATE")
+	systemRoleID := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_CREATE")
 	e.registerOperator(9001)
 	platformOp := opCtx(e.ctx, 9001, 0, true)
 
@@ -517,7 +501,7 @@ func TestUserServiceSqlite_CreatePlatform(t *testing.T) {
 	})
 	require.NoError(t, err, "带密码创建应成功")
 	require.Equal(t, 1, e.credentialCount(t), "应恰好落库一条凭证")
-	matched, ferr := e.findCred(t, 0, "usersvc-default-pw", constants.DefaultUserPassword)
+	matched, ferr := e.findCred(t, "usersvc-default-pw", constants.DefaultUserPassword)
 	require.NoError(t, ferr, "给定密码应能通过凭证校验")
 	require.Equal(t, uint32(66001), matched, "凭证应绑定桩返回的用户 ID")
 	// 记录的创建请求：CreatedBy 被注入操作人 ID。
@@ -534,10 +518,10 @@ func TestUserServiceSqlite_CreatePlatform(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, 2, e.credentialCount(t))
-	matched, ferr = e.findCred(t, 0, "usersvc-custom-pw", "CustomP@ss777")
+	matched, ferr = e.findCred(t, "usersvc-custom-pw", "CustomP@ss777")
 	require.NoError(t, ferr, "自定义密码应能通过凭证校验")
 	require.Equal(t, uint32(66001), matched)
-	_, ferr = e.findCred(t, 0, "usersvc-custom-pw", constants.DefaultUserPassword)
+	_, ferr = e.findCred(t, "usersvc-custom-pw", constants.DefaultUserPassword)
 	require.True(t, authenticationV1.IsInvalidPassword(ferr), "旧密码不应通过校验")
 
 	// 弱密码路径。复杂度错误自凭证仓储原样透传（与 ResetCredential /
@@ -649,7 +633,7 @@ func TestUserServiceSqlite_CreateRollsBackUserWhenCredentialRejected(t *testing.
 	posIDs, err := svc.userRepo.ListPositionIDsByUserID(sys, okRow.ID)
 	require.NoError(t, err)
 	require.Equal(t, []uint32{positionID}, posIDs)
-	matched, ferr := svc.userCredentialRepo.FindUserCredential(sys, 0,
+	matched, ferr := svc.userCredentialRepo.FindUserCredential(sys,
 		authenticationV1.UserCredential_USERNAME, "usersvc-tx-ok", "CustomP@ss777", false)
 	require.NoError(t, ferr)
 	require.Equal(t, okRow.ID, matched)
@@ -665,7 +649,7 @@ func TestUserServiceSqlite_CreateRollsBackUserWhenCredentialRejected(t *testing.
 	require.Equal(t, 1, countUsersByUsername(t, client, sys, "usersvc-tx-default"))
 	defaultRow, err := client.User.Query().Where(user.UsernameEQ("usersvc-tx-default")).Only(sys)
 	require.NoError(t, err)
-	matched, ferr = svc.userCredentialRepo.FindUserCredential(sys, 0,
+	matched, ferr = svc.userCredentialRepo.FindUserCredential(sys,
 		authenticationV1.UserCredential_USERNAME, "usersvc-tx-default", constants.DefaultUserPassword, false)
 	require.NoError(t, ferr, "给定密码应能通过登录凭证校验")
 	require.Equal(t, defaultRow.ID, matched)
@@ -825,41 +809,15 @@ func countUsersByUsername(t *testing.T, client *ent.Client, ctx context.Context,
 	return n
 }
 
-// TestUserServiceSqlite_CreateIgnoresRequestTenant 单租户：调用方在请求里给的
-// TenantId 被丢弃，用户与凭证一律落在租户 0，可用默认密码在租户 0 校验通过。
-func TestUserServiceSqlite_CreateIgnoresRequestTenant(t *testing.T) {
-	e := newUserServiceForTest(t)
-	systemRoleID := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_T0")
-	e.registerOperator(9001)
-	platformOp := opCtx(e.ctx, 9001, 0, true)
-
-	_, err := e.svc.Create(platformOp, &identityV1.CreateUserRequest{
-		Data: &identityV1.User{
-			TenantId: trans.Ptr(uint32(501)),
-			Username: trans.Ptr("usersvc-forced-t0"),
-			RoleIds:  []uint32{systemRoleID},
-		},
-		Password: trans.Ptr(encryptLoginPassword(t, constants.DefaultUserPassword)),
-	})
-	require.NoError(t, err)
-	require.Len(t, e.stub.creates, 1)
-	require.Nil(t, e.stub.creates[0].Data.TenantId, "请求里的 TenantId 应被丢弃")
-	matched, ferr := e.findCred(t, 0, "usersvc-forced-t0", constants.DefaultUserPassword)
-	require.NoError(t, ferr, "凭证应落在租户 0")
-	require.Equal(t, uint32(66001), matched)
-	_, ferr = e.findCred(t, 501, "usersvc-forced-t0", constants.DefaultUserPassword)
-	require.Error(t, ferr, "不应在请求指定的租户下落凭证")
-}
-
 // TestUserServiceSqlite_UpdatePasswordReset 验证 Update 的密码重置与注入：
 // 无密码路径记录 userRepo.Update（UpdatedBy 注入、update_mask 追加 updated_by、
 // Data.Id 对齐目标）；平台管理员重置密码走真实 ResetCredential（旧失效新生效）；
 // 弱密码被拒。
 func TestUserServiceSqlite_UpdatePasswordReset(t *testing.T) {
 	e := newUserServiceForTest(t)
-	systemRoleID := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_UPDATE")
+	systemRoleID := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_UPDATE")
 
-	e.seedUserSvcCredential(t, nil, 10501, "usersvc-reset-target")
+	e.seedUserSvcCredential(t, 10501, "usersvc-reset-target")
 	// Username 必填：ResetCredential 以目标用户行（而非请求体）的用户名为标识符定位凭证。
 	e.stub.usersByID[10501] = &identityV1.User{Id: trans.Ptr(uint32(10501)), Username: trans.Ptr("usersvc-reset-target")}
 
@@ -896,9 +854,9 @@ func TestUserServiceSqlite_UpdatePasswordReset(t *testing.T) {
 		},
 	})
 	require.NoError(t, err, "平台管理员重置应成功")
-	_, ferr := e.findCred(t, 0, "usersvc-reset-target", "ResetP@ss888")
+	_, ferr := e.findCred(t, "usersvc-reset-target", "ResetP@ss888")
 	require.NoError(t, ferr, "重置后的新密码应通过校验")
-	_, ferr = e.findCred(t, 0, "usersvc-reset-target", constants.DefaultUserPassword)
+	_, ferr = e.findCred(t, "usersvc-reset-target", constants.DefaultUserPassword)
 	require.True(t, authenticationV1.IsInvalidPassword(ferr), "重置前的旧密码应失效")
 
 	// 弱密码重置被拒：复杂度错误经 ResetCredential 原样透传（既有透传范式）。
@@ -920,8 +878,8 @@ func TestUserServiceSqlite_UpdatePasswordReset(t *testing.T) {
 // 集合变化后 Authenticate 失败；列举当前角色失败时仍吊销。其他用户的令牌不受影响。
 func TestUserServiceSqlite_UpdateRoleChangeRevokesTokens(t *testing.T) {
 	e := newUserServiceForTest(t)
-	roleA := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_REVOKE_A")
-	roleB := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_REVOKE_B")
+	roleA := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_REVOKE_A")
+	roleB := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_REVOKE_B")
 
 	const target uint32 = 10701
 	const bystander uint32 = 10702
@@ -1040,20 +998,15 @@ func requireAccessTokenValid(t *testing.T, e *userServiceEnv, access string, val
 func TestUserServiceSqlite_EditUserPassword(t *testing.T) {
 	e := newUserServiceForTest(t)
 	base := context.Background()
-	tenantA := e.seedUserSvcTenant(t, "UserService 改密租户甲", "USERSVC_TENANT_PW_A")
-	tenantB := e.seedUserSvcTenant(t, "UserService 改密租户乙", "USERSVC_TENANT_PW_B")
 
-	e.seedUserSvcCredential(t, nil, 10601, "usersvc-edit-target-platform")
+	e.seedUserSvcCredential(t, 10601, "usersvc-edit-target-platform")
 	// Username 必填：EditUserPassword 以目标用户行的用户名为标识符定位凭证。
 	e.stub.usersByID[10601] = &identityV1.User{Id: trans.Ptr(uint32(10601)), Username: trans.Ptr("usersvc-edit-target-platform")}
 	// 重置密码在事务里先锁目标用户行，库里要有这一行（桩只回放 Get）。
 	e.stub.client.User.Create().SetID(10601).SetUsername("usersvc-edit-target-platform").SaveX(e.ctx)
-	e.seedUserSvcCredential(t, trans.Ptr(tenantB), 10603, "usersvc-edit-target-foreign")
-	e.stub.usersByID[10603] = &identityV1.User{Id: trans.Ptr(uint32(10603)), TenantId: trans.Ptr(tenantB), Username: trans.Ptr("usersvc-edit-target-foreign")}
 
-	// 操作人占位行（下方平台/租户管理员分支用）。
+	// 操作人占位行（下方平台管理员分支用）。
 	e.registerOperator(9001)
-	e.registerOperator(9003)
 
 	// 无操作人。
 	resp, err := e.svc.EditUserPassword(base, &identityV1.EditUserPasswordRequest{UserId: 10601, NewPassword: "x"})
@@ -1067,18 +1020,6 @@ func TestUserServiceSqlite_EditUserPassword(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, resp)
 
-	// 跨租户：租户甲管理员改租户乙用户 → 403。
-	tenantOpA := opCtx(e.ctx, 9003, tenantA, false)
-	resp, err = e.svc.EditUserPassword(tenantOpA, &identityV1.EditUserPasswordRequest{
-		UserId:      10603,
-		NewPassword: encryptLoginPassword(t, "HackedP@ss888"),
-	})
-	require.Error(t, err)
-	require.True(t, adminV1.IsForbidden(err), "跨租户改密应 403")
-	require.Nil(t, resp)
-	_, ferr := e.findCred(t, tenantB, "usersvc-edit-target-foreign", constants.DefaultUserPassword)
-	require.NoError(t, ferr, "跨租户目标密码不应被改动")
-
 	// 平台管理员重置（目标为平台用户）。
 	platformOp := opCtx(e.ctx, 9001, 0, true)
 	_, err = e.svc.EditUserPassword(platformOp, &identityV1.EditUserPasswordRequest{
@@ -1086,9 +1027,9 @@ func TestUserServiceSqlite_EditUserPassword(t *testing.T) {
 		NewPassword: encryptLoginPassword(t, "PlatformP@ss66"),
 	})
 	require.NoError(t, err)
-	_, ferr = e.findCred(t, 0, "usersvc-edit-target-platform", "PlatformP@ss66")
+	_, ferr := e.findCred(t, "usersvc-edit-target-platform", "PlatformP@ss66")
 	require.NoError(t, ferr, "重置后新密码应生效")
-	_, ferr = e.findCred(t, 0, "usersvc-edit-target-platform", constants.DefaultUserPassword)
+	_, ferr = e.findCred(t, "usersvc-edit-target-platform", constants.DefaultUserPassword)
 	require.True(t, authenticationV1.IsInvalidPassword(ferr), "旧密码应失效")
 }
 
@@ -1163,7 +1104,7 @@ func TestUserServiceSqlite_InitSeedsEmptyDB(t *testing.T) {
 	require.Len(t, e.stub.creates, len(constants.DefaultUsers), "默认用户应逐一经仓储创建")
 	require.Len(t, e.stub.assignedRoles, len(constants.DefaultUserRoles), "OneToOne 分支应落默认用户角色关联记录")
 	require.Equal(t, 1, e.credentialCount(t), "默认凭证应落库一行")
-	matched, ferr := e.findCred(t, 0, "admin", constants.DefaultUserPassword)
+	matched, ferr := e.findCred(t, "admin", constants.DefaultUserPassword)
 	require.NoError(t, ferr, "播种凭证应可经默认口令校验")
 	require.Equal(t, uint32(66001), matched, "播种凭证应绑定 Create 返回的用户 ID（overrideUserID）")
 }
@@ -1181,7 +1122,7 @@ func TestUserServiceSqlite_InitReseedsMissingCredentials(t *testing.T) {
 	require.Empty(t, e.stub.creates, "用户表非空不应再建默认用户")
 	require.Empty(t, e.stub.assignedRoles, "不应再落默认用户角色关联记录")
 	require.Equal(t, 1, e.credentialCount(t), "自愈补种应重建默认凭证")
-	matched, ferr := e.findCred(t, 0, "admin", constants.DefaultUserPassword)
+	matched, ferr := e.findCred(t, "admin", constants.DefaultUserPassword)
 	require.NoError(t, ferr)
 	require.Equal(t, uint32(1), matched, "补种凭证应保留种子内的 UserId（overrideUserID=0 路径）")
 }
@@ -1193,7 +1134,7 @@ func TestUserServiceSqlite_CreateDefaultUserCredentialsOverride(t *testing.T) {
 	e := newUserServiceForTest(t)
 	require.NoError(t, e.svc.createDefaultUserCredentials(e.ctx, 2002))
 	require.Equal(t, 1, e.credentialCount(t))
-	matched, ferr := e.findCred(t, 0, "admin", constants.DefaultUserPassword)
+	matched, ferr := e.findCred(t, "admin", constants.DefaultUserPassword)
 	require.NoError(t, ferr)
 	require.Equal(t, uint32(2002), matched, "凭证应绑定显式传入的 overrideUserID")
 }
@@ -1207,8 +1148,8 @@ func TestUserServiceSqlite_InitSeedsAdminPasswordFromEnv(t *testing.T) {
 	e.svc.init()
 
 	require.Equal(t, 1, e.credentialCount(t))
-	_, ferr := e.findCred(t, 0, "admin", "Deploy#Pass2026")
+	_, ferr := e.findCred(t, "admin", "Deploy#Pass2026")
 	require.NoError(t, ferr, "播种凭证应使用环境变量里的初始密码")
-	_, ferr = e.findCred(t, 0, "admin", constants.DefaultUserPassword)
+	_, ferr = e.findCred(t, "admin", constants.DefaultUserPassword)
 	require.Error(t, ferr, "设置了环境变量后公开默认密码不应再能登录")
 }

@@ -13,7 +13,6 @@ import (
 )
 
 // DashboardService 为后台首页分析页提供只读聚合统计。
-// 多租户隔离由 ent Policy + auth 中间件注入的 viewer 自动完成。
 type DashboardService struct {
 	adminV1.DashboardServiceHTTPServer
 

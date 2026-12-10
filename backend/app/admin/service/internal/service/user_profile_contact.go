@@ -206,7 +206,6 @@ func (s *UserProfileService) VerifyContact(ctx context.Context, req *identityV1.
 
 	if err = s.userCredentialRepo.Create(ctx, &authenticationV1.CreateUserCredentialRequest{
 		Data: &authenticationV1.UserCredential{
-			TenantId:       trans.Ptr(operator.GetTenantId()),
 			UserId:         trans.Ptr(operator.GetUserId()),
 			IdentityType:   authenticationV1.UserCredential_EMAIL.Enum(),
 			Identifier:     trans.Ptr(contact),

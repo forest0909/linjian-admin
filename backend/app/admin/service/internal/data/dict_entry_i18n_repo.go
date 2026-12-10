@@ -66,9 +66,9 @@ func (r *DictEntryI18nRepo) init() {
 // (entry_id, language_code) 建不了唯一索引——ent DSL 不支持在从表 Indexes()
 // 中引用边外键列，而 ON CONFLICT 的冲突目标必须精确匹配某个唯一索引，
 // 之前的 OnConflictColumns 写法在 SQLite/PG 下整条被拒、从未生效。
-// 改为查得则更新、查无则插入（经 schema Policy 的 Update/UpdateOne 租户过滤）。
+// 改为查得则更新、查无则插入。
 func (r *DictEntryI18nRepo) Upsert(ctx context.Context,
-	tenantID, operatorID, entryID uint32,
+	operatorID, entryID uint32,
 	langCode string, data *dictV1.DictEntryI18N,
 ) error {
 	now := time.Now()
@@ -85,7 +85,6 @@ func (r *DictEntryI18nRepo) Upsert(ctx context.Context,
 
 	if ent.IsNotFound(err) {
 		return r.entClient.Client().DictEntryI18n.Create().
-			SetTenantID(tenantID).
 			SetLanguageCode(langCode).
 			SetDictEntryID(entryID).
 			SetEntryLabel(data.GetEntryLabel()).
@@ -179,7 +178,7 @@ func (r *DictEntryI18nRepo) CleanByEntryIDs(ctx context.Context, entryIDs []uint
 func (r *DictEntryI18nRepo) ReplaceByEntryID(
 	ctx context.Context,
 	tx *ent.Tx,
-	tenantID, operatorID uint32,
+	operatorID uint32,
 	entryID uint32, items map[string]*dictV1.DictEntryI18N,
 ) (err error) {
 	if err = r.CleanByEntryID(ctx, tx, entryID); err != nil {
@@ -194,7 +193,6 @@ func (r *DictEntryI18nRepo) ReplaceByEntryID(
 	var dictEntryI18nCreates []*ent.DictEntryI18nCreate
 	for langCode, item := range items {
 		dictEntryI18nCreate := tx.DictEntryI18n.Create().
-			SetTenantID(tenantID).
 			SetLanguageCode(langCode).
 			SetDictEntryID(entryID).
 			SetEntryLabel(item.GetEntryLabel()).

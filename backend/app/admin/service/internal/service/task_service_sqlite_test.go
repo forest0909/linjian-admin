@@ -131,13 +131,11 @@ func newTaskServiceForTest(t *testing.T, scheduler TaskScheduler) (*TaskService,
 	return svc, entClient.Client()
 }
 
-// seedTaskRow 经 repo 直落一条任务行（平台上下文 + 显式租户，绕过服务层，
-// 便于单独断言调度行为）。
-func seedTaskRow(t *testing.T, svc *TaskService, ctx context.Context, tenantID uint32, typeName string, typ taskV1.Task_Type, cron string, enable bool) {
+// seedTaskRow 经 repo 直落一条任务行（绕过服务层，便于单独断言调度行为）。
+func seedTaskRow(t *testing.T, svc *TaskService, ctx context.Context, typeName string, typ taskV1.Task_Type, cron string, enable bool) {
 	t.Helper()
 	_, err := svc.taskRepo.Create(ctx, &taskV1.CreateTaskRequest{
 		Data: &taskV1.Task{
-			TenantId: trans.Ptr(tenantID),
 			Type:     trans.Ptr(typ),
 			TypeName: trans.Ptr(typeName),
 			CronSpec: trans.Ptr(cron),
@@ -290,7 +288,7 @@ func TestTaskService_UpdateEnableToggleBackfillsTypeName(t *testing.T) {
 	ctx := enttest.NewSystemContext(context.Background())
 	opCtx := auth.NewContext(ctx, &authenticationV1.UserTokenPayload{UserId: 7})
 
-	seedTaskRow(t, svc, ctx, 0, "tasksvc_reg_type", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
+	seedTaskRow(t, svc, ctx, "tasksvc_reg_type", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
 	rows, err := svc.taskRepo.List(ctx, &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)})
 	require.NoError(t, err)
 	require.Len(t, rows.GetItems(), 1)
@@ -327,7 +325,7 @@ func TestTaskService_UpdateUnregisteredBackfillRejected(t *testing.T) {
 	ctx := enttest.NewSystemContext(context.Background())
 	opCtx := auth.NewContext(ctx, &authenticationV1.UserTokenPayload{UserId: 7})
 
-	seedTaskRow(t, svc, ctx, 0, "tasksvc_unreg_backfill", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
+	seedTaskRow(t, svc, ctx, "tasksvc_unreg_backfill", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
 	rows, err := svc.taskRepo.List(ctx, &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)})
 	require.NoError(t, err)
 	rowID := rows.GetItems()[0].GetId()
@@ -366,7 +364,7 @@ func TestTaskService_DeleteRemovesSchedulerEntry(t *testing.T) {
 	svc, client := newTaskServiceForTest(t, stub)
 	ctx := enttest.NewSystemContext(context.Background())
 
-	seedTaskRow(t, svc, ctx, 0, "tasksvc_del_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
+	seedTaskRow(t, svc, ctx, "tasksvc_del_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
 	rows, err := svc.taskRepo.List(ctx, &paginationV1.PagingRequest{NoPaging: trans.Ptr(true)})
 	require.NoError(t, err)
 	rowID := rows.GetItems()[0].GetId()
@@ -398,7 +396,7 @@ func TestTaskService_ControlTaskGuards(t *testing.T) {
 	opCtx := sysCtx
 
 	// 未知控制类型：取到任务行后按控制类型分派，未知类型 400
-	seedTaskRow(t, svc, sysCtx, 0, "tasksvc_ctl_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
+	seedTaskRow(t, svc, sysCtx, "tasksvc_ctl_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
 	_, err := svc.ControlTask(sysCtx, &taskV1.ControlTaskRequest{
 		TypeName:    "tasksvc_ctl_type",
 		ControlType: taskV1.ControlTaskRequest_ControlType(99),
@@ -414,7 +412,7 @@ func TestTaskService_ControlTaskGuards(t *testing.T) {
 	require.Error(t, err, "查询不存在的任务名应报错")
 
 	// 停用任务：stopTask 拒绝
-	seedTaskRow(t, svc, sysCtx, 0, "tasksvc_disabled_ctl", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
+	seedTaskRow(t, svc, sysCtx, "tasksvc_disabled_ctl", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
 	_, err = svc.ControlTask(opCtx, &taskV1.ControlTaskRequest{
 		TypeName:    "tasksvc_disabled_ctl",
 		ControlType: taskV1.ControlTaskRequest_Stop,
@@ -422,7 +420,7 @@ func TestTaskService_ControlTaskGuards(t *testing.T) {
 	require.EqualError(t, err, "task is not enable", "停用任务的停止应拒绝")
 
 	// 一次性任务（DELAY）停止语义拒绝
-	seedTaskRow(t, svc, sysCtx, 0, "tasksvc_delay_ctl", taskV1.Task_DELAY, "0 */5 * * * *", true)
+	seedTaskRow(t, svc, sysCtx, "tasksvc_delay_ctl", taskV1.Task_DELAY, "0 */5 * * * *", true)
 	_, err = svc.ControlTask(opCtx, &taskV1.ControlTaskRequest{
 		TypeName:    "tasksvc_delay_ctl",
 		ControlType: taskV1.ControlTaskRequest_Stop,
@@ -439,7 +437,7 @@ func TestTaskService_ControlTaskDispatch(t *testing.T) {
 	sysCtx := enttest.NewSystemContext(context.Background())
 	opCtx := sysCtx
 
-	seedTaskRow(t, svc, sysCtx, 0, "tasksvc_ctl_dispatch", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
+	seedTaskRow(t, svc, sysCtx, "tasksvc_ctl_dispatch", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
 
 	_, err := svc.ControlTask(opCtx, &taskV1.ControlTaskRequest{
 		TypeName:    "tasksvc_ctl_dispatch",
@@ -482,28 +480,29 @@ func TestTaskService_ControlTaskDispatch(t *testing.T) {
 // ── StartAll / StopAll / RestartAll ────────────────────────────────────────
 
 // TestTaskService_RestartAllTask 验证 RestartAllTask：只替换用户任务的调度项，
-// 同名 PERIODIC（遗留的多租户行）各自注册、互不覆盖，DELAY 一次性投递，
+// 每条 PERIODIC 各自注册、互不覆盖，DELAY 一次性投递，
 // 系统级审计归档始终只有一个调度项。
 func TestTaskService_RestartAllTask(t *testing.T) {
-	stub := newTaskSchedulerStub("tasksvc_dup_type", "tasksvc_delay_all_type")
+	stub := newTaskSchedulerStub("tasksvc_periodic_a", "tasksvc_periodic_b", "tasksvc_delay_all_type")
 	svc, _ := newTaskServiceForTest(t, stub)
 	sysCtx := enttest.NewSystemContext(context.Background())
 
-	// 两条同名 PERIODIC（分属不同租户规避唯一约束）+ 一条 DELAY
-	seedTaskRow(t, svc, sysCtx, 42, "tasksvc_dup_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
-	seedTaskRow(t, svc, sysCtx, 43, "tasksvc_dup_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
-	seedTaskRow(t, svc, sysCtx, 0, "tasksvc_delay_all_type", taskV1.Task_DELAY, "0 */5 * * * *", true)
+	// 两条 PERIODIC + 一条 DELAY
+	seedTaskRow(t, svc, sysCtx, "tasksvc_periodic_a", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
+	seedTaskRow(t, svc, sysCtx, "tasksvc_periodic_b", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
+	seedTaskRow(t, svc, sysCtx, "tasksvc_delay_all_type", taskV1.Task_DELAY, "0 */5 * * * *", true)
 
 	_, err := svc.StartAllTask(sysCtx, &emptypb.Empty{})
 	require.NoError(t, err)
-	want := []string{task.AuditLogArchiveTaskType, "tasksvc_dup_type", "tasksvc_dup_type"}
+	want := []string{task.AuditLogArchiveTaskType, "tasksvc_periodic_a", "tasksvc_periodic_b"}
+	sort.Strings(want)
 	require.Equal(t, want, stub.liveTypeNames())
 
 	resp, err := svc.RestartAllTask(sysCtx, &emptypb.Empty{})
 	require.NoError(t, err, "RestartAllTask 应成功")
 	require.Equal(t, int32(3), resp.GetCount(),
 		"成功计数应为 3（两条 PERIODIC + DELAY；系统级常驻注册不计入返回值）")
-	require.Equal(t, []string{"tasksvc_dup_type", "tasksvc_dup_type"}, stub.removedPeriodic,
+	require.ElementsMatch(t, []string{"tasksvc_periodic_a", "tasksvc_periodic_b"}, stub.removedPeriodic,
 		"重启只注销用户任务的调度项，系统调度项不动")
 	require.Equal(t, want, stub.liveTypeNames(), "重启后调度项集合不变，系统调度项不重复注册")
 	require.Equal(t, []string{"tasksvc_delay_all_type", "tasksvc_delay_all_type"}, stub.newTask,
@@ -517,7 +516,7 @@ func TestTaskService_StopAllTask(t *testing.T) {
 	svc, _ := newTaskServiceForTest(t, stub)
 	ctx := enttest.NewSystemContext(context.Background())
 
-	seedTaskRow(t, svc, ctx, 0, "tasksvc_stop_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
+	seedTaskRow(t, svc, ctx, "tasksvc_stop_type", taskV1.Task_PERIODIC, "0 */5 * * * *", true)
 	_, err := svc.StartAllTask(ctx, &emptypb.Empty{})
 	require.NoError(t, err)
 
@@ -561,7 +560,7 @@ func TestTaskService_SystemTaskTypesReserved(t *testing.T) {
 	require.Zero(t, n, "拒绝时不落库")
 
 	// 把用户任务改成系统类型
-	seedTaskRow(t, svc, ctx, 0, "tasksvc_user_type", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
+	seedTaskRow(t, svc, ctx, "tasksvc_user_type", taskV1.Task_PERIODIC, "0 */5 * * * *", false)
 	userRow, err := client.Task.Query().Only(ctx)
 	require.NoError(t, err)
 	_, err = svc.Update(opCtx, &taskV1.UpdateTaskRequest{Id: userRow.ID, Data: &taskV1.Task{
@@ -570,7 +569,7 @@ func TestTaskService_SystemTaskTypesReserved(t *testing.T) {
 	require.True(t, adminV1.IsForbidden(err), "改成系统类型应 403，实际 %v", err)
 
 	// 旧版本留下的系统类型行：启动时跳过，不能 Update / Control
-	seedTaskRow(t, svc, ctx, 0, task.AuditLogArchiveTaskType, taskV1.Task_PERIODIC, "* * * * *", true)
+	seedTaskRow(t, svc, ctx, task.AuditLogArchiveTaskType, taskV1.Task_PERIODIC, "* * * * *", true)
 	legacy, err := svc.taskRepo.Get(ctx, &taskV1.GetTaskRequest{QueryBy: &taskV1.GetTaskRequest_TypeName{TypeName: task.AuditLogArchiveTaskType}})
 	require.NoError(t, err)
 

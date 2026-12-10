@@ -51,7 +51,7 @@ var roundTripAlwaysSkip = map[string]string{
 	"updated_at": "repo 取当前时间",
 	"deleted_by": "软删除字段",
 	"deleted_at": "软删除字段",
-	"tenant_id":  "ent 层 Immutable",
+	"tenant_id":  "proto 遗留字段，表上已无此列",
 }
 
 type roundTripCase struct {

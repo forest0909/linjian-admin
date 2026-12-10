@@ -14,7 +14,7 @@ import (
 // 停用（status-only mask）和删除用户都要吊销其全部令牌。修复前两种情况旧 AT 都仍能认证。
 func TestUserServiceSqlite_DisableAndDeleteRevokeTokens(t *testing.T) {
 	e := newUserServiceForTest(t)
-	role := e.seedUserSvcRole(t, nil, permissionV1.Role_SYSTEM, "USERSVC_ROLE_LIFECYCLE")
+	role := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_LIFECYCLE")
 	e.registerOperator(9001)
 	op := opCtx(e.ctx, 9001, 0, true)
 

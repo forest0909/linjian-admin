@@ -20,8 +20,7 @@
 // 安全说明：
 //   - 每个 entClient 独占一个 SQLite 内存库，测试间互不干扰；
 //     t.Cleanup 负责关闭，无需手动清理。
-//   - NewSystemContext 注入平台级 SystemContext（tenant_id=0），
-//     与生产中系统后台任务的身份一致，满足 ent mixin 的多租户隐私规则。
+//   - NewSystemContext 注入平台级 SystemContext，与生产中系统后台任务的身份一致。
 package enttest
 
 import (
@@ -68,8 +67,7 @@ func NewEntClientForTest(t *testing.T) *entCrud.EntClient[*ent.Client] {
 	return entCrud.NewEntClient[*ent.Client](client, drv)
 }
 
-// NewSystemContext 返回注入了平台级 SystemContext 的 context，
-// 满足 ent mixin 多租户隐私规则对 ViewerContext 的强制要求。
+// NewSystemContext 返回注入了平台级 SystemContext 的 context。
 func NewSystemContext(ctx context.Context) context.Context {
 	return viewer.WithSystemContext(ctx)
 }

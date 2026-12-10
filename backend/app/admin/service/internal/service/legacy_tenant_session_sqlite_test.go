@@ -20,24 +20,12 @@ func seedLegacyTenantSession(t *testing.T, e *authSvcEnv) (access, refresh strin
 	t.Helper()
 	pid := e.seedBackendAccessPermission(t)
 	tid := trans.Ptr(uint32(7))
-	rid := e.seedRole(t, tid, permissionV1.Role_TENANT, "tenant:manager", []uint32{pid}, nil, nil)
+	rid := e.seedRole(t, permissionV1.Role_TENANT, "tenant:manager", []uint32{pid}, nil, nil)
 	e.seedStubUser(authSvcTestUserID, tid, authSvcTestUsername, identityV1.User_NORMAL, []uint32{rid})
 	payload := &authenticationV1.UserTokenPayload{UserId: authSvcTestUserID, TenantId: tid, Username: trans.Ptr(authSvcTestUsername)}
 	access, refresh, err := e.svc.authenticator.CreateUserToken(context.Background(), authenticationV1.ClientType_admin, payload)
 	require.NoError(t, err)
 	return access, refresh
-}
-
-// 旧租户的 refresh token 不能再换出新令牌。改动前（审查 R1 探针）会签出 tid=7 的新 access token。
-func TestLegacyTenantRefreshRejected(t *testing.T) {
-	e := newAuthenticationServiceForTest(t)
-	_, rt := seedLegacyTenantSession(t, e)
-
-	resp, err := e.svc.doGrantTypeRefreshToken(context.Background(),
-		&authenticationV1.LoginRequest{ClientType: authenticationV1.ClientType_admin.Enum()}, rt)
-	require.Error(t, err)
-	require.True(t, authenticationV1.IsIncorrectRefreshToken(err), "旧租户续期应按无效 refresh token 拒绝: %v", err)
-	require.Nil(t, resp)
 }
 
 // 旧租户的 access token 在公共校验（REST 中间件的 token checker、导出路由、SSE 都经过）里被拒。

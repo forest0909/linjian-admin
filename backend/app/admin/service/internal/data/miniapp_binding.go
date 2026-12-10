@@ -12,17 +12,16 @@ import (
 
 	"go-wind-admin/app/admin/service/internal/data/ent"
 	"go-wind-admin/app/admin/service/internal/data/ent/predicate"
-	"go-wind-admin/app/admin/service/internal/data/ent/privacy"
 	"go-wind-admin/app/admin/service/internal/data/ent/user"
 	"go-wind-admin/app/admin/service/internal/data/ent/usercredential"
 )
 
 // 微信小程序绑定（openid → 用户）存在 sys_user_credentials 里，一行一个绑定：
 // identity_type=SOCIAL_OAUTH，provider=wechat_miniapp，provider_account_id=identifier=openid，
-// credential_type=OAUTH_TOKEN，status=ENABLED，tenant_id=0。credential 字段不设置
+// credential_type=OAUTH_TOKEN，status=ENABLED。credential 字段不设置
 // （schema 的 NotEmpty 不接受空串）。不记 UnionID，不写 extra_info。
 //
-// 「一个 openid 只对应一个用户」由唯一索引 (tenant_id, provider, provider_account_id) 保证。
+// 「一个 openid 只对应一个用户」由唯一索引 (provider, provider_account_id) 保证。
 // 绑定就是小程序的长期凭证：令牌过期后凭它静默续期，下线就是删掉它。
 
 // MiniappProvider 绑定行的 provider 值。
@@ -65,8 +64,7 @@ type MiniappBindCheck struct {
 // miniappLoginContext 两个公开的微信登录接口没有登录身份，查询按登录的方式放行。
 // 只用于本文件里条件写死的查询。
 func miniappLoginContext(ctx context.Context) context.Context {
-	ctx = viewer.WithContext(ctx, viewer.NewNoopContext())
-	return privacy.DecisionContext(ctx, privacy.Allow)
+	return viewer.WithContext(ctx, viewer.NewNoopContext())
 }
 
 // miniappBindingQuery 按已验证的 openid 查「能用来登录的」绑定，条件写死：只认 ENABLED 的行。
@@ -80,7 +78,6 @@ func miniappBindingQuery(client *ent.Client, openid string) *ent.UserCredentialQ
 // 只能撞索引，得不到明确的冲突。能不能登录是另一回事，由 miniappBindingQuery 管。
 func miniappBindingOwnerQuery(client *ent.Client, openid string) *ent.UserCredentialQuery {
 	return client.UserCredential.Query().Where(
-		usercredential.TenantIDEQ(0),
 		usercredential.IdentityTypeEQ(usercredential.IdentityTypeSocialOauth),
 		usercredential.ProviderEQ(MiniappProvider),
 		usercredential.ProviderAccountIDEQ(openid),
@@ -88,7 +85,7 @@ func miniappBindingOwnerQuery(client *ent.Client, openid string) *ent.UserCreden
 }
 
 // miniappBindingIndex 保证「一个 openid 只对应一个用户」的唯一索引。
-const miniappBindingIndex = "idx_sys_user_cred_tenant_provider_account"
+const miniappBindingIndex = "idx_sys_user_cred_provider_account"
 
 // isMiniappBindingConflict err 是不是撞了 openid 的唯一索引（别的事务刚插入了同一个 openid）。
 // 其他约束错误不算：它们不是归属冲突，不能走「重读归属」那条路。
@@ -206,7 +203,6 @@ func (r *UserCredentialRepo) bindMiniappInTx(ctx context.Context, userID uint32,
 	case ent.IsNotFound(err):
 		created, cerr := tx.UserCredential.Create().
 			SetUserID(userID).
-			SetTenantID(0).
 			SetIdentityType(usercredential.IdentityTypeSocialOauth).
 			SetIdentifier(openid).
 			SetCredentialType(usercredential.CredentialTypeOauthToken).
@@ -304,7 +300,6 @@ func (r *UserCredentialRepo) IssueUnderUserLock(ctx context.Context, userID uint
 			Where(
 				usercredential.IDEQ(guard.BindingID),
 				usercredential.UserIDEQ(userID),
-				usercredential.TenantIDEQ(0),
 				usercredential.ProviderEQ(MiniappProvider),
 				usercredential.StatusEQ(usercredential.StatusEnabled),
 			).
@@ -334,7 +329,6 @@ func (r *UserCredentialRepo) IssueUnderUserLock(ctx context.Context, userID uint
 func (r *UserCredentialRepo) ListMiniappBindings(ctx context.Context, userID uint32) ([]*MiniappBinding, error) {
 	entities, err := r.entClient.Client().UserCredential.Query().
 		Where(
-			usercredential.TenantIDEQ(0),
 			usercredential.UserIDEQ(userID),
 			usercredential.IdentityTypeEQ(usercredential.IdentityTypeSocialOauth),
 			usercredential.ProviderEQ(MiniappProvider),
@@ -362,7 +356,7 @@ type MiniappUnbindGuard struct {
 }
 
 // DeleteMiniappBinding 删除一条绑定。一个事务里：锁目标用户行，按 guard 复核，再删除。
-// 删除条件同时限定用户、绑定 ID、provider 和租户：拿别的用户的绑定 ID 来删，影响 0 行，
+// 删除条件同时限定用户、绑定 ID 和 provider：拿别的用户的绑定 ID 来删，影响 0 行，
 // 没有任何绑定被删。删除 0 行也算成功（幂等）。
 //
 // 复核放在锁里：授权读到的数据范围和角色与删除在同一把锁下，中间不会被并发的角色提升或
@@ -420,7 +414,6 @@ func (r *UserCredentialRepo) DeleteMiniappBinding(ctx context.Context, userID, b
 		Where(
 			usercredential.IDEQ(bindingID),
 			usercredential.UserIDEQ(userID),
-			usercredential.TenantIDEQ(0),
 			usercredential.ProviderEQ(MiniappProvider),
 		).
 		Exec(sysCtx); err != nil {
@@ -441,7 +434,6 @@ func deleteMiniappBindingsInTx(ctx context.Context, tx *ent.Tx, userID uint32) e
 	_, err := tx.UserCredential.Delete().
 		Where(
 			usercredential.UserIDEQ(userID),
-			usercredential.TenantIDEQ(0),
 			usercredential.ProviderEQ(MiniappProvider),
 		).
 		Exec(viewer.WithSystemContext(ctx))
@@ -453,7 +445,6 @@ func passwordSnapshotInTx(ctx context.Context, tx *ent.Tx, userID uint32) (strin
 	entity, err := tx.UserCredential.Query().
 		Select(usercredential.FieldCredential).
 		Where(
-			usercredential.TenantIDEQ(0),
 			usercredential.UserIDEQ(userID),
 			usercredential.IdentityTypeEQ(usercredential.IdentityTypeUsername),
 		).

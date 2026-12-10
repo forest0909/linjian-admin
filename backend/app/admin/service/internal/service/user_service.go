@@ -339,9 +339,6 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 	}
 
 	req.Data.CreatedBy = trans.Ptr(operator.UserId)
-	// 单租户：用户固定落在租户 0，不接受调用方指定租户
-	req.Data.TenantId = nil
-
 	var roleIds []uint32
 	if len(req.Data.GetRoleIds()) > 0 {
 		roleIds = req.Data.GetRoleIds()
@@ -418,8 +415,7 @@ func (s *UserService) Create(ctx context.Context, req *identityV1.CreateUserRequ
 			userCreateCredentialHook()
 		}
 		if err = s.userCredentialRepo.CreateWithTx(ctx, tx, &authenticationV1.UserCredential{
-			UserId:   user.Id,
-			TenantId: user.TenantId,
+			UserId: user.Id,
 
 			IdentityType: authenticationV1.UserCredential_USERNAME.Enum(),
 			Identifier:   req.Data.Username,
@@ -497,9 +493,6 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 	}
 
 	req.Data.Id = trans.Ptr(req.GetId())
-
-	// 单租户：用户固定落在租户 0，不接受调用方指定租户
-	req.Data.TenantId = nil
 
 	var roleIds []uint32
 	if len(req.Data.GetRoleIds()) > 0 {
@@ -580,7 +573,6 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 
 	resetsPassword := len(req.GetPassword()) > 0
 	if resetsPassword {
-		// 跨租户防护：非平台超级管理员重置密码前，校验目标用户真实租户。
 		// 防 IDOR：必须用 DB 中的目标用户名，而非请求体里可伪造的 username，
 		// 保证重置目标与请求 id 严格一致（避免 id=甲 + username=乙 实际重置了乙）。
 		targetUser, gerr := s.userRepo.Get(ctx, &identityV1.GetUserRequest{
@@ -588,11 +580,6 @@ func (s *UserService) Update(ctx context.Context, req *identityV1.UpdateUserRequ
 		})
 		if gerr != nil {
 			return nil, gerr
-		}
-		if !operator.GetIsPlatformAdmin() && targetUser.GetTenantId() != operator.GetTenantId() {
-			s.log.Errorf(ctx, "operator [%d] (tenant %d) has no permission to reset password of cross-tenant user [%d] (tenant %d)",
-				operator.GetUserId(), operator.GetTenantId(), targetUser.GetId(), targetUser.GetTenantId())
-			return nil, adminV1.ErrorForbidden("no permission to reset password of user in other tenant")
 		}
 		targetUsername := targetUser.GetUsername()
 		targetID, newPassword := req.GetId(), req.GetPassword()
@@ -784,7 +771,7 @@ func (s *UserService) Delete(ctx context.Context, req *identityV1.DeleteUserRequ
 	// 禁止删除默认超级管理员：初始化时创建的平台级 admin（恒为 id=1，
 	// 即便后续改名也由 id 兜底保护）。误删会导致系统失去超级管理员且无法自动重建。
 	if target.GetId() == 1 ||
-		(target.GetUsername() == constants.DefaultAdminUserName && target.GetTenantId() == 0) {
+		target.GetUsername() == constants.DefaultAdminUserName {
 		s.log.Errorf(ctx, "operator [%d] attempted to delete default admin user [%d]",
 			operator.GetUserId(), target.GetId())
 		return nil, adminV1.ErrorBadRequest("default admin cannot be deleted")
@@ -829,13 +816,6 @@ func (s *UserService) EditUserPassword(ctx context.Context, req *identityV1.Edit
 	})
 	if err != nil {
 		return nil, err
-	}
-
-	// 跨租户防护：非平台超级管理员只能重置本租户用户的密码
-	if !operator.GetIsPlatformAdmin() && u.GetTenantId() != operator.GetTenantId() {
-		s.log.Errorf(ctx, "operator [%d] (tenant %d) has no permission to reset password of cross-tenant user [%d] (tenant %d)",
-			operator.GetUserId(), operator.GetTenantId(), u.GetId(), u.GetTenantId())
-		return nil, adminV1.ErrorForbidden("no permission to reset password of user in other tenant")
 	}
 
 	// 权限上限：不能给权限比自己高的账号重置密码。检查和改密在同一个事务里，
@@ -899,9 +879,9 @@ func (s *UserService) createDefaultUser(ctx context.Context) error {
 		}
 
 	case constants.UserTenantRelationOneToMany:
-		// 创建默认用户租户关联关系
+		// 创建默认用户成员关系
 		for _, membership := range constants.DefaultMemberships {
-			if err = s.membershipRepo.AssignTenantMembershipWith(ctx, membership); err != nil {
+			if err = s.membershipRepo.AssignMembershipWith(ctx, membership); err != nil {
 				s.log.Errorf(ctx, "create default user membership err: %v", err)
 				return err
 			}

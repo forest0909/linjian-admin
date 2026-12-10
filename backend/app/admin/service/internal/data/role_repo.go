@@ -417,7 +417,6 @@ func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissio
 	}
 
 	builder := tx.Role.Create().
-		SetNillableTenantID(data.TenantId).
 		SetNillableName(data.Name).
 		SetNillableCode(data.Code).
 		SetNillableSortOrder(data.SortOrder).
@@ -447,7 +446,6 @@ func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissio
 	// 创建角色元数据
 	if err = r.roleMetadataRepo.Create(ctx, tx, &permissionV1.RoleMetadata{
 		RoleId:     trans.Ptr(ret.ID),
-		TenantId:   data.TenantId,
 		CreatedBy:  data.CreatedBy,
 		IsTemplate: trans.Ptr(false),
 		SyncPolicy: permissionV1.RoleMetadata_AUTO.Enum(),
@@ -460,18 +458,17 @@ func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissio
 	// 分配权限到角色
 	if len(data.Permissions) > 0 {
 		if err = r.assignPermissionsToRole(ctx, tx,
-			data.GetTenantId(), data.GetCreatedBy(),
+			data.GetCreatedBy(),
 			ret.ID, data.Permissions); err != nil {
 			r.log.Errorf(ctx, "assign permissions to role failed: %s", err.Error())
 			return nil, permissionV1.ErrorInternalServerError("assign permissions to role failed")
 		}
 	}
 
-	// 分配组织单元授权到角色（SELECTED_UNITS 档位的自定义单元集；
-	// 仓库侧校验单元与角色同租户，跨租户注入直接拒绝）
+	// 分配组织单元授权到角色（SELECTED_UNITS 档位的自定义单元集；仓库侧校验单元都存在）
 	if len(data.OrgUnits) > 0 {
 		if err = r.roleOrgUnitRepo.AssignOrgUnits(ctx, tx,
-			data.GetTenantId(), data.GetCreatedBy(),
+			data.GetCreatedBy(),
 			ret.ID, data.OrgUnits); err != nil {
 			r.log.Errorf(ctx, "assign org units to role failed: %s", err.Error())
 			return nil, permissionV1.ErrorInternalServerError("assign org units to role failed")
@@ -481,7 +478,7 @@ func (r *RoleRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *permissio
 	// 写入字段权限配置（黑名单语义的隐藏字段集）
 	if len(data.FieldPermissions) > 0 {
 		if err = r.roleFieldPermissionRepo.ReplaceFieldPermissions(ctx, tx,
-			data.GetTenantId(), data.GetCreatedBy(),
+			data.GetCreatedBy(),
 			ret.ID, data.FieldPermissions); err != nil {
 			r.log.Errorf(ctx, "assign field permissions to role failed: %s", err.Error())
 			return nil, permissionV1.ErrorInternalServerError("assign field permissions to role failed")
@@ -564,9 +561,8 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 		wantFieldPermissions = req.Data.GetFieldPermissions()
 	}
 
-	var entity *permissionV1.Role
 	builder := tx.Role.UpdateOneID(req.GetId())
-	entity, err = r.repository.UpdateOne(ctx, builder, req.Data, req.GetUpdateMask(),
+	_, err = r.repository.UpdateOne(ctx, builder, req.Data, req.GetUpdateMask(),
 		func(dto *permissionV1.Role) {
 			builder.
 				SetNillableName(req.Data.Name).
@@ -601,10 +597,9 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 	}
 
 	// 处理权限关联：只要用户提交了权限项（含清空场景），即整体替换角色的权限。
-	// 使用 entity.GetTenantId() 避免 SYSTEM 角色（TenantId 为 nil）解引用 panic。
 	if updatePermissions {
 		if err = r.rolePermissionRepo.ReplacePermissions(ctx, tx,
-			entity.GetTenantId(), req.Data.GetUpdatedBy(),
+			req.Data.GetUpdatedBy(),
 			req.GetId(), wantPermissions); err != nil {
 			r.log.Errorf(ctx, "assign permissions to role failed: %s", err.Error())
 			return permissionV1.ErrorInternalServerError("assign permissions to role failed")
@@ -612,10 +607,9 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 	}
 
 	// 处理组织单元关联：只要用户提交了单元集（含清空场景），即整体替换。
-	// 跨租户单元由仓库侧校验拒绝。
 	if updateOrgUnits {
 		if err = r.roleOrgUnitRepo.ReplaceOrgUnits(ctx, tx,
-			entity.GetTenantId(), req.Data.GetUpdatedBy(),
+			req.Data.GetUpdatedBy(),
 			req.GetId(), wantOrgUnits); err != nil {
 			r.log.Errorf(ctx, "assign org units to role failed: %s", err.Error())
 			return permissionV1.ErrorInternalServerError("assign org units to role failed")
@@ -625,7 +619,7 @@ func (r *RoleRepo) Update(ctx context.Context, req *permissionV1.UpdateRoleReque
 	// 处理字段权限配置：只要用户提交了 fieldPermissions（含清空场景），即整体替换。
 	if updateFieldPermissions {
 		if err = r.roleFieldPermissionRepo.ReplaceFieldPermissions(ctx, tx,
-			entity.GetTenantId(), req.Data.GetUpdatedBy(),
+			req.Data.GetUpdatedBy(),
 			req.GetId(), wantFieldPermissions); err != nil {
 			r.log.Errorf(ctx, "replace field permissions of role failed: %s", err.Error())
 			return permissionV1.ErrorInternalServerError("replace field permissions of role failed")
@@ -720,11 +714,11 @@ func (r *RoleRepo) ListPermissionIDsByRoleCodes(ctx context.Context, roleCodes [
 
 // assignPermissionsToRole 分配权限给角色
 func (r *RoleRepo) assignPermissionsToRole(ctx context.Context, tx *ent.Tx,
-	tenantID, operatorID uint32,
+	operatorID uint32,
 	roleID uint32,
 	permissionIDs []uint32,
 ) error {
-	return r.rolePermissionRepo.AssignPermissions(ctx, tx, tenantID, operatorID, roleID, permissionIDs)
+	return r.rolePermissionRepo.AssignPermissions(ctx, tx, operatorID, roleID, permissionIDs)
 }
 
 // GetRolePermissionApiIDs 获取角色关联的权限API资源ID列表

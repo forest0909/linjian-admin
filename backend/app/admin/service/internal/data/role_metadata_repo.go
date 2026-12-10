@@ -76,7 +76,6 @@ func (r *RoleMetadataRepo) init() {
 
 func (r *RoleMetadataRepo) Create(ctx context.Context, tx *ent.Tx, data *permissionV1.RoleMetadata) error {
 	err := tx.RoleMetadata.Create().
-		SetNillableTenantID(data.TenantId).
 		SetRoleID(data.GetRoleId()).
 		SetNillableIsTemplate(data.IsTemplate).
 		SetNillableTemplateFor(data.TemplateFor).
@@ -96,7 +95,6 @@ func (r *RoleMetadataRepo) Create(ctx context.Context, tx *ent.Tx, data *permiss
 func (r *RoleMetadataRepo) Upsert(ctx context.Context, data *permissionV1.RoleMetadata) error {
 	now := time.Now()
 	builder := r.entClient.Client().RoleMetadata.Create().
-		SetNillableTenantID(data.TenantId).
 		SetRoleID(data.GetRoleId()).
 		SetNillableIsTemplate(data.IsTemplate).
 		SetNillableTemplateFor(data.TemplateFor).
@@ -108,12 +106,9 @@ func (r *RoleMetadataRepo) Upsert(ctx context.Context, data *permissionV1.RoleMe
 		SetCustomOverrides(data.CustomOverrides).
 		SetCreatedAt(now).
 		SetNillableCreatedBy(data.CreatedBy).
-		// 冲突目标必须与 schema 唯一索引 idx_role_metadata_tenant_role
-		// (tenant_id, role_id) 的复合列精确一致，只写 role_id 会被
-		// SQLite/PG 以 "ON CONFLICT clause does not match any UNIQUE
-		// constraint" 整条拒绝，Upsert 从未生效过。
+		// 冲突目标必须与 schema 唯一索引 idx_role_metadata_role (role_id) 的列精确一致，
+		// 否则 SQLite/PG 以 "ON CONFLICT clause does not match any UNIQUE constraint" 整条拒绝。
 		OnConflictColumns(
-			rolemetadata.FieldTenantID,
 			rolemetadata.FieldRoleID,
 		).
 		AddTemplateVersion(1).

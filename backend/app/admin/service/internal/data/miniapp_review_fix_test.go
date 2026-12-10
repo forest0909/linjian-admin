@@ -45,7 +45,7 @@ func TestBindMiniapp_ConflictRereadAfterRollback_SingleConn(t *testing.T) {
 			cm, ok := m.(*ent.UserCredentialMutation)
 			if ok && m.Op().Is(ent.OpCreate) && injected.CompareAndSwap(false, true) {
 				cm.Client().UserCredential.Create().
-					SetUserID(b).SetTenantID(0).
+					SetUserID(b).
 					SetIdentityType(usercredential.IdentityTypeSocialOauth).SetIdentifier(openid).
 					SetCredentialType(usercredential.CredentialTypeOauthToken).
 					SetIsPrimary(false).SetStatus(usercredential.StatusEnabled).
@@ -78,7 +78,7 @@ func TestIsMiniappBindingConflict(t *testing.T) {
 
 	create := func(uid uint32, openid string) error {
 		return client.UserCredential.Create().
-			SetUserID(uid).SetTenantID(0).
+			SetUserID(uid).
 			SetIdentityType(usercredential.IdentityTypeSocialOauth).SetIdentifier(openid).
 			SetCredentialType(usercredential.CredentialTypeOauthToken).
 			SetIsPrimary(false).SetStatus(usercredential.StatusEnabled).
@@ -104,7 +104,7 @@ func TestIsMiniappBindingConflict(t *testing.T) {
 func TestChangeCredential_ColdPolicyCache_SingleConn(t *testing.T) {
 	ur, cr := newUserAndCredentialRepoSqlite(t)
 	sys := enttest.NewSystemContext(context.Background())
-	uid := createUserWithPassword(t, ur, cr, sys, 0, "policy-user", "OldPass@1234")
+	uid := createUserWithPassword(t, ur, cr, sys, "policy-user", "OldPass@1234")
 
 	// 清空配置缓存，保证读策略时一定要查库。
 	coolDown := func() {
@@ -146,7 +146,7 @@ func TestIssueUnderUserLock_Reconfirms(t *testing.T) {
 	mobile := "13800000001"
 	uid := client.User.Create().SetUsername("issue-user").SetMobile(mobile).SaveX(sys).ID
 	client.UserCredential.Create().
-		SetUserID(uid).SetTenantID(0).
+		SetUserID(uid).
 		SetIdentityType(usercredential.IdentityTypeUsername).SetIdentifier("issue-user").
 		SetCredentialType(usercredential.CredentialTypePasswordHash).SetCredential("hash-1").
 		SetIsPrimary(true).SetStatus(usercredential.StatusEnabled).

@@ -477,7 +477,7 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 
 func (e *roleGrantEnv) createOrgUnit(t *testing.T, tenantID uint32, name string) uint32 {
 	t.Helper()
-	row, err := e.client.OrgUnit.Create().SetName(name).SetTenantID(tenantID).Save(e.sys)
+	row, err := e.client.OrgUnit.Create().SetName(name).Save(e.sys)
 	require.NoError(t, err)
 	return row.ID
 }

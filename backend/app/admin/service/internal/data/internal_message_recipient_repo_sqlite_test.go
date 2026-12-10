@@ -39,12 +39,11 @@ func newInternalMessageRecipientRepoSqlite(t *testing.T) *InternalMessageRecipie
 	return repo
 }
 
-func TestInternalMessageRecipientInboxListSqlite_TenantZeroStaysOwn(t *testing.T) {
+func TestInternalMessageRecipientInboxListSqlite_StaysOwn(t *testing.T) {
 	repo := newInternalMessageRecipientRepoSqlite(t)
 	sysCtx := enttest.NewSystemContext(context.Background())
 	for _, uid := range []uint32{11, 12} {
 		_, err := repo.Create(sysCtx, &internalMessageV1.InternalMessageRecipient{
-			TenantId:        trans.Ptr(uint32(0)),
 			MessageId:       trans.Ptr(uint32(1)),
 			RecipientUserId: trans.Ptr(uid),
 			Status:          internalMessageV1.InternalMessageRecipient_RECEIVED.Enum(),
@@ -206,66 +205,6 @@ func TestInternalMessageRecipientRepoSqlite_EnumReadback(t *testing.T) {
 	}
 }
 
-// TestInternalMessageRecipientTenantSqlite 锁定收件行 tenant_id 的三条真实语义。
-//
-// 为什么要跑出来而不是读代码：repo 统一写 SetNillableTenantID(req.TenantId)，
-// 但落库结果取决于 viewer 而不取决于调用方是否"记得传"——go-crud TenantPrivacy 在
-// Create 上分平台/租户两套行为，留空时由 ent 的 DefaultTenantID=0 兜底。
-// 全员广播在 asynq handler 里以 SystemContext 运行，一旦不显式传收件用户的租户，
-// 整批收件行会静默落到 0，收件人（租户用户）的查询被租户谓词过滤后一行也读不到——
-// 不报错、不丢日志。本测试同时是 InternalMessageService 广播路径传租户的回归护栏。
-func TestInternalMessageRecipientTenantSqlite(t *testing.T) {
-	repo := newInternalMessageRecipientRepoSqlite(t)
-	sysCtx := enttest.NewSystemContext(context.Background())
-	tenantCtx := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(1, 5, 0, "", nil))
-
-	newRecipient := func(messageID, recipientUserID uint32, tenantID *uint32) *internalMessageV1.InternalMessageRecipient {
-		return &internalMessageV1.InternalMessageRecipient{
-			TenantId:        tenantID,
-			MessageId:       trans.Ptr(messageID),
-			RecipientUserId: trans.Ptr(recipientUserID),
-			Status:          internalMessageV1.InternalMessageRecipient_RECEIVED.Enum(),
-		}
-	}
-
-	listAs := func(t *testing.T, uid uint32) map[uint32]bool {
-		t.Helper()
-		// 收件箱读取被服务端钉成"viewer 自己的收件行"（见 repo.List 的归属谓词），
-		// 所以这里必须按要读的那个人构造 viewer，而不是只给租户。
-		ctx := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uint64(uid), 5, 0, "", nil))
-		inbox, err := repo.List(ctx, &paginationV1.PagingRequest{})
-		require.NoError(t, err)
-		seen := make(map[uint32]bool, len(inbox.GetItems()))
-		for _, item := range inbox.GetItems() {
-			seen[item.GetRecipientUserId()] = true
-		}
-		return seen
-	}
-
-	t.Run("平台上下文留空落0且租户读者读不到", func(t *testing.T) {
-		created, err := repo.Create(sysCtx, newRecipient(101, 201, nil))
-		require.NoError(t, err)
-		require.Equal(t, uint32(0), created.GetTenantId(), "SystemContext 下未显式传租户 → 落 DefaultTenantID=0")
-		require.False(t, listAs(t, 201)[201], "tenant_id=0 的收件行对租户 5 不可见（这就是广播丢投递的机理）")
-	})
-
-	t.Run("平台上下文显式传租户被尊重", func(t *testing.T) {
-		created, err := repo.Create(sysCtx, newRecipient(102, 202, trans.Ptr(uint32(5))))
-		require.NoError(t, err)
-		require.Equal(t, uint32(5), created.GetTenantId(), "平台/系统上下文应尊重显式设置（广播修复依赖此行为）")
-		require.True(t, listAs(t, 202)[202], "带正确租户的收件行必须对租户 5 的收件箱可见")
-		require.False(t, listAs(t, 999)[202],
-			"同租户、换一个收件人就读不到：归属谓词由服务端给出，不依赖调用方传 recipient_user_id")
-	})
-
-	t.Run("租户上下文强制覆盖为本租户", func(t *testing.T) {
-		created, err := repo.Create(tenantCtx, newRecipient(103, 203, trans.Ptr(uint32(9))))
-		require.NoError(t, err)
-		require.Equal(t, uint32(5), created.GetTenantId(),
-			"非平台上下文传他租户会被强制覆盖为当前租户——定向路径显式传值只是冗余，不是防线")
-	})
-}
-
 // TestInternalMessageRecipientInboxWritesSqlite 钉住收件箱三个写口（标已读 / 改状态 / 从收件箱删除）
 // 的归属：user_id 是别人的时候，别人的行碰不到。
 //
@@ -279,7 +218,7 @@ func TestInternalMessageRecipientTenantSqlite(t *testing.T) {
 //     伤不到目标用户，但会作用在自己身上。选"缩回"而不是"报错"，是因为三端合法调用方传的
 //     都是自己的 id，加一条错误码等于给 React 收件箱新增文案与分支。
 //
-// 系统上下文和平台管理员角色仍可按指定用户操作。tenant_id == 0 的普通用户不行。
+// 系统上下文和平台管理员角色仍可按指定用户操作，普通用户不行。
 func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 	// 每个子测试起一个干净库：断言读的是"另一个人的行有没有被动过"，共享库会互相污染。
 	newEnv := func(t *testing.T) (*InternalMessageRecipientRepo, uint32, uint32) {
@@ -290,9 +229,7 @@ func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 
 		var ownID, otherID uint32
 		for _, uid := range []uint32{201, 202} {
-			// 显式带 tenant_id=5：同租户两个用户才是本洞的前提（跨租户早有 TenantMutationGuard）。
 			created, err := repo.Create(sysCtx, &internalMessageV1.InternalMessageRecipient{
-				TenantId:        trans.Ptr(uint32(5)),
 				MessageId:       trans.Ptr(uint32(101)),
 				RecipientUserId: trans.Ptr(uid),
 				Status:          internalMessageV1.InternalMessageRecipient_RECEIVED.Enum(),
@@ -410,7 +347,7 @@ func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 		))
 		other, _ := statusOf(t, repo, otherID)
 		require.Equal(t, entInternalMessageRecipient.StatusReceived, other,
-			"tenant_id == 0 不是收件箱放行条件")
+			"别人的收件行不随本人已读")
 	})
 
 	t.Run("系统上下文仍可代客", func(t *testing.T) {
@@ -440,10 +377,10 @@ func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 	})
 }
 
-// TestInternalMessageRecipientInboxWritesSqlite_TenantZero 租户 0 上 A、B 各有一行。
+// TestInternalMessageRecipientInboxWritesSqlite_TwoUsers A、B 各有一行。
 // 普通用户 A 的三个写口碰不到 B；空 ids 只改或删 A。平台管理员和系统上下文可以按 B 操作，
 // 包括空 ids 整箱删除。
-func TestInternalMessageRecipientInboxWritesSqlite_TenantZero(t *testing.T) {
+func TestInternalMessageRecipientInboxWritesSqlite_TwoUsers(t *testing.T) {
 	const userA uint32 = 31
 	const userB uint32 = 32
 
@@ -454,7 +391,6 @@ func TestInternalMessageRecipientInboxWritesSqlite_TenantZero(t *testing.T) {
 		var idA, idB uint32
 		for _, uid := range []uint32{userA, userB} {
 			created, err := repo.Create(sysCtx, &internalMessageV1.InternalMessageRecipient{
-				TenantId:        trans.Ptr(uint32(0)),
 				MessageId:       trans.Ptr(uint32(1)),
 				RecipientUserId: trans.Ptr(uid),
 				Status:          internalMessageV1.InternalMessageRecipient_RECEIVED.Enum(),

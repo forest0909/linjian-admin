@@ -188,7 +188,6 @@ func (r *DictEntryRepo) Create(ctx context.Context, req *dictV1.CreateDictEntryR
 	})
 
 	builder := tx.DictEntry.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetEntryValue(req.Data.GetEntryValue()).
 		SetNillableNumericValue(req.Data.NumericValue).
 		SetNillableIsEnabled(req.Data.IsEnabled).
@@ -215,7 +214,7 @@ func (r *DictEntryRepo) Create(ctx context.Context, req *dictV1.CreateDictEntryR
 		if err = r.i18n.ReplaceByEntryID(
 			ctx,
 			tx,
-			req.Data.GetTenantId(), req.Data.GetCreatedBy(),
+			req.Data.GetCreatedBy(),
 			entity.ID,
 			req.Data.I18N,
 		); err != nil {
@@ -299,7 +298,6 @@ func (r *DictEntryRepo) Update(ctx context.Context, req *dictV1.UpdateDictEntryR
 		if err = r.i18n.ReplaceByEntryID(
 			ctx,
 			tx,
-			req.Data.GetTenantId(),
 			req.Data.GetUpdatedBy(),
 			dto.GetId(),
 			i18n,

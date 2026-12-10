@@ -111,7 +111,6 @@ func (r *InternalMessageRecipientRepo) List(ctx context.Context, req *pagination
 	builder := r.entClient.Client().InternalMessageRecipient.Query()
 
 	// 收件箱按"我自己的"来读。查询条件来自调用方，不钉住 recipient_user_id 就能翻别人的收件记录。
-	// 单租户下所有用户的 tenant_id 都是 0，不能再用 IsPlatformContext 放行。
 	// 归属谓词和调用方条件是 AND。调用方若把 recipient_user_id 写成别人，交集是空表。
 	if uid, restrict := inboxRestrictToViewer(ctx); restrict {
 		builder.Where(internalmessagerecipient.RecipientUserIDEQ(uid))
@@ -165,7 +164,6 @@ func (r *InternalMessageRecipientRepo) Create(ctx context.Context, req *internal
 	}
 
 	builder := r.entClient.Client().InternalMessageRecipient.Create().
-		SetNillableTenantID(req.TenantId).
 		SetNillableMessageID(req.MessageId).
 		SetNillableRecipientUserID(req.RecipientUserId).
 		SetNillableStatus(r.statusConverter.ToEntity(req.Status)).
@@ -205,7 +203,6 @@ func (r *InternalMessageRecipientRepo) CreateBulk(ctx context.Context, reqs []*i
 		builders := make([]*ent.InternalMessageRecipientCreate, 0, end-start)
 		for _, req := range reqs[start:end] {
 			builders = append(builders, r.entClient.Client().InternalMessageRecipient.Create().
-				SetNillableTenantID(req.TenantId).
 				SetNillableMessageID(req.MessageId).
 				SetNillableRecipientUserID(req.RecipientUserId).
 				SetNillableStatus(r.statusConverter.ToEntity(req.Status)).
@@ -238,9 +235,7 @@ func (r *InternalMessageRecipientRepo) CreateBulk(ctx context.Context, reqs []*i
 // `if (!data.id || !data.messageId) return`。缺 id 会让整场广播在 ele 端不弹桌面通知、
 // 未读数不涨、列表不插入，且不报任何错（与 P1 修掉的 encoding/json snake_case 缺陷同一形态）。
 // 因此广播落库后按页回读一次主键再推送：一页一条 SELECT，代价可忽略。
-//
-// 租户语义：查询经 ent 租户隐私层，调用方 ctx 的 viewer 决定可见范围——广播的收件行正是
-// 同一 viewer 落库的，回读范围与写入范围天然一致。
+
 func (r *InternalMessageRecipientRepo) IdsByMessageAndRecipients(ctx context.Context, messageID uint32, userIDs []uint32) (map[uint32]uint32, error) {
 	if messageID == 0 || len(userIDs) == 0 {
 		return nil, nil
@@ -333,7 +328,7 @@ func (r *InternalMessageRecipientRepo) Delete(ctx context.Context, id uint32) er
 //
 // 系统上下文不钉：广播和异步任务要按指定用户读写。
 // 平台管理员角色不钉：用户详情页要按指定用户看收件箱。
-// 其余登录用户一律钉住。tenant_id == 0 在单租户下是所有人，不是放行条件。
+// 其余登录用户一律钉住。
 func inboxRestrictToViewer(ctx context.Context) (uint32, bool) {
 	vc, ok := viewer.FromContext(ctx)
 	if !ok || vc.IsSystemContext() || inboxCallerIsPlatformAdmin(ctx) {

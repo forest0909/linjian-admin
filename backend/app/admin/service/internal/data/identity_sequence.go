@@ -19,7 +19,7 @@ const (
 	// 因此撞 sys_permission_menus_pkey。启动同步之前先对齐，序列被外部回拨后也能自愈。
 	identityTablePermissionMenus = "sys_permission_menus"
 	identityTablePermissionApis  = "sys_permission_apis"
-	// 旧库升级时遗留租户配置的清理会删除角色授权行（升级步骤 v1，purgeLegacyTenantConfig）
+	// 旧库升级时已删除的升级步骤 v1 删过角色授权行，旧库的序列可能落后
 	identityTableRolePermissions = "sys_role_permissions"
 )
 

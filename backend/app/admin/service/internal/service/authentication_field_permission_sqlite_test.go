@@ -67,7 +67,7 @@ func TestAggregateHiddenFields_TenantZeroOrdinaryHasUserEmail(t *testing.T) {
 	roleID := seedHiddenEmailRole(t, client, ctx, svc, "HFS_T0_USER_EMAIL")
 	payload := &authenticationV1.UserTokenPayload{}
 
-	svc.aggregateHiddenFields(ctx, 0, []uint32{roleID}, payload)
+	svc.aggregateHiddenFields(ctx, []uint32{roleID}, payload)
 
 	require.Equal(t, []string{"User.email"}, payload.GetHiddenFields(),
 		"tenantID==0 的普通用户应把角色隐藏字段写入令牌")
@@ -84,14 +84,14 @@ func TestAggregateHiddenFields_PlatformAdminEmpty(t *testing.T) {
 
 	t.Run("tenant0", func(t *testing.T) {
 		payload := &authenticationV1.UserTokenPayload{IsPlatformAdmin: trans.Ptr(true)}
-		svc.aggregateHiddenFields(ctx, 0, []uint32{roleID}, payload)
+		svc.aggregateHiddenFields(ctx, []uint32{roleID}, payload)
 		require.Empty(t, payload.GetHiddenFields(), "tenantID==0 的平台管理员隐藏字段应为空")
 		require.True(t, payload.GetIsPlatformAdmin())
 	})
 
 	t.Run("tenantNonZero", func(t *testing.T) {
 		payload := &authenticationV1.UserTokenPayload{IsPlatformAdmin: trans.Ptr(true)}
-		svc.aggregateHiddenFields(ctx, 7, []uint32{roleID}, payload)
+		svc.aggregateHiddenFields(ctx, []uint32{roleID}, payload)
 		require.Empty(t, payload.GetHiddenFields(),
 			"平台管理员在非 0 租户也不聚合；这条在 tenantID==0 短路回退后会失败")
 	})
@@ -104,7 +104,7 @@ func TestFieldPermissionUser_ListClearsEmailFromTenantZeroToken(t *testing.T) {
 	ctx := enttest.NewSystemContext(context.Background())
 	roleID := seedHiddenEmailRole(t, client, ctx, svc, "HFS_T0_DECORATOR_EMAIL")
 	payload := &authenticationV1.UserTokenPayload{}
-	svc.aggregateHiddenFields(ctx, 0, []uint32{roleID}, payload)
+	svc.aggregateHiddenFields(ctx, []uint32{roleID}, payload)
 	require.Equal(t, []string{"User.email"}, payload.GetHiddenFields())
 
 	inner := &innerUserServiceStub{}

@@ -176,7 +176,6 @@ func (r *OperationAuditLogRepo) Create(ctx context.Context, req *auditV1.CreateO
 
 	builder := r.entClient.Client().OperationAuditLog.
 		Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetNillableUserID(req.Data.UserId).
 		SetNillableUsername(req.Data.Username).
 		SetNillableResourceType(req.Data.ResourceType).

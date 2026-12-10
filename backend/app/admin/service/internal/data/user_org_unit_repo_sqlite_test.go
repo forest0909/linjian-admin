@@ -64,7 +64,7 @@ func TestUserOrgUnitRepoSqlite_AssignListAndClean(t *testing.T) {
 	// 断言失败（Goexit）时回滚，避免残留写锁阻塞后续测试。
 	defer func() { _ = tx.Rollback() }()
 	require.NoError(t, repo.AssignUserOrgUnits(ctx, tx2, testUserID, []*identityV1.UserOrgUnit{
-		// 两行 is_primary 取不同值：sys_user_org_units 上 (tenant_id, user_id, is_primary)
+		// 两行 is_primary 取不同值：sys_user_org_units 上 (user_id, is_primary)
 		// 是唯一索引，同主键的两行会被唯一约束拒绝。
 		{UserId: trans.Ptr(testUserID), OrgUnitId: trans.Ptr(testUnitA), IsPrimary: trans.Ptr(false), Status: trans.Ptr(identityV1.UserOrgUnit_ACTIVE)},
 		{UserId: trans.Ptr(testUserID), OrgUnitId: trans.Ptr(testUnitB), IsPrimary: trans.Ptr(true), Status: trans.Ptr(identityV1.UserOrgUnit_ACTIVE)},
@@ -125,7 +125,7 @@ func TestUserOrgUnitRepoSqlite_RemoveAndCleanByOrgUnit(t *testing.T) {
 	// 断言失败（Goexit）时回滚，避免残留写锁阻塞后续测试。
 	defer func() { _ = tx.Rollback() }()
 	require.NoError(t, repo.AssignUserOrgUnits(ctx, tx, testUserID, []*identityV1.UserOrgUnit{
-		// 两行 is_primary 取不同值：sys_user_org_units 上 (tenant_id, user_id, is_primary)
+		// 两行 is_primary 取不同值：sys_user_org_units 上 (user_id, is_primary)
 		// 是唯一索引，同主键的两行会被唯一约束拒绝。
 		{UserId: trans.Ptr(testUserID), OrgUnitId: trans.Ptr(testUnitA), IsPrimary: trans.Ptr(false), Status: trans.Ptr(identityV1.UserOrgUnit_ACTIVE)},
 		{UserId: trans.Ptr(testUserID), OrgUnitId: trans.Ptr(testUnitB), IsPrimary: trans.Ptr(true), Status: trans.Ptr(identityV1.UserOrgUnit_ACTIVE)},

@@ -174,7 +174,6 @@ func (r *UserRoleRepo) AssignUserRoles(ctx context.Context, tx *ent.Tx, userID u
 
 		rm := tx.UserRole.
 			Create().
-			SetNillableTenantID(data.TenantId).
 			SetUserID(userID).
 			SetRoleID(data.GetRoleId()).
 			SetNillableStatus(r.statusConverter.ToEntity(data.Status)).
@@ -196,7 +195,6 @@ func (r *UserRoleRepo) AssignUserRoles(ctx context.Context, tx *ent.Tx, userID u
 
 	return nil
 }
-
 
 // ListRoleIDsByUserIDs 一次查出多个用户的role ID，按用户分组（不排除过期关联，与 ListRoleIDs(…, false) 同口径）。
 // 给用户列表用：以前逐个用户调 ListRoleIDs，一页 100 个用户就是 100 次查询。
@@ -221,6 +219,7 @@ func (r *UserRoleRepo) ListRoleIDsByUserIDs(ctx context.Context, userIDs []uint3
 	}
 	return result, nil
 }
+
 // ListRoleIDs 获取用户关联的角色ID列表
 func (r *UserRoleRepo) ListRoleIDs(ctx context.Context, userID uint32, excludeExpired bool) ([]uint32, error) {
 	if userID == 0 {

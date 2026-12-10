@@ -17,7 +17,6 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	"go-wind-admin/app/admin/service/internal/data"
-	"go-wind-admin/app/admin/service/internal/data/ent/privacy"
 
 	ktransport "github.com/go-kratos/kratos/v2/transport"
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
@@ -220,9 +219,6 @@ func NewAuthenticationService(
 func (s *AuthenticationService) resetContextForLogin(ctx context.Context) context.Context {
 	// 没有 viewer 信息，使用空的 NoopContext
 	ctx = viewer.WithContext(ctx, viewer.NewNoopContext())
-	// 绕过隐私保护中间件
-	ctx = privacy.DecisionContext(ctx, privacy.Allow)
-
 	return ctx
 }
 
@@ -262,7 +258,7 @@ func containsPermission(perms []string, target string) bool {
 }
 
 // authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne 一对一用户-租户关系的授权与丰富
-func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx context.Context, userID, tenantID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
+func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx context.Context, userID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
 	hasBackendAccess := false
 
 	// 获取角色 ID 列表。停用角色不参与后台访问、角色码、管理员标志、数据范围和隐藏字段。
@@ -312,32 +308,20 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 	fillAdminFlags(tokenPayload, roleCodes)
 
 	// 聚合角色级数据范围配置进令牌（dss/dsu 轨道；语义见 aggregateDataScopes）。
-	s.aggregateDataScopes(ctx, tokenPayload.GetTenantId(), userID, roleIDs, tokenPayload)
+	s.aggregateDataScopes(ctx, userID, roleIDs, tokenPayload)
 	// 聚合角色级字段权限配置进令牌（hfs 轨道；fillAdminFlags 已先置位，语义见 aggregateHiddenFields）。
-	s.aggregateHiddenFields(ctx, tokenPayload.GetTenantId(), roleIDs, tokenPayload)
+	s.aggregateHiddenFields(ctx, roleIDs, tokenPayload)
 
 	return nil
 }
 
 // authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany 一对多用户-租户关系的授权与丰富
-func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany(ctx context.Context, userID, tenantID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
-	var memberships []*identityV1.Membership
-	if tenantID > 0 {
-		// 指定租户
-		membership, err := s.membershipRepo.GetMembershipByUserTenant(ctx, userID, tenantID)
-		if err != nil {
-			s.log.Errorf(ctx, "get user [%d] membership for tenant [%d] failed [%s]", userID, tenantID, err.Error())
-			return authenticationV1.ErrorForbidden("insufficient authority")
-		}
-		memberships = []*identityV1.Membership{membership}
-	} else {
-		var err error
-		// 获取所有活跃成员身份
-		memberships, err = s.membershipRepo.GetUserActiveMemberships(ctx, userID)
-		if err != nil || len(memberships) == 0 {
-			s.log.Errorf(ctx, "list user [%d] active memberships failed [%v]", userID, err)
-			return authenticationV1.ErrorForbidden("insufficient authority")
-		}
+func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany(ctx context.Context, userID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
+	// 获取所有活跃成员身份
+	memberships, err := s.membershipRepo.GetUserActiveMemberships(ctx, userID)
+	if err != nil || len(memberships) == 0 {
+		s.log.Errorf(ctx, "list user [%d] active memberships failed [%v]", userID, err)
+		return authenticationV1.ErrorForbidden("insufficient authority")
 	}
 
 	hasBackendAccess := false
@@ -393,21 +377,21 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 	fillAdminFlags(tokenPayload, roleCodes)
 
 	// 聚合角色级数据范围配置进令牌（dss/dsu 轨道；语义见 aggregateDataScopes）。
-	s.aggregateDataScopes(ctx, tokenPayload.GetTenantId(), userID, validRoleIDs, tokenPayload)
+	s.aggregateDataScopes(ctx, userID, validRoleIDs, tokenPayload)
 	// 聚合角色级字段权限配置进令牌（hfs 轨道；fillAdminFlags 已先置位，语义见 aggregateHiddenFields）。
-	s.aggregateHiddenFields(ctx, tokenPayload.GetTenantId(), validRoleIDs, tokenPayload)
+	s.aggregateHiddenFields(ctx, validRoleIDs, tokenPayload)
 
 	return nil
 }
 
 // authorizeAndEnrichUserTokenPayload 授权并丰富用户令牌载荷
-func (s *AuthenticationService) authorizeAndEnrichUserTokenPayload(ctx context.Context, userID, tenantID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
+func (s *AuthenticationService) authorizeAndEnrichUserTokenPayload(ctx context.Context, userID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
 	switch constants.DefaultUserTenantRelationType {
 	case constants.UserTenantRelationOneToOne:
-		return s.authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx, userID, tenantID, tokenPayload)
+		return s.authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx, userID, tokenPayload)
 
 	case constants.UserTenantRelationOneToMany:
-		return s.authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany(ctx, userID, tenantID, tokenPayload)
+		return s.authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany(ctx, userID, tokenPayload)
 
 	default:
 		s.log.Errorf(ctx, "unsupported user-tenant relation type: %d", constants.DefaultUserTenantRelationType)
@@ -422,7 +406,7 @@ func (s *AuthenticationService) resolveUserAuthority(ctx context.Context, user *
 		return authenticationV1.ErrorForbidden("user is disabled")
 	}
 
-	if err := s.authorizeAndEnrichUserTokenPayload(ctx, user.GetId(), user.GetTenantId(), tokenPayload); err != nil {
+	if err := s.authorizeAndEnrichUserTokenPayload(ctx, user.GetId(), tokenPayload); err != nil {
 		return err
 	}
 
@@ -443,13 +427,10 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, authenticationV1.ErrorInvalidCaptcha("invalid or missing captcha")
 	}
 
-	// 单租户：登录只认租户 0。旧库里遗留的 tenant_id>0 用户与凭证一律查不到。
-	const tenantID uint32 = 0
-
 	// ===== identifier 智能解析：输入含 @ 视为 email、纯数字视为 mobile， =====
 	// ===== 经 user 表反查得到真实 username 后仍走 USERNAME 维度凭证校验。
 	// 未命中时原样返回，交由凭证校验走统一失败路径（防枚举）；mobile 多行歧义直接拒绝。
-	if resolved, _, rerr := s.userRepo.FindUsernameByIdentifier(ctx, tenantID, username); rerr != nil {
+	if resolved, _, rerr := s.userRepo.FindUsernameByIdentifier(ctx, username); rerr != nil {
 		return nil, rerr
 	} else if resolved != username {
 		username = resolved
@@ -478,7 +459,7 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 	var appUserID uint32
 	if isApp {
 		var lerr error
-		if appUserID, lerr = s.userCredentialRepo.LookupCredentialUserID(ctx, tenantID, authenticationV1.UserCredential_USERNAME, username); lerr != nil {
+		if appUserID, lerr = s.userCredentialRepo.LookupCredentialUserID(ctx, authenticationV1.UserCredential_USERNAME, username); lerr != nil {
 			return nil, lerr
 		}
 		// 没找到用户时不读：后面的凭证校验会走统一的失败路径。
@@ -490,12 +471,12 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		}
 	}
 
-	// ===== 凭证校验：在租户 0 范围内查单条凭证并校验密码 =====
+	// ===== 凭证校验：查单条凭证并校验密码 =====
 	// 注意用解析后的 username 局部变量（可能是 email/mobile 反查所得），而非 req 原始输入
 	var matchedUserID uint32
 	var passwordSnapshot string
 	var err error
-	matchedUserID, passwordSnapshot, err = s.userCredentialRepo.FindUserCredentialWithSnapshot(ctx, tenantID, authenticationV1.UserCredential_USERNAME, username, req.GetPassword(), true)
+	matchedUserID, passwordSnapshot, err = s.userCredentialRepo.FindUserCredentialWithSnapshot(ctx, authenticationV1.UserCredential_USERNAME, username, req.GetPassword(), true)
 	if err != nil {
 		// 服务端日志保留真实原因（USER_NOT_FOUND / USER_FREEZE / INVALID_PASSWORD），便于运维排查
 		s.log.Errorf(ctx, "verify user credential failed for username [%s]: %s", logUsername, err.Error())
@@ -511,19 +492,12 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 		return nil, normalizeLoginVerifyError(err)
 	}
 
-	// 获取用户信息（按凭证归属的 user_id 精确查找，避免同 identifier 多租户歧义）
+	// 获取用户信息（按凭证归属的 user_id 精确查找）
 	var user *identityV1.User
 	user, err = s.userRepo.Get(ctx, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: matchedUserID}})
 	if err != nil {
 		s.log.Errorf(ctx, "get user by id [%d] failed [%s]", matchedUserID, err.Error())
 		return nil, err
-	}
-
-	// 纵深防御：凭证行与用户行都必须属于租户 0，否则按用户名或密码错误拒绝
-	if user.GetTenantId() != tenantID {
-		s.log.Errorf(ctx, "tenant mismatch for user [%d]: credential tenant [%d] vs user tenant [%d]",
-			matchedUserID, tenantID, user.GetTenantId())
-		return nil, authenticationV1.ErrorInvalidPassword("invalid username or password")
 	}
 
 	tokenPayload := &authenticationV1.UserTokenPayload{
@@ -657,9 +631,7 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 	}
 
 	// 本端点在鉴权白名单内（refresh token 独立鉴权），ctx 无 auth 中间件注入的
-	// ViewerContext，而下方 userRepo.Get 等查询走 ent privacy（缺 viewer 直接 500
-	// "missing ViewerContext"）。uid 来自已验签的自描述 JWT 且按主键精确查询，
-	// 注入系统级 viewer 查询不会越权。
+	// ViewerContext。uid 来自已验签的自描述 JWT 且按主键精确查询，注入系统级 viewer 查询不会越权。
 	ctx = viewer.WithSystemContext(ctx)
 
 	// 获取用户信息
@@ -670,12 +642,6 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 	})
 	if err != nil {
 		return nil, err
-	}
-	// 单租户：旧租户（tenant_id>0）的用户不能再用升级前的 refresh token 续期。
-	// 旧 RT 已在 VerifyRefreshToken 里原子轮换掉，这里拒绝后会话随之结束。
-	if user.GetTenantId() != 0 {
-		s.log.Errorf(ctx, "refresh rejected: user [%d] belongs to removed tenant [%d]", user.GetId(), user.GetTenantId())
-		return nil, authenticationV1.ErrorIncorrectRefreshToken("invalid refresh token")
 	}
 
 	tokenPayload := &authenticationV1.UserTokenPayload{

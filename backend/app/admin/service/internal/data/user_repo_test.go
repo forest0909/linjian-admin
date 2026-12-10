@@ -162,15 +162,12 @@ func TestCopier(t *testing.T) {
 		entMsg.Nickname = trans.Ptr("NickName")
 		entMsg.Realname = trans.Ptr("RealName")
 		entMsg.Email = trans.Ptr("test@gmail.com")
-		entMsg.TenantID = trans.Ptr(uint32(2))
 
 		_ = copier.Copy(&protoMsg, entMsg)
 		assert.Equal(t, protoMsg.GetUsername(), *entMsg.Username)
 		assert.Equal(t, protoMsg.GetNickname(), *entMsg.Nickname)
 		assert.Equal(t, protoMsg.GetRealname(), *entMsg.Realname)
 		assert.Equal(t, protoMsg.GetEmail(), *entMsg.Email)
-		// GetTenantId() 返回值类型，与指针比较恒不等，需解引用
-		assert.Equal(t, protoMsg.GetTenantId(), *entMsg.TenantID)
 		assert.Equal(t, protoMsg.GetId(), entMsg.ID)
 	}
 

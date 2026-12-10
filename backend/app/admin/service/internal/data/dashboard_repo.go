@@ -34,8 +34,6 @@ type TrendRow struct {
 }
 
 // DashboardRepo 聚合多张表做只读统计。
-// 多租户隔离由 ent Policy 的 EvalQuery 在 prepareQuery 阶段自动注入，
-// HTTP 请求经 auth 中间件已注入 viewer，因此这里不需要手动 where tenant_id。
 type DashboardRepo struct {
 	entClient *entCrud.EntClient[*ent.Client]
 	log       *bLogger.Helper
@@ -54,7 +52,7 @@ func startOfToday() time.Time {
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 }
 
-// CountActiveUsers 统计用户总数（软删/租户隔离由 ent Policy 自动处理）。
+// CountActiveUsers 统计用户总数。
 func (r *DashboardRepo) CountActiveUsers(ctx context.Context) (int, error) {
 	count, err := r.entClient.Client().User.Query().Count(ctx)
 	if err != nil {

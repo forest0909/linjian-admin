@@ -170,7 +170,7 @@ func (e *credWriteEnv) seedUser(t *testing.T, username, mobile string, roleIDs .
 	for _, rid := range roleIDs {
 		e.client.UserRole.Create().SetUserID(id).SetRoleID(rid).SaveX(e.sys)
 	}
-	e.userSvcEn.seedUserSvcCredential(t, nil, id, username)
+	e.userSvcEn.seedUserSvcCredential(t, id, username)
 	return id
 }
 
@@ -559,7 +559,7 @@ func TestAdminCredentialWrite_PrivilegeCeiling(t *testing.T) {
 		t.Helper()
 		require.Equal(t, oldMobile, f.e.mobile(t, f.target))
 		require.Equal(t, "old-nick", f.e.nickname(t, f.target))
-		_, err := f.e.userSvcEn.findCred(t, 0, "target", constants.DefaultUserPassword)
+		_, err := f.e.userSvcEn.findCred(t, "target", constants.DefaultUserPassword)
 		require.NoError(t, err, "目标用户的密码不应被改动")
 		roleIDs, err := f.e.users.userRepo.ListRoleIDsByUserID(f.e.sys, f.target)
 		require.NoError(t, err)
@@ -645,7 +645,7 @@ func TestAdminCredentialWrite_PrivilegeCeiling(t *testing.T) {
 			UserId: peer, NewPassword: encryptLoginPassword(t, "PeerNewP@ss66"),
 		})
 		require.NoError(t, err)
-		_, err = f.e.userSvcEn.findCred(t, 0, "peer", "PeerNewP@ss66")
+		_, err = f.e.userSvcEn.findCred(t, "peer", "PeerNewP@ss66")
 		require.NoError(t, err)
 
 		_, err = f.e.users.Update(f.opCtx, &identityV1.UpdateUserRequest{
@@ -655,7 +655,7 @@ func TestAdminCredentialWrite_PrivilegeCeiling(t *testing.T) {
 			Password:   trans.Ptr(encryptLoginPassword(t, "PeerNewP@ss77")),
 		})
 		require.NoError(t, err)
-		_, err = f.e.userSvcEn.findCred(t, 0, "peer", "PeerNewP@ss77")
+		_, err = f.e.userSvcEn.findCred(t, "peer", "PeerNewP@ss77")
 		require.NoError(t, err)
 	})
 
@@ -728,7 +728,7 @@ func TestAdminCredentialWrite_RoleElevatedConcurrently(t *testing.T) {
 		t.Helper()
 		require.Equal(t, oldMobile, f.e.mobile(t, f.target))
 		require.Equal(t, "old-nick", f.e.nickname(t, f.target))
-		_, err := f.e.userSvcEn.findCred(t, 0, "target", constants.DefaultUserPassword)
+		_, err := f.e.userSvcEn.findCred(t, "target", constants.DefaultUserPassword)
 		require.NoError(t, err, "目标用户的密码不应被改动")
 	}
 
@@ -782,7 +782,7 @@ func TestAdminCredentialWrite_RoleElevatedConcurrently(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.Equal(t, "13900000002", f.e.mobile(t, f.target))
-		_, err = f.e.userSvcEn.findCred(t, 0, "target", "TargetNewP@ss66")
+		_, err = f.e.userSvcEn.findCred(t, "target", "TargetNewP@ss66")
 		require.NoError(t, err)
 		_, err = f.e.users.EditUserPassword(f.opCtx, &identityV1.EditUserPasswordRequest{
 			UserId: f.target, NewPassword: encryptLoginPassword(t, "TargetNewP@ss77"),

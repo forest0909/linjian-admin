@@ -108,7 +108,7 @@ func (s *authSvcUserRepoStub) ListRoleIDsByUserID(_ context.Context, userID uint
 	return s.roleIDsByUser[userID], nil
 }
 
-func (s *authSvcUserRepoStub) FindUsernameByIdentifier(_ context.Context, _ uint32, identifier string) (string, uint32, error) {
+func (s *authSvcUserRepoStub) FindUsernameByIdentifier(_ context.Context, identifier string) (string, uint32, error) {
 	if s.findIdentifierErr != nil {
 		return "", 0, s.findIdentifierErr
 	}
@@ -235,10 +235,9 @@ func (e *authSvcEnv) seedBackendAccessPermission(t *testing.T) uint32 {
 	return permIDs[0]
 }
 
-// seedRole 落库一个角色（可选绑定权限/数据范围/字段权限）并按 (tenant, code) 反查 ID。
+// seedRole 落库一个角色（可选绑定权限/数据范围/字段权限）并按 code 反查 ID。
 func (e *authSvcEnv) seedRole(
 	t *testing.T,
-	tenantID *uint32,
 	roleType permissionV1.Role_Type,
 	roleCode string,
 	permIDs []uint32,
@@ -247,7 +246,6 @@ func (e *authSvcEnv) seedRole(
 ) uint32 {
 	t.Helper()
 	data := &permissionV1.Role{
-		TenantId:    tenantID,
 		Name:        trans.Ptr("AuthSvc 角色 " + roleCode),
 		Code:        trans.Ptr(roleCode),
 		Status:      permissionV1.Role_ON.Enum(),
@@ -262,29 +260,24 @@ func (e *authSvcEnv) seedRole(
 	}
 	require.NoError(t, e.svc.roleRepo.Create(e.ctx, &permissionV1.CreateRoleRequest{Data: data}))
 
-	var wantTenant uint32
-	if tenantID != nil {
-		wantTenant = *tenantID
-	}
 	listResp, err := e.svc.roleRepo.List(e.ctx, &paginationV1.PagingRequest{})
 	require.NoError(t, err)
 	for _, item := range listResp.GetItems() {
-		if item.GetCode() == roleCode && item.GetTenantId() == wantTenant {
+		if item.GetCode() == roleCode {
 			return item.GetId()
 		}
 	}
-	t.Fatalf("角色 (%d, %s) 未在列表中反查到", wantTenant, roleCode)
+	t.Fatalf("角色 %s 未在列表中反查到", roleCode)
 	return 0
 }
 
 // seedCredential 落库一条 USERNAME/PASSWORD_HASH 凭证（bcrypt 哈希经
 // prepareCredential 复杂度校验后入库）。
-func (e *authSvcEnv) seedCredential(t *testing.T, tenantID *uint32, userID uint32, identifier string, status authenticationV1.UserCredential_Status) {
+func (e *authSvcEnv) seedCredential(t *testing.T, userID uint32, identifier string, status authenticationV1.UserCredential_Status) {
 	t.Helper()
 	require.NoError(t, e.svc.userCredentialRepo.Create(e.ctx, &authenticationV1.CreateUserCredentialRequest{
 		Data: &authenticationV1.UserCredential{
 			UserId:         trans.Ptr(userID),
-			TenantId:       tenantID,
 			IdentityType:   authenticationV1.UserCredential_USERNAME.Enum(),
 			Identifier:     trans.Ptr(identifier),
 			CredentialType: authenticationV1.UserCredential_PASSWORD_HASH.Enum(),
@@ -416,43 +409,6 @@ func TestAuthSvcSqlite_LoginCaptchaGate(t *testing.T) {
 	require.Nil(t, resp)
 }
 
-// TestAuthSvcSqlite_LoginOnlyTenantZero 单租户登录：请求里没有租户编号，
-// 只认租户 0 的凭证与用户。旧库遗留的 tenant_id>0 凭证查不到，凭证与用户行租户
-// 不一致也按用户名或密码错误拒绝（不再有 INVALID_TENANT）。
-func TestAuthSvcSqlite_LoginOnlyTenantZero(t *testing.T) {
-	e := newAuthenticationServiceForTest(t)
-	base := context.Background()
-
-	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, "AUTHSVC_ROLE_T0", []uint32{permID}, nil, nil)
-
-	// 租户 0 的用户：不带任何租户信息即可登录，载荷租户为 0。
-	e.seedCredential(t, nil, 7600, "authsvc-t0-user", authenticationV1.UserCredential_ENABLED)
-	e.seedStubUser(7600, nil, "authsvc-t0-user", identityV1.User_NORMAL, []uint32{roleID})
-	ctx0, req0 := e.loginHappyReq(t, base, "authsvc-t0-user", constants.DefaultUserPassword)
-	resp, err := e.svc.Login(ctx0, req0)
-	require.NoError(t, err, "租户 0 用户应能直接登录")
-	require.NotEmpty(t, resp.GetAccessToken())
-
-	// 旧库遗留：凭证落在租户 5。
-	e.seedCredential(t, trans.Ptr(uint32(5)), 7601, "authsvc-legacy-user", authenticationV1.UserCredential_ENABLED)
-	e.seedStubUser(7601, trans.Ptr(uint32(5)), "authsvc-legacy-user", identityV1.User_NORMAL, []uint32{roleID})
-	ctx1, req1 := e.loginHappyReq(t, base, "authsvc-legacy-user", constants.DefaultUserPassword)
-	resp, err = e.svc.Login(ctx1, req1)
-	require.Error(t, err)
-	require.True(t, authenticationV1.IsInvalidPassword(err), "租户 5 的遗留凭证不应命中")
-	require.Nil(t, resp)
-
-	// 凭证在租户 0，但用户行在租户 5（纵深防御）。
-	e.seedCredential(t, nil, 7602, "authsvc-mismatch-user", authenticationV1.UserCredential_ENABLED)
-	e.seedStubUser(7602, trans.Ptr(uint32(5)), "authsvc-mismatch-user", identityV1.User_NORMAL, []uint32{roleID})
-	ctx2, req2 := e.loginHappyReq(t, base, "authsvc-mismatch-user", constants.DefaultUserPassword)
-	resp, err = e.svc.Login(ctx2, req2)
-	require.Error(t, err)
-	require.True(t, authenticationV1.IsInvalidPassword(err), "凭证/用户租户不一致应按用户名或密码错误拒绝")
-	require.Nil(t, resp)
-}
-
 // TestAuthSvcSqlite_LoginCredentialFailures 验证凭证校验的防枚举归一：
 // 凭证不存在 / 密码错误 / email 标识符（GetUsername 为空）/ 凭证停用 / 用户行缺失，
 // 一律对外归一为 INVALID_PASSWORD（真实原因仅留服务端日志）。
@@ -469,8 +425,8 @@ func TestAuthSvcSqlite_LoginCredentialFailures(t *testing.T) {
 
 	// 凭证存在但密码错误。
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
 	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 	ctx2, req2 := e.loginHappyReq(t, base, authSvcTestUsername, "WrongP@ss9999")
 	resp, err = e.svc.Login(ctx2, req2)
@@ -488,7 +444,7 @@ func TestAuthSvcSqlite_LoginCredentialFailures(t *testing.T) {
 	require.Nil(t, resp)
 
 	// 凭证停用（ENABLED 之外的状态按不存在处理）。
-	e.seedCredential(t, nil, 7602, "authsvc-disabled-cred", authenticationV1.UserCredential_DISABLED)
+	e.seedCredential(t, 7602, "authsvc-disabled-cred", authenticationV1.UserCredential_DISABLED)
 	e.seedStubUser(7602, nil, "authsvc-disabled-cred", identityV1.User_NORMAL, []uint32{roleID})
 	ctx4, req4 := e.loginHappyReq(t, base, "authsvc-disabled-cred", constants.DefaultUserPassword)
 	resp, err = e.svc.Login(ctx4, req4)
@@ -497,7 +453,7 @@ func TestAuthSvcSqlite_LoginCredentialFailures(t *testing.T) {
 	require.Nil(t, resp)
 
 	// 凭证校验通过但用户行缺失（stub 不回放该用户）→ 错误原样透传。
-	e.seedCredential(t, nil, 7603, "authsvc-no-user-row", authenticationV1.UserCredential_ENABLED)
+	e.seedCredential(t, 7603, "authsvc-no-user-row", authenticationV1.UserCredential_ENABLED)
 	ctx5, req5 := e.loginHappyReq(t, base, "authsvc-no-user-row", constants.DefaultUserPassword)
 	resp, err = e.svc.Login(ctx5, req5)
 	require.Error(t, err, "用户行缺失应报错而非放行")
@@ -513,8 +469,8 @@ func TestAuthSvcSqlite_LoginFullPlatformChain(t *testing.T) {
 	base := context.Background()
 
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
 	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 
 	// 先来一次错误密码：失败计数自增到 1。
@@ -573,8 +529,8 @@ func TestAuthSvcSqlite_LoginRateLimiterLockout(t *testing.T) {
 	base := context.Background()
 
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
 	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 
 	for i := 0; i < 5; i++ {
@@ -604,8 +560,8 @@ func TestAuthSvcSqlite_LoginRateLimiterAliasCannotBypass(t *testing.T) {
 	base := context.Background()
 
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
 	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 	const email = "alias@example.com"
 	e.stub.aliases = map[string]string{email: authSvcTestUsername}
@@ -635,7 +591,6 @@ func TestAuthSvcSqlite_RoleScopeLoginChain(t *testing.T) {
 	permID := e.seedBackendAccessPermission(t)
 	scopedRoleID := e.seedRole(
 		t,
-		nil,
 		permissionV1.Role_SYSTEM,
 		"AUTHSVC_ROLE_SELF",
 		[]uint32{permID},
@@ -644,7 +599,7 @@ func TestAuthSvcSqlite_RoleScopeLoginChain(t *testing.T) {
 			{Resource: "User", HiddenFields: []string{"email", "mobile"}},
 		},
 	)
-	e.seedCredential(t, nil, 7401, "authsvc-scoped-user", authenticationV1.UserCredential_ENABLED)
+	e.seedCredential(t, 7401, "authsvc-scoped-user", authenticationV1.UserCredential_ENABLED)
 	e.seedStubUser(7401, nil, "authsvc-scoped-user", identityV1.User_NORMAL, []uint32{scopedRoleID})
 
 	ctx, req := e.loginHappyReq(t, base, "authsvc-scoped-user", constants.DefaultUserPassword)
@@ -677,13 +632,13 @@ func TestAuthSvcSqlite_AuthorizationDeniedBranches(t *testing.T) {
 	base := context.Background()
 
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	noPermRoleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, "AUTHSVC_ROLE_NO_PERM", nil, nil, nil)
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	noPermRoleID := e.seedRole(t, permissionV1.Role_SYSTEM, "AUTHSVC_ROLE_NO_PERM", nil, nil, nil)
 	require.NotZero(t, noPermRoleID)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
-	e.seedCredential(t, nil, 7605, "authsvc-norole-user", authenticationV1.UserCredential_ENABLED)
-	e.seedCredential(t, nil, 7606, "authsvc-noperm-user", authenticationV1.UserCredential_ENABLED)
-	e.seedCredential(t, nil, 7607, "authsvc-frozen-user", authenticationV1.UserCredential_ENABLED)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	e.seedCredential(t, 7605, "authsvc-norole-user", authenticationV1.UserCredential_ENABLED)
+	e.seedCredential(t, 7606, "authsvc-noperm-user", authenticationV1.UserCredential_ENABLED)
+	e.seedCredential(t, 7607, "authsvc-frozen-user", authenticationV1.UserCredential_ENABLED)
 
 	// 用户无任何角色。
 	e.seedStubUser(7605, nil, "authsvc-norole-user", identityV1.User_NORMAL, nil)
@@ -718,8 +673,8 @@ func TestAuthSvcSqlite_LogoutAndRevocation(t *testing.T) {
 	base := context.Background()
 
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
 	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 
 	ctx, req := e.loginHappyReq(t, base, authSvcTestUsername, constants.DefaultUserPassword)
@@ -785,8 +740,8 @@ func TestAuthSvcSqlite_RefreshTokenFlow(t *testing.T) {
 
 	// 合法轮换：先经完整登录链签发旧令牌对，并记录旧会话元数据。
 	permID := e.seedBackendAccessPermission(t)
-	roleID := e.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
-	e.seedCredential(t, nil, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
+	roleID := e.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+	e.seedCredential(t, authSvcTestUserID, authSvcTestUsername, authenticationV1.UserCredential_ENABLED)
 	e.seedStubUser(authSvcTestUserID, nil, authSvcTestUsername, identityV1.User_NORMAL, []uint32{roleID})
 
 	payload := &authenticationV1.UserTokenPayload{UserId: authSvcTestUserID, Username: trans.Ptr(authSvcTestUsername)}
@@ -1076,7 +1031,7 @@ func TestAuthSvcSqlite_DisabledRoleDroppedFromAuthority(t *testing.T) {
 	require.Len(t, permIDs, 1)
 
 	roleID := e.seedRole(
-		t, nil, permissionV1.Role_SYSTEM, roleCode, permIDs,
+		t, permissionV1.Role_SYSTEM, roleCode, permIDs,
 		identityV1.DataScope_SELF.Enum(),
 		[]*permissionV1.RoleFieldPermission{{Resource: "User", HiddenFields: []string{"email"}}},
 	)
@@ -1111,7 +1066,7 @@ func TestAuthSvcSqlite_DisabledRoleDroppedFromAuthority(t *testing.T) {
 	t.Run("platform_admin_flag", func(t *testing.T) {
 		pe := newAuthenticationServiceForTest(t)
 		permID := pe.seedBackendAccessPermission(t)
-		platRoleID := pe.seedRole(t, nil, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
+		platRoleID := pe.seedRole(t, permissionV1.Role_SYSTEM, constants.PlatformAdminRoleCode, []uint32{permID}, nil, nil)
 		pe.seedStubUser(7801, nil, "plat-off", identityV1.User_NORMAL, []uint32{platRoleID})
 		platUser := pe.stub.usersByID[7801]
 

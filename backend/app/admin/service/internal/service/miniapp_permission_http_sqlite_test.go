@@ -118,7 +118,7 @@ func TestMiniappHTTP_AppTokenPermissions(t *testing.T) {
 	bindingsPerm := createPerm("test:miniapp-bindings:list", bindingsAPI)
 
 	// 普通角色：访问后台 + 用户列表；数据范围只有本人；屏蔽 User.email。
-	roleID := seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "field-staff", []uint32{e.permID, usersPerm},
+	roleID := seed.seedRole(t, permissionV1.Role_SYSTEM, "field-staff", []uint32{e.permID, usersPerm},
 		identityV1.DataScope_SELF.Enum(),
 		[]*permissionV1.RoleFieldPermission{{Resource: "User", HiddenFields: []string{"email"}}})
 	uid := e.seedUser("staff", "13800000001", roleID)

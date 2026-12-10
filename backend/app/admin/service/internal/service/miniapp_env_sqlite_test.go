@@ -256,7 +256,7 @@ func newMiniappEnv(t *testing.T) *miniappEnv {
 	})
 
 	e.permID = e.seed.seedBackendAccessPermission(t)
-	e.roleID = e.seed.seedRole(t, nil, permissionV1.Role_SYSTEM, "miniapp-user", []uint32{e.permID}, nil, nil)
+	e.roleID = e.seed.seedRole(t, permissionV1.Role_SYSTEM, "miniapp-user", []uint32{e.permID}, nil, nil)
 	return e
 }
 
@@ -303,7 +303,7 @@ func (e *miniappEnv) seedUser(username, mobile string, roleIDs ...uint32) uint32
 			e.client.UserRole.Create().SetUserID(id).SetRoleID(rid).SaveX(e.sys)
 		}
 	}
-	e.seed.seedCredential(e.t, nil, id, username, authenticationV1.UserCredential_ENABLED)
+	e.seed.seedCredential(e.t, id, username, authenticationV1.UserCredential_ENABLED)
 	return id
 }
 

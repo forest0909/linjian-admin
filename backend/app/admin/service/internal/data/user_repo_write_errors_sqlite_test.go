@@ -32,7 +32,7 @@ func TestUserRepoSqlite_UpdateMissingUserReturns404(t *testing.T) {
 	require.Zero(t, n, "no relation rows may be written for a missing user")
 }
 
-// 编辑表单把空邮箱提交成 ""：修复前第二个无邮箱用户撞 (tenant_id,email) 唯一索引，
+// 编辑表单把空邮箱提交成 ""：修复前第二个无邮箱用户撞 email 唯一索引，
 // SQLite 上还会返回 nil、昵称没改、角色却改了。
 func TestUserRepoSqlite_EmptyEmailNormalizedToNull(t *testing.T) {
 	repo := newUserRepoSqlite(t)
