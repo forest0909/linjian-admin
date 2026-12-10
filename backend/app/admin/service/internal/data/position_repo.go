@@ -228,13 +228,17 @@ func (r *PositionRepo) backfillEnumsFrom(items []*identityV1.Position, entities 
 	}
 }
 
-// ListPositionByIds 通过多个ID获取职位信息
+// ListPositionByIds 通过多个ID获取职位信息；ctx 用 WithDataScope 标记过时只返回范围内的岗位。
 func (r *PositionRepo) ListPositionByIds(ctx context.Context, ids []uint32) ([]*identityV1.Position, error) {
 	if len(ids) == 0 {
 		return []*identityV1.Position{}, nil
 	}
 
-	entities, err := r.entClient.Client().Position.Query().
+	builder, err := r.scopedQuery(ctx)
+	if err != nil {
+		return nil, err
+	}
+	entities, err := builder.
 		Where(position.IDIn(ids...)).
 		All(ctx)
 	if err != nil {

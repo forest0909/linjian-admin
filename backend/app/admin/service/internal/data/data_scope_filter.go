@@ -16,7 +16,7 @@ import (
 //
 // 过滤放在仓储层而不是 ent 查询策略里：登录、站内信广播、组织子树维护、关联名称回填等内部流程
 // 要读全量。所以只在对外接口的入口用 WithDataScope 标记 ctx，被标记的仓储读方法
-// （List/Count/Get）才注入过滤谓词。按 id 改删先用标记过的 ctx 做一次 Get，越界即 404。
+// （List/Count/Get，以及用户响应回填岗位名称用的 ListPositionByIds）才注入过滤谓词。按 id 改删先用标记过的 ctx 做一次 Get，越界即 404。
 // service 读操作人本身用的是未标记的 ctx，不受范围限制。
 
 type dataScopeEnforcedKey struct{}

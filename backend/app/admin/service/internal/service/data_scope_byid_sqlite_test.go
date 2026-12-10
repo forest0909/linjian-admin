@@ -286,3 +286,34 @@ func TestDataScope_UpdateAllowMissing(t *testing.T) {
 		require.Equal(t, "before", *row.Nickname)
 	})
 }
+
+// TestUserService_PositionNamesFollowDataScope 用户列表和详情回填岗位名称时按调用者的岗位范围过滤：
+// 范围外的岗位名称不出现，请求本身照常成功；ALL 看得到全部名称。
+func TestUserService_PositionNamesFollowDataScope(t *testing.T) {
+	svc, client, sys := newUserServiceWithRealUserRepo(t)
+	seedTwoUnits(t, client, sys)
+	// 用户 10 挂两个岗位：单元 1 的「可见岗位」和单元 2、由别人创建的「越界岗位」
+	inPos, err := client.Position.Create().SetName("可见岗位").SetCode("DS_POS_IN").SetOrgUnitID(1).SetCreatedBy(10).Save(sys)
+	require.NoError(t, err)
+	outPos, err := client.Position.Create().SetName("越界岗位").SetCode("DS_POS_OUT").SetOrgUnitID(2).SetCreatedBy(11).Save(sys)
+	require.NoError(t, err)
+	require.NoError(t, client.UserPosition.Create().SetUserID(10).SetPositionID(inPos.ID).Exec(sys))
+	require.NoError(t, client.UserPosition.Create().SetUserID(10).SetPositionID(outPos.ID).Exec(sys))
+
+	ctx := unitOnlyOperatorCtx()
+
+	got, err := svc.Get(ctx, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: 10}})
+	require.NoError(t, err)
+	require.ElementsMatch(t, []uint32{inPos.ID, outPos.ID}, got.GetPositionIds())
+	require.Equal(t, []string{"可见岗位"}, got.GetPositionNames(), "详情不应带出范围外的岗位名称")
+
+	listed, err := svc.List(ctx, &paginationV1.PagingRequest{})
+	require.NoError(t, err)
+	require.Len(t, listed.GetItems(), 1)
+	require.Equal(t, []string{"可见岗位"}, listed.GetItems()[0].GetPositionNames(), "列表不应带出范围外的岗位名称")
+
+	all := operatorCtx(10, viewer.DataScope{ScopeType: viewer.ScopeTypeAll})
+	got, err = svc.Get(all, &identityV1.GetUserRequest{QueryBy: &identityV1.GetUserRequest_Id{Id: 10}})
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{"可见岗位", "越界岗位"}, got.GetPositionNames())
+}

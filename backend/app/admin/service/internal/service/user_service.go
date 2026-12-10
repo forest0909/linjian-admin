@@ -185,7 +185,8 @@ func (s *UserService) fetchRelationInfo(
 			posIds = append(posIds, id)
 		}
 
-		positions, err := s.positionRepo.ListPositionByIds(ctx, posIds)
+		// 岗位名称按调用者的数据范围回填：范围外的岗位名称留空，和岗位接口看到的一致。
+		positions, err := s.positionRepo.ListPositionByIds(data.WithDataScope(ctx), posIds)
 		if err != nil {
 			s.log.Errorf(context.Background(), "query positions err: %v", err)
 			return err
@@ -232,6 +233,9 @@ func (s *UserService) bindRelations(
 		func(ou *identityV1.User) []uint32 { return ou.GetPositionIds() },
 		func(ou *identityV1.User, r []*identityV1.Position) {
 			for _, pos := range r {
+				if pos == nil { // 范围外的岗位没查到，名称留空，不塞空串
+					continue
+				}
 				ou.PositionNames = append(ou.PositionNames, pos.GetName())
 			}
 		},

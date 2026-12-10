@@ -126,9 +126,9 @@ func TestPositionDataScopeGuard_Get(t *testing.T) {
 	require.Equal(t, "P101_12", got.GetCode())
 }
 
-// TestPositionDataScopeGuard_IsExistAndInternalReads 存在性预读（Update 的 allow_missing 分支）按范围过滤；
-// 其他服务的内部读（ListPositionByIds 回填名称）不过滤。
-func TestPositionDataScopeGuard_IsExistAndInternalReads(t *testing.T) {
+// TestPositionDataScopeGuard_IsExistAndListByIds 带范围的 ctx 下存在性预读和 ListPositionByIds
+// （用户响应回填岗位名称）都按范围过滤；未标记的 ctx 不过滤。
+func TestPositionDataScopeGuard_IsExistAndListByIds(t *testing.T) {
 	repo, ids := newPositionScopeFixture(t)
 	ctx := scopedAs(11, selfScope)
 
@@ -142,7 +142,16 @@ func TestPositionDataScopeGuard_IsExistAndInternalReads(t *testing.T) {
 	_, err = repo.IsExist(scopedAs(11), ids["P101_11"])
 	require.Error(t, err, "无档位 fail-closed")
 
-	listed, err := repo.ListPositionByIds(ctx, []uint32{ids["P101_12"], ids["P102_12"]})
+	listed, err := repo.ListPositionByIds(ctx, []uint32{ids["P101_11"], ids["P101_12"], ids["P102_12"]})
 	require.NoError(t, err)
-	require.Len(t, listed, 2, "ListPositionByIds 是内部读，不按数据范围过滤")
+	require.Len(t, listed, 1, "越界的岗位不应出现在带范围的 ListPositionByIds 结果里")
+	require.Equal(t, "P101_11", listed[0].GetCode())
+
+	_, err = repo.ListPositionByIds(scopedAs(11), []uint32{ids["P101_11"]})
+	require.Error(t, err, "无档位 fail-closed")
+
+	internal := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(11, 0, "", []crudViewer.DataScope{selfScope}))
+	listed, err = repo.ListPositionByIds(internal, []uint32{ids["P101_12"], ids["P102_12"]})
+	require.NoError(t, err)
+	require.Len(t, listed, 2, "未标记的 ctx 不过滤")
 }
