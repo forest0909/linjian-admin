@@ -75,8 +75,25 @@ func (r *PositionRepo) init() {
 	r.mapper.AppendConverters(r.typeConverter.NewConverterPair())
 }
 
-func (r *PositionRepo) Count(ctx context.Context, req *paginationV1.PagingRequest) (int, error) {
+// scopedQuery 岗位查询；ctx 用 WithDataScope 标记过时按调用者的数据范围过滤。
+func (r *PositionRepo) scopedQuery(ctx context.Context) (*ent.PositionQuery, error) {
 	builder := r.entClient.Client().Position.Query()
+	scopeSel, err := positionScopeSelector(ctx)
+	if err != nil {
+		r.log.Errorf(ctx, "resolve data scope failed: %v", err)
+		return nil, err
+	}
+	if scopeSel != nil {
+		builder.Where(predicate.Position(scopeSel))
+	}
+	return builder, nil
+}
+
+func (r *PositionRepo) Count(ctx context.Context, req *paginationV1.PagingRequest) (int, error) {
+	builder, err := r.scopedQuery(ctx)
+	if err != nil {
+		return 0, err
+	}
 
 	whereSelectors, _, _ := r.repository.BuildListSelectorWithPaging(builder, req)
 	if len(whereSelectors) != 0 {
@@ -97,7 +114,10 @@ func (r *PositionRepo) List(ctx context.Context, req *paginationV1.PagingRequest
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	builder := r.entClient.Client().Position.Query()
+	builder, err := r.scopedQuery(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	ret, err := r.repository.ListWithPaging(ctx, builder, builder.Clone(), req)
 	if err != nil {
@@ -116,7 +136,11 @@ func (r *PositionRepo) List(ctx context.Context, req *paginationV1.PagingRequest
 }
 
 func (r *PositionRepo) IsExist(ctx context.Context, id uint32) (bool, error) {
-	exist, err := r.entClient.Client().Position.Query().
+	builder, err := r.scopedQuery(ctx)
+	if err != nil {
+		return false, err
+	}
+	exist, err := builder.
 		Where(position.IDEQ(id)).
 		Exist(ctx)
 	if err != nil {
@@ -131,7 +155,10 @@ func (r *PositionRepo) Get(ctx context.Context, req *identityV1.GetPositionReque
 		return nil, identityV1.ErrorBadRequest("invalid parameter")
 	}
 
-	builder := r.entClient.Client().Position.Query()
+	builder, err := r.scopedQuery(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	var whereCond []func(s *sql.Selector)
 	switch req.QueryBy.(type) {
@@ -139,11 +166,9 @@ func (r *PositionRepo) Get(ctx context.Context, req *identityV1.GetPositionReque
 	case *identityV1.GetPositionRequest_Id:
 		whereCond = append(whereCond, position.IDEQ(req.GetId()))
 	case *identityV1.GetPositionRequest_Name:
-		// 固定按租户 0 查，旧库遗留的 tenant_id>0 行不参与匹配
-		whereCond = append(whereCond, position.NameEQ(req.GetName()), position.TenantIDEQ(0))
+		whereCond = append(whereCond, position.NameEQ(req.GetName()))
 	case *identityV1.GetPositionRequest_Code:
-		// code 只在 (tenant_id, code) 上唯一：固定按租户 0 查
-		whereCond = append(whereCond, position.CodeEQ(req.GetCode()), position.TenantIDEQ(0))
+		whereCond = append(whereCond, position.CodeEQ(req.GetCode()))
 	}
 
 	dto, err := r.repository.Get(ctx, builder, req.GetViewMask(), whereCond...)
@@ -169,7 +194,11 @@ func (r *PositionRepo) queryEnumsAndBackfill(ctx context.Context, items []*ident
 	if len(items) == 0 {
 		return
 	}
-	entities, err := r.entClient.Client().Position.Query().
+	builder, err := r.scopedQuery(ctx)
+	if err != nil {
+		return
+	}
+	entities, err := builder.
 		Select(position.FieldID, position.FieldType).
 		All(ctx)
 	if err != nil {
@@ -230,7 +259,6 @@ func (r *PositionRepo) Create(ctx context.Context, req *identityV1.CreatePositio
 	}
 
 	builder := r.entClient.Client().Position.Create().
-		SetNillableTenantID(req.Data.TenantId).
 		SetName(req.Data.GetName()).
 		SetCode(req.Data.GetCode()).
 		SetOrgUnitID(req.Data.GetOrgUnitId()).

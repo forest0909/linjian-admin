@@ -12,9 +12,9 @@ import (
 	adminV1 "go-wind-admin/api/gen/go/admin/service/v1"
 )
 
-// 用户、组织单元、登录/操作日志的数据范围过滤（见 docs/data_scope_design.md 第 4 节）。
+// 用户、组织单元、登录/操作日志、岗位的数据范围过滤（见 docs/data_scope_design.md 第 4 节）。
 //
-// 这几张表不挂 ent 隐私策略：登录、站内信广播、组织子树维护、关联名称回填等内部流程
+// 过滤放在仓储层而不是 ent 查询策略里：登录、站内信广播、组织子树维护、关联名称回填等内部流程
 // 要读全量。所以只在对外接口的入口用 WithDataScope 标记 ctx，被标记的仓储读方法
 // （List/Count/Get）才注入过滤谓词。按 id 改删先用标记过的 ctx 做一次 Get，越界即 404。
 // service 读操作人本身用的是未标记的 ctx，不受范围限制。
@@ -34,7 +34,7 @@ type resolvedDataScope struct {
 }
 
 // resolveDataScope 返回 nil 表示不过滤：ctx 未标记、系统上下文、或任一档为 ALL。
-// 缺 viewer、无档位、显式 NONE 一律拒绝（与 rule.PermissionRule 一致，fail-closed）。
+// 缺 viewer、无档位、显式 NONE 一律拒绝（fail-closed）。
 func resolveDataScope(ctx context.Context) (*resolvedDataScope, error) {
 	if enforced, _ := ctx.Value(dataScopeEnforcedKey{}).(bool); !enforced {
 		return nil, nil
@@ -140,6 +140,34 @@ func orgUnitScopeSelector(ctx context.Context) (func(*sql.Selector), error) {
 			preds = append(preds, sql.In(s.C("id"),
 				sql.Select(t.C(userorgunit.FieldOrgUnitID)).From(t).
 					Where(sql.EQ(t.C(userorgunit.FieldUserID), rs.uid))))
+		}
+		if len(preds) == 0 {
+			// UNIT 类目标集为空且无 SELF：什么都看不到
+			s.Where(sql.False())
+			return
+		}
+		s.Where(sql.Or(preds...))
+	}, nil
+}
+
+// positionScopeSelector 岗位表的数据范围谓词；nil 表示不过滤。
+// UNIT 类：org_unit_id 在目标集内；SELF：created_by 为本人。
+func positionScopeSelector(ctx context.Context) (func(*sql.Selector), error) {
+	rs, err := resolveDataScope(ctx)
+	if err != nil || rs == nil {
+		return nil, err
+	}
+	return func(s *sql.Selector) {
+		var preds []*sql.Predicate
+		if len(rs.units) > 0 {
+			args := make([]any, 0, len(rs.units))
+			for _, id := range rs.units {
+				args = append(args, id)
+			}
+			preds = append(preds, sql.In(s.C("org_unit_id"), args...))
+		}
+		if rs.self {
+			preds = append(preds, sql.EQ(s.C("created_by"), rs.uid))
 		}
 		if len(preds) == 0 {
 			// UNIT 类目标集为空且无 SELF：什么都看不到

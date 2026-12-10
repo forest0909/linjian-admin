@@ -99,7 +99,7 @@ func (s *PositionService) enrichRelations(ctx context.Context, positions []*iden
 }
 
 func (s *PositionService) List(ctx context.Context, req *paginationV1.PagingRequest) (*identityV1.ListPositionResponse, error) {
-	resp, err := s.positionRepo.List(ctx, req)
+	resp, err := s.positionRepo.List(data.WithDataScope(ctx), req)
 	if err != nil {
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func (s *PositionService) List(ctx context.Context, req *paginationV1.PagingRequ
 }
 
 func (s *PositionService) Count(ctx context.Context, req *paginationV1.PagingRequest) (*identityV1.CountPositionResponse, error) {
-	count, err := s.positionRepo.Count(ctx, req)
+	count, err := s.positionRepo.Count(data.WithDataScope(ctx), req)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +121,7 @@ func (s *PositionService) Count(ctx context.Context, req *paginationV1.PagingReq
 }
 
 func (s *PositionService) Get(ctx context.Context, req *identityV1.GetPositionRequest) (*identityV1.Position, error) {
-	resp, err := s.positionRepo.Get(ctx, req)
+	resp, err := s.positionRepo.Get(data.WithDataScope(ctx), req)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +170,8 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 		req.UpdateMask.Paths = append(req.UpdateMask.Paths, "updated_by")
 	}
 
-	if err = s.positionRepo.Update(ctx, req); err != nil {
+	// 带范围的 ctx 只影响 allow_missing 时的存在性预读；写入本身不按数据范围过滤（与改造前一致）。
+	if err = s.positionRepo.Update(data.WithDataScope(ctx), req); err != nil {
 		return nil, err
 	}
 

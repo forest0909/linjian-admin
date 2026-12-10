@@ -280,8 +280,7 @@ func TestPositionRepoSqlite_Delete(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, count, "删除后 position 表计数应归零")
 
-	// PositionRepo.Delete 走按谓词的批量删除：删除不存在的 ID 命中 0 行、不报错（与
-	// TenantRepo 的 DeleteOneID 报 NotFound 不同），表内仍为 0 条。
+	// PositionRepo.Delete 走按谓词的批量删除：删除不存在的 ID 命中 0 行、不报错，表内仍为 0 条。
 	require.NoError(t, repo.Delete(ctx, &identityV1.DeletePositionRequest{
 		QueryBy: &identityV1.DeletePositionRequest_Id{Id: 99999},
 	}), "按谓词批量删除不存在的 ID 应为无命中且不报错")

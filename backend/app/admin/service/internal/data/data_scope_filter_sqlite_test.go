@@ -54,7 +54,7 @@ func newDataScopeFixture(t *testing.T) *dataScopeFixture {
 		require.NoError(t, client.User.Create().SetID(id).
 			SetUsername("u"+string(rune('0'+id-10))).SetCreatedBy(10).Exec(sys))
 	}
-	// (tenant_id, user_id, is_primary) 唯一：14 的第二个单元记为主单元
+	// (user_id, is_primary) 唯一：14 的第二个单元记为主单元
 	for _, m := range []struct {
 		uid, unit uint32
 		primary   bool
