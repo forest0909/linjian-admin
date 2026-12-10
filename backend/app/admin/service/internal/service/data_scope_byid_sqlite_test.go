@@ -450,3 +450,37 @@ func TestOrgUnitService_DeleteWithHiddenPositions(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 3, n)
 }
+
+// TestPositionService_UpdateAllowMissingFailClosed 范围不合法（无档位、缺 viewer）时，allow_missing 指向
+// 不存在的 id 也和指向已有岗位一样被拒绝，不新建任何岗位；删除同样拒绝。
+func TestPositionService_UpdateAllowMissingFailClosed(t *testing.T) {
+	entClient := enttest.NewEntClientForTest(t)
+	svc := newPositionServiceForTest(t, entClient)
+	client := entClient.Client()
+	sys := enttest.NewSystemContext(context.Background())
+	existing, err := client.Position.Create().SetName("old").SetCode("FC_OLD").SetOrgUnitID(1).SetCreatedBy(10).Save(sys)
+	require.NoError(t, err)
+
+	for name, ctx := range map[string]context.Context{
+		"无档位":      operatorCtx(10),
+		"缺 viewer": auth.NewContext(context.Background(), &authenticationV1.UserTokenPayload{UserId: 10}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, id := range []uint32{existing.ID, 9999} {
+				_, err := svc.Update(ctx, &identityV1.UpdatePositionRequest{
+					Id:           id,
+					Data:         &identityV1.Position{Name: trans.Ptr("hijack"), Code: trans.Ptr("FC_NEW"), OrgUnitId: trans.Ptr(uint32(1))},
+					AllowMissing: trans.Ptr(true),
+				})
+				require.True(t, kerrors.IsForbidden(err), "id %d: 应 403，得到 %v", id, err)
+			}
+			_, err := svc.Delete(ctx, &identityV1.DeletePositionRequest{QueryBy: &identityV1.DeletePositionRequest_Id{Id: existing.ID}})
+			require.True(t, kerrors.IsForbidden(err), "Delete: 应 403，得到 %v", err)
+
+			rows, err := client.Position.Query().All(sys)
+			require.NoError(t, err)
+			require.Len(t, rows, 1, "不应新建或删除岗位")
+			require.Equal(t, "old", *rows[0].Name)
+		})
+	}
+}

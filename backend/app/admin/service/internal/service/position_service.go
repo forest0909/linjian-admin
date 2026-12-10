@@ -163,19 +163,24 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 		return nil, err
 	}
 
-	// 数据范围外的岗位按不存在处理（404）。allow_missing 且目标确实不存在时照旧进入仓储创建。
-	createMissing := false
-	if req.GetAllowMissing() {
+	// 先按调用者的数据范围查目标（顺带校验范围本身：缺 viewer、无档位、NONE 在这里就拒绝，
+	// 不管目标存不存在）。范围内存在就更新；越界与不存在同样 404，只有 allow_missing 且目标
+	// 确实不存在（未过滤的存在性判断）时才进入仓储创建。
+	inScope, err := s.positionInScope(ctx, req.GetId())
+	if err != nil {
+		return nil, err
+	}
+	if !inScope {
+		if !req.GetAllowMissing() {
+			return nil, identityV1.ErrorNotFound("position not found")
+		}
 		exist, eerr := s.positionRepo.IsExist(ctx, req.GetId())
 		if eerr != nil {
 			s.log.Errorf(ctx, "check position exists failed: %v", eerr)
 			return nil, eerr
 		}
-		createMissing = !exist
-	}
-	if !createMissing {
-		if err = s.requirePositionInScope(ctx, req.GetId()); err != nil {
-			return nil, err
+		if exist {
+			return nil, identityV1.ErrorNotFound("position not found")
 		}
 	}
 
@@ -193,19 +198,21 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 	return &emptypb.Empty{}, nil
 }
 
-// requirePositionInScope 按调用者数据范围确认岗位可见，越界与不存在同样回 404。
-func (s *PositionService) requirePositionInScope(ctx context.Context, id uint32) error {
-	_, err := s.positionRepo.Get(data.WithDataScope(ctx), &identityV1.GetPositionRequest{
-		QueryBy: &identityV1.GetPositionRequest_Id{Id: id},
-	})
-	return err
+// positionInScope 按调用者数据范围判断岗位是否可见（只查主键是否存在，不做展示回填）。
+// 范围本身不合法（缺 viewer、无档位、NONE）时返回 403。
+func (s *PositionService) positionInScope(ctx context.Context, id uint32) (bool, error) {
+	return s.positionRepo.IsExist(data.WithDataScope(ctx), id)
 }
 
 func (s *PositionService) Delete(ctx context.Context, req *identityV1.DeletePositionRequest) (*emptypb.Empty, error) {
-	if err := s.requirePositionInScope(ctx, req.GetId()); err != nil {
+	inScope, err := s.positionInScope(ctx, req.GetId())
+	if err != nil {
 		return nil, err
 	}
-	if err := s.positionRepo.Delete(ctx, req); err != nil {
+	if !inScope {
+		return nil, identityV1.ErrorNotFound("position not found")
+	}
+	if err = s.positionRepo.Delete(ctx, req); err != nil {
 		return nil, err
 	}
 
