@@ -63,10 +63,6 @@ func (m *UserCredential) validate(all bool) error {
 		// no validation rules for UserId
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.IdentityType != nil {
 		// no validation rules for IdentityType
 	}

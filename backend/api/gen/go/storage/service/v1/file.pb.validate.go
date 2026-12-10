@@ -104,10 +104,6 @@ func (m *File) validate(all bool) error {
 		// no validation rules for ContentHash
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.CreatedBy != nil {
 		// no validation rules for CreatedBy
 	}

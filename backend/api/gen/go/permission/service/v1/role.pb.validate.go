@@ -130,10 +130,6 @@ func (m *Role) validate(all bool) error {
 		// no validation rules for DataScope
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.CreatedBy != nil {
 		// no validation rules for CreatedBy
 	}
@@ -707,10 +703,6 @@ func (m *RoleMetadata) validate(all bool) error {
 
 	if m.Scope != nil {
 		// no validation rules for Scope
-	}
-
-	if m.TenantId != nil {
-		// no validation rules for TenantId
 	}
 
 	if m.CreatedBy != nil {

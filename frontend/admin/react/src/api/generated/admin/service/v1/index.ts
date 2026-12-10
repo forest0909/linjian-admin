@@ -1448,7 +1448,6 @@ export type dictservicev1_DictEntry = {
   isEnabled?: boolean;
   numericValue?: number;
   sortOrder?: number;
-  tenantId?: number;
   typeId?: number;
   updatedAt?: wellKnownTimestamp;
   updatedBy?: number;
@@ -1714,7 +1713,6 @@ export type dictservicev1_DictType = {
   id?: number;
   isEnabled?: boolean;
   sortOrder?: number;
-  tenantId?: number;
   typeCode?: string;
   typeName?: string;
   updatedAt?: wellKnownTimestamp;
@@ -2196,7 +2194,6 @@ export type storageservicev1_File = {
   saveFileName?: string;
   size?: number;
   sizeFormat?: string;
-  tenantId?: number;
   updatedAt?: wellKnownTimestamp;
   updatedBy?: number;
 };
@@ -2628,7 +2625,6 @@ export type internal_messageservicev1_InternalMessage = {
   senderId?: number;
   senderName?: string;
   status?: internal_messageservicev1_InternalMessage_Status;
-  tenantId?: number;
   title?: string;
   type?: internal_messageservicev1_InternalMessage_Type;
   updatedAt?: wellKnownTimestamp;
@@ -2903,7 +2899,6 @@ export type internal_messageservicev1_InternalMessageCategory = {
   isEnabled?: boolean;
   name?: string;
   sortOrder?: number;
-  tenantId?: number;
   updatedAt?: wellKnownTimestamp;
   updatedBy?: number;
 };
@@ -3115,7 +3110,6 @@ export type internal_messageservicev1_InternalMessageRecipient = {
   receivedAt?: wellKnownTimestamp;
   recipientUserId?: number;
   status?: internal_messageservicev1_InternalMessageRecipient_Status;
-  tenantId?: number;
   title?: string;
   updatedAt?: wellKnownTimestamp;
   updatedBy?: number;
@@ -3600,7 +3594,6 @@ export type auditservicev1_LoginAuditLog = {
   sessionId?: string;
   signature?: string;
   status?: auditservicev1_LoginAuditLog_Status;
-  tenantId?: number;
   traceId?: string;
   userId?: number;
   username?: string;
@@ -4210,7 +4203,6 @@ export type online_sessionservicev1_OnlineSession = {
   // 会话令牌对 ID（JWT jti，唯一标识一次令牌签发）
   jti?: string;
   loginAt?: wellKnownTimestamp;
-  tenantId?: number;
   userAgent?: string;
   userId?: number;
   username?: string;
@@ -4418,7 +4410,6 @@ export type auditservicev1_OperationAuditLog = {
   sensitiveLevel?: auditservicev1_SensitiveLevel;
   signature?: string;
   success?: boolean;
-  tenantId?: number;
   traceId?: string;
   userId?: number;
   username?: string;
@@ -4687,7 +4678,6 @@ export type identityservicev1_OrgUnit = {
   startAt?: wellKnownTimestamp;
   status?: identityservicev1_OrgUnit_Status;
   taxId?: string;
-  tenantId?: number;
   timezone?: string;
   type?: identityservicev1_OrgUnit_Type;
   updatedAt?: wellKnownTimestamp;
@@ -5503,7 +5493,6 @@ export type identityservicev1_Position = {
   sortOrder?: number;
   startAt?: wellKnownTimestamp;
   status?: identityservicev1_Position_Status;
-  tenantId?: number;
   type?: identityservicev1_Position_Type;
   updatedAt?: wellKnownTimestamp;
   updatedBy?: number;
@@ -5776,7 +5765,6 @@ export type permissionservicev1_Role = {
   permissions: number[] | undefined;
   sortOrder?: number;
   status?: permissionservicev1_Role_Status;
-  tenantId?: number;
   type?: permissionservicev1_Role_Type;
   updatedAt?: wellKnownTimestamp;
   updatedBy?: number;
@@ -5789,8 +5777,7 @@ export type permissionservicev1_Role_Status =
 // 角色类型
 export type permissionservicev1_Role_Type =
   | 'SYSTEM'
-  | 'TEMPLATE'
-  | 'TENANT';
+  | 'TEMPLATE';
 // 数据权限范围
 export type identityservicev1_DataScope =
   | 'ALL'
@@ -6118,7 +6105,6 @@ export type taskservicev1_Task = {
   //
   // Behaviors: OPTIONAL
   taskPayload?: string;
-  tenantId?: number;
   //
   // Behaviors: OPTIONAL
   type?: taskservicev1_Task_Type;
@@ -6516,7 +6502,6 @@ export type identityservicev1_User = {
   roles: string[] | undefined;
   status?: identityservicev1_User_Status;
   telephone?: string;
-  tenantId?: number;
   updatedAt?: wellKnownTimestamp;
   updatedBy?: number;
   username?: string;

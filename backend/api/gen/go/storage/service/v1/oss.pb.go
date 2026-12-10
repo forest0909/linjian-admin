@@ -846,11 +846,11 @@ var File_storage_service_v1_oss_proto protoreflect.FileDescriptor
 
 const file_storage_service_v1_oss_proto_rawDesc = "" +
 	"\n" +
-	"\x1cstorage/service/v1/oss.proto\x12\x12storage.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe4\x03\n" +
+	"\x1cstorage/service/v1/oss.proto\x12\x12storage.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xdd\x03\n" +
 	"\rStorageObject\x12A\n" +
 	"\vbucket_name\x18\x01 \x01(\tB\x1b\xbaG\x18\x92\x02\x15目标文件桶名称H\x00R\n" +
-	"bucketName\x88\x01\x01\x12\xaa\x01\n" +
-	"\x0efile_directory\x18\x02 \x01(\tB~\xbaG{:\x1a\x12\x18tenant/1001/user/avatar/\x92\x02\\存储目录（如 'user/1001/avatar/'），服务端会在此目录下生成唯一文件名H\x01R\rfileDirectory\x88\x01\x01\x12\xaf\x01\n" +
+	"bucketName\x88\x01\x01\x12\xa3\x01\n" +
+	"\x0efile_directory\x18\x02 \x01(\tBw\xbaGt:\x13\x12\x11user/1001/avatar/\x92\x02\\存储目录（如 'user/1001/avatar/'），服务端会在此目录下生成唯一文件名H\x01R\rfileDirectory\x88\x01\x01\x12\xaf\x01\n" +
 	"\vobject_name\x18\x03 \x01(\tB\x88\x01\xbaG\x84\x01:\x16\x12\x14user/1001/avatar.jpg\x92\x02iOSS 对象键（完整路径，如 'user/1001/avatar.jpg'）。若未提供，服务端将自动生成。H\x02R\n" +
 	"objectName\x88\x01\x01B\x0e\n" +
 	"\f_bucket_nameB\x11\n" +

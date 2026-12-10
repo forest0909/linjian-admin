@@ -128,10 +128,6 @@ func (m *OrgUnit) validate(all bool) error {
 		// no validation rules for LeaderName
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.Remark != nil {
 		// no validation rules for Remark
 	}

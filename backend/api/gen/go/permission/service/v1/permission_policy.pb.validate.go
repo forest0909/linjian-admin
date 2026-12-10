@@ -85,10 +85,6 @@ func (m *PermissionPolicy) validate(all bool) error {
 		// no validation rules for CacheTtl
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.Status != nil {
 		// no validation rules for Status
 	}

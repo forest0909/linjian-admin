@@ -26,7 +26,7 @@ type DataScope int32
 
 const (
 	DataScope_DATA_SCOPE_UNSPECIFIED DataScope = 0
-	DataScope_ALL                    DataScope = 1 // 全部数据：可跨租户或租户内所有 Unit (取决于 tenant_id)
+	DataScope_ALL                    DataScope = 1 // 全部数据：不按组织单元或本人过滤
 	DataScope_SELF                   DataScope = 2 // 仅限本人：只能看到 owner_id 等于自己的数据
 	DataScope_UNIT_ONLY              DataScope = 3 // 仅限当前所属 OrgUnit：不含子节点
 	DataScope_UNIT_AND_CHILD         DataScope = 4 // 当前所属 OrgUnit 及所有递归子节点

@@ -65,8 +65,6 @@ func (m *OperatorMetadata) validate(all bool) error {
 
 	// no validation rules for UserId
 
-	// no validation rules for TenantId
-
 	// no validation rules for OrgUnitId
 
 	// no validation rules for DataScope

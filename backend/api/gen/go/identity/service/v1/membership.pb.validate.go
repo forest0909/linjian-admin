@@ -65,10 +65,6 @@ func (m *Membership) validate(all bool) error {
 		// no validation rules for UserId
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.IsPrimary != nil {
 		// no validation rules for IsPrimary
 	}

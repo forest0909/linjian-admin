@@ -147,10 +147,6 @@ func (m *InternalMessageRecipient) validate(all bool) error {
 		// no validation rules for Content
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.CreatedBy != nil {
 		// no validation rules for CreatedBy
 	}

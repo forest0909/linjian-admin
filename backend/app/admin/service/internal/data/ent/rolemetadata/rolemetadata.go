@@ -119,13 +119,12 @@ func SyncPolicyValidator(sp SyncPolicy) error {
 // Scope defines the type for the "scope" enum field.
 type Scope string
 
-// ScopeTenant is the default value of the Scope enum.
-const DefaultScope = ScopeTenant
+// ScopePlatform is the default value of the Scope enum.
+const DefaultScope = ScopePlatform
 
 // Scope values.
 const (
 	ScopePlatform Scope = "PLATFORM"
-	ScopeTenant   Scope = "TENANT"
 )
 
 func (s Scope) String() string {
@@ -135,7 +134,7 @@ func (s Scope) String() string {
 // ScopeValidator is a validator for the "scope" field enum values. It is called by the builders before save.
 func ScopeValidator(s Scope) error {
 	switch s {
-	case ScopePlatform, ScopeTenant:
+	case ScopePlatform:
 		return nil
 	default:
 		return fmt.Errorf("rolemetadata: invalid enum value for scope field: %q", s)

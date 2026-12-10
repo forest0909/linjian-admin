@@ -27,7 +27,6 @@ const (
 type UserTokenPayload struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	UserId           uint32                 `protobuf:"varint,1,opt,name=user_id,json=uid,proto3" json:"user_id,omitempty"`                                                        // 用户ID
-	TenantId         *uint32                `protobuf:"varint,2,opt,name=tenant_id,json=tid,proto3,oneof" json:"tenant_id,omitempty"`                                              // 租户ID
 	ClientId         *string                `protobuf:"bytes,3,opt,name=client_id,json=cid,proto3,oneof" json:"client_id,omitempty"`                                               // 客户端ID
 	DeviceId         *string                `protobuf:"bytes,4,opt,name=device_id,json=did,proto3,oneof" json:"device_id,omitempty"`                                               // 设备ID
 	Username         *string                `protobuf:"bytes,5,opt,name=username,json=sub,proto3,oneof" json:"username,omitempty"`                                                 // 用户名
@@ -77,13 +76,6 @@ func (*UserTokenPayload) Descriptor() ([]byte, []int) {
 func (x *UserTokenPayload) GetUserId() uint32 {
 	if x != nil {
 		return x.UserId
-	}
-	return 0
-}
-
-func (x *UserTokenPayload) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
 	}
 	return 0
 }
@@ -176,27 +168,24 @@ var File_authentication_service_v1_user_token_proto protoreflect.FileDescriptor
 
 const file_authentication_service_v1_user_token_proto_rawDesc = "" +
 	"\n" +
-	"*authentication/service/v1/user_token.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fidentity/service/v1/types.proto\x1a+authentication/service/v1/client_type.proto\"\xc9\n" +
+	"*authentication/service/v1/user_token.proto\x12\x19authentication.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fidentity/service/v1/types.proto\x1a+authentication/service/v1/client_type.proto\"\x9f\n" +
 	"\n" +
 	"\x10UserTokenPayload\x12$\n" +
-	"\auser_id\x18\x01 \x01(\rB\x0e\xbaG\v\x92\x02\b用户IDR\x03uid\x12+\n" +
-	"\ttenant_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b租户IDH\x00R\x03tid\x88\x01\x01\x12.\n" +
-	"\tclient_id\x18\x03 \x01(\tB\x11\xbaG\x0e\x92\x02\v客户端IDH\x01R\x03cid\x88\x01\x01\x12+\n" +
-	"\tdevice_id\x18\x04 \x01(\tB\x0e\xbaG\v\x92\x02\b设备IDH\x02R\x03did\x88\x01\x01\x12+\n" +
-	"\busername\x18\x05 \x01(\tB\x0f\xbaG\f\x92\x02\t用户名H\x03R\x03sub\x88\x01\x01\x12\x84\x01\n" +
-	"\vclient_type\x18\x06 \x01(\x0e2%.authentication.service.v1.ClientTypeB?\xbaG<\x92\x029客户端类型（签发时写入；缺省视为 admin）H\x04R\x02ct\x88\x01\x01\x12/\n" +
+	"\auser_id\x18\x01 \x01(\rB\x0e\xbaG\v\x92\x02\b用户IDR\x03uid\x12.\n" +
+	"\tclient_id\x18\x03 \x01(\tB\x11\xbaG\x0e\x92\x02\v客户端IDH\x00R\x03cid\x88\x01\x01\x12+\n" +
+	"\tdevice_id\x18\x04 \x01(\tB\x0e\xbaG\v\x92\x02\b设备IDH\x01R\x03did\x88\x01\x01\x12+\n" +
+	"\busername\x18\x05 \x01(\tB\x0f\xbaG\f\x92\x02\t用户名H\x02R\x03sub\x88\x01\x01\x12\x84\x01\n" +
+	"\vclient_type\x18\x06 \x01(\x0e2%.authentication.service.v1.ClientTypeB?\xbaG<\x92\x029客户端类型（签发时写入；缺省视为 admin）H\x03R\x02ct\x88\x01\x01\x12/\n" +
 	"\x05roles\x18\n" +
 	" \x03(\tB\x1b\xbaG\x18\x92\x02\x15用户角色码列表R\x03roc\x12\x8b\x01\n" +
 	"\n" +
-	"data_scope\x18\v \x01(\x0e2\x1e.identity.service.v1.DataScopeBN\xbaGK\x92\x02H数据权限范围（旧单值字段，仅为令牌平滑过渡保留）H\x05R\x02ds\x88\x01\x01\x12:\n" +
-	"\vorg_unit_id\x18\f \x01(\rB\x1a\xbaG\x17\x92\x02\x14当前组织单元IDH\x06R\x04ouid\x88\x01\x01\x12\xb1\x01\n" +
+	"data_scope\x18\v \x01(\x0e2\x1e.identity.service.v1.DataScopeBN\xbaGK\x92\x02H数据权限范围（旧单值字段，仅为令牌平滑过渡保留）H\x04R\x02ds\x88\x01\x01\x12:\n" +
+	"\vorg_unit_id\x18\f \x01(\rB\x1a\xbaG\x17\x92\x02\x14当前组织单元IDH\x05R\x04ouid\x88\x01\x01\x12\xb1\x01\n" +
 	"\vdata_scopes\x18\r \x03(\x0e2\x1e.identity.service.v1.DataScopeBw\xbaGt\x92\x02q数据权限范围类型集合（登录期由多角色配置聚合，ALL 主导，UNIT_* 已并入集合并集）R\x03dss\x12{\n" +
 	"\x13data_scope_unit_ids\x18\x0e \x03(\x04BY\xbaGV\x92\x02SUNIT 类数据范围的组织单元目标集（多角色并集，登录期展开）R\x03dsu\x12\x9f\x01\n" +
 	"\rhidden_fields\x18\x0f \x03(\tB\x82\x01\xbaG\x7f\x92\x02|字段权限隐藏字段集（\"资源.字段\" 串，多角色并集，登录期聚合；命中字段读写两侧被剔除）R\x03hfs\x12F\n" +
-	"\x11is_platform_admin\x18\x14 \x01(\bB!\xbaG\x1e\x92\x02\x1b是否平台超级管理员H\aR\x03ipa\x88\x01\x01\x127\n" +
-	"\x03jti\x18d \x01(\tB \xbaG\x1d\x92\x02\x1a令牌唯一标识(JWT ID)H\bR\x03jti\x88\x01\x01B\f\n" +
-	"\n" +
-	"_tenant_idB\f\n" +
+	"\x11is_platform_admin\x18\x14 \x01(\bB!\xbaG\x1e\x92\x02\x1b是否平台超级管理员H\x06R\x03ipa\x88\x01\x01\x127\n" +
+	"\x03jti\x18d \x01(\tB \xbaG\x1d\x92\x02\x1a令牌唯一标识(JWT ID)H\aR\x03jti\x88\x01\x01B\f\n" +
 	"\n" +
 	"_client_idB\f\n" +
 	"\n" +
@@ -206,7 +195,7 @@ const file_authentication_service_v1_user_token_proto_rawDesc = "" +
 	"\v_data_scopeB\x0e\n" +
 	"\f_org_unit_idB\x14\n" +
 	"\x12_is_platform_adminB\x06\n" +
-	"\x04_jtiB\xfa\x01\n" +
+	"\x04_jtiJ\x04\b\x02\x10\x03R\ttenant_idB\xfa\x01\n" +
 	"\x1dcom.authentication.service.v1B\x0eUserTokenProtoP\x01ZCgo-wind-admin/api/gen/go/authentication/service/v1;authenticationpb\xa2\x02\x03ASX\xaa\x02\x19Authentication.Service.V1\xca\x02\x19Authentication\\Service\\V1\xe2\x02%Authentication\\Service\\V1\\GPBMetadata\xea\x02\x1bAuthentication::Service::V1b\x06proto3"
 
 var (

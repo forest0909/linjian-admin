@@ -4400,10 +4400,6 @@ components:
                     description: 多语言信息，key 为 BCP-47 语言标签（如 zh-CN、en-US）
                 currentI18n:
                     $ref: '#/components/schemas/DictEntryI18n'
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
-                    format: uint32
                 createdBy:
                     type: integer
                     description: 创建者用户ID
@@ -4464,10 +4460,6 @@ components:
                 sortOrder:
                     type: integer
                     description: 排序号，越小越靠前
-                    format: uint32
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
                     format: uint32
                 createdBy:
                     type: integer
@@ -4582,7 +4574,7 @@ components:
                     type: string
                     description: 存储桶名称
                 fileDirectory:
-                    example: tenant/1001/user/avatar/
+                    example: user/1001/avatar/
                     type: string
                     description: 文件目录
                 fileGuid:
@@ -4613,10 +4605,6 @@ components:
                 contentHash:
                     type: string
                     description: 文件内容hash值
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
-                    format: uint32
                 createdBy:
                     type: integer
                     description: 创建者用户ID
@@ -4759,10 +4747,6 @@ components:
                 categoryName:
                     type: string
                     description: 分类名称
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
-                    format: uint32
                 createdBy:
                     type: integer
                     description: 创建者ID
@@ -4811,10 +4795,6 @@ components:
                 isEnabled:
                     type: boolean
                     description: 是否启用
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
-                    format: uint32
                 createdBy:
                     type: integer
                     description: 创建者ID
@@ -4879,10 +4859,6 @@ components:
                 content:
                     type: string
                     description: 消息内容
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
-                    format: uint32
                 createdBy:
                     type: integer
                     description: 创建者ID
@@ -5236,10 +5212,6 @@ components:
                     type: integer
                     description: 登录审计日志ID
                     format: uint32
-                tenantId:
-                    type: integer
-                    description: 租户ID
-                    format: uint32
                 userId:
                     type: integer
                     description: 用户ID
@@ -5325,7 +5297,7 @@ components:
                     description: 日志内容哈希（SHA256，十六进制字符串）
                 signature:
                     type: string
-                    description: 日志数字签名（ECDSA，签名内容：tenant_id+user_id+created_at+log_hash）
+                    description: 日志数字签名（ECDSA，签名内容：常量 0 + user_id + created_at + log_hash 序列化后的 SHA256）
                     format: bytes
                 createdAt:
                     type: string
@@ -5703,10 +5675,6 @@ components:
                 username:
                     type: string
                     description: 用户名
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表平台
-                    format: uint32
                 clientType:
                     enum:
                         - admin
@@ -5734,10 +5702,6 @@ components:
                 id:
                     type: integer
                     description: API审计日志ID
-                    format: uint32
-                tenantId:
-                    type: integer
-                    description: 租户ID
                     format: uint32
                 userId:
                     type: integer
@@ -5805,7 +5769,7 @@ components:
                     description: 日志内容哈希（SHA256，十六进制字符串）
                 signature:
                     type: string
-                    description: 日志数字签名（ECDSA，签名内容：tenant_id+user_id+created_at+log_hash）
+                    description: 日志数字签名（ECDSA，签名内容：常量 0 + user_id + created_at + log_hash 序列化后的 SHA256）
                     format: bytes
                 createdAt:
                     type: string
@@ -5861,10 +5825,6 @@ components:
                 leaderName:
                     type: string
                     description: 负责人用户名称
-                tenantId:
-                    type: integer
-                    description: 租户ID
-                    format: uint32
                 remark:
                     type: string
                     description: 备注
@@ -6175,10 +6135,6 @@ components:
                 isKeyPosition:
                     type: boolean
                     description: 是否关键岗位
-                tenantId:
-                    type: integer
-                    description: 租户ID
-                    format: uint32
                 orgUnitId:
                     type: integer
                     description: 所属组织单元ID
@@ -6287,7 +6243,7 @@ components:
                     type: string
                     description: 角色名称
                 code:
-                    example: platform:admin, tenant:admin1
+                    example: platform:admin
                     type: string
                     description: 角色标识码
                 sortOrder:
@@ -6311,7 +6267,6 @@ components:
                     enum:
                         - SYSTEM
                         - TEMPLATE
-                        - TENANT
                     type: string
                     description: 角色类型
                     format: enum
@@ -6343,10 +6298,6 @@ components:
                     items:
                         $ref: '#/components/schemas/RoleFieldPermission'
                     description: 字段权限配置（角色在各资源上隐藏的字段集，黑名单语义）
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
-                    format: uint32
                 createdBy:
                     type: integer
                     description: 创建者ID
@@ -6444,7 +6395,7 @@ components:
                     type: string
                     description: 目标文件桶名称
                 fileDirectory:
-                    example: tenant/1001/user/avatar/
+                    example: user/1001/avatar/
                     type: string
                     description: 存储目录（如 'user/1001/avatar/'），服务端会在此目录下生成唯一文件名
                 objectName:
@@ -6498,10 +6449,6 @@ components:
                 remark:
                     type: string
                     description: 备注
-                tenantId:
-                    type: integer
-                    description: 租户ID，0代表系统全局角色
-                    format: uint32
                 createdBy:
                     type: integer
                     description: 创建者ID
@@ -6917,10 +6864,6 @@ components:
                 id:
                     type: integer
                     description: 用户ID
-                    format: uint32
-                tenantId:
-                    type: integer
-                    description: 租户ID
                     format: uint32
                 orgUnitId:
                     type: integer

@@ -160,10 +160,6 @@ func (m *DictEntry) validate(all bool) error {
 
 	}
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.CreatedBy != nil {
 		// no validation rules for CreatedBy
 	}

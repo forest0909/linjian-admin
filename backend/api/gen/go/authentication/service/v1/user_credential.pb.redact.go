@@ -170,8 +170,6 @@ func (x *UserCredential) Redact() {
 
 	// Safe field: UserId
 
-	// Safe field: TenantId
-
 	// Safe field: IdentityType
 
 	// Safe field: Identifier

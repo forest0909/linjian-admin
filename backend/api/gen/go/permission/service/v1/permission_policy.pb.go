@@ -136,7 +136,6 @@ type PermissionPolicy struct {
 	Version       *uint32                        `protobuf:"varint,5,opt,name=version,proto3,oneof" json:"version,omitempty"`                                                                                        // 策略版本（用于灰度/回滚）
 	EvalOrder     *uint32                        `protobuf:"varint,6,opt,name=eval_order,json=evalOrder,proto3,oneof" json:"eval_order,omitempty"`                                                                   // 评估优先级（越小越先执行）
 	CacheTtl      *uint32                        `protobuf:"varint,7,opt,name=cache_ttl,json=cacheTtl,proto3,oneof" json:"cache_ttl,omitempty"`                                                                      // 结果缓存秒数（0=不缓存）
-	TenantId      *uint32                        `protobuf:"varint,8,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                                                                      // 租户ID
 	Status        *PermissionPolicy_Status       `protobuf:"varint,9,opt,name=status,proto3,enum=permission.service.v1.PermissionPolicy_Status,oneof" json:"status,omitempty"`                                       // 状态
 	CreatedBy     *uint32                        `protobuf:"varint,100,opt,name=created_by,json=createdBy,proto3,oneof" json:"created_by,omitempty"`                                                                 // 创建者ID
 	UpdatedBy     *uint32                        `protobuf:"varint,101,opt,name=updated_by,json=updatedBy,proto3,oneof" json:"updated_by,omitempty"`                                                                 // 更新者ID
@@ -227,13 +226,6 @@ func (x *PermissionPolicy) GetCacheTtl() uint32 {
 	return 0
 }
 
-func (x *PermissionPolicy) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
-	}
-	return 0
-}
-
 func (x *PermissionPolicy) GetStatus() PermissionPolicy_Status {
 	if x != nil && x.Status != nil {
 		return *x.Status
@@ -287,7 +279,8 @@ var File_permission_service_v1_permission_policy_proto protoreflect.FileDescript
 
 const file_permission_service_v1_permission_policy_proto_rawDesc = "" +
 	"\n" +
-	"-permission/service/v1/permission_policy.proto\x12\x15permission.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xac\v\n" +
+	"-permission/service/v1/permission_policy.proto\x12\x15permission.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xfd\n" +
+	"\n" +
 	"\x10PermissionPolicy\x12)\n" +
 	"\x02id\x18\x01 \x01(\rB\x14\xbaG\x11\x92\x02\x0e权限策略IDH\x00R\x02id\x88\x01\x01\x12D\n" +
 	"\rpermission_id\x18\x02 \x01(\rB\x1a\xbaG\x17\x92\x02\x14包含的权限点IDH\x01R\fpermissionId\x88\x01\x01\x12r\n" +
@@ -298,22 +291,21 @@ const file_permission_service_v1_permission_policy_proto_rawDesc = "" +
 	"\aversion\x18\x05 \x01(\rB+\xbaG(\x92\x02%策略版本（用于灰度/回滚）H\x04R\aversion\x88\x01\x01\x12Q\n" +
 	"\n" +
 	"eval_order\x18\x06 \x01(\rB-\xbaG*\x92\x02'评估优先级（越小越先执行）H\x05R\tevalOrder\x88\x01\x01\x12K\n" +
-	"\tcache_ttl\x18\a \x01(\rB)\xbaG&\x92\x02#结果缓存秒数（0=不缓存）H\x06R\bcacheTtl\x88\x01\x01\x120\n" +
-	"\ttenant_id\x18\b \x01(\rB\x0e\xbaG\v\x92\x02\b租户IDH\aR\btenantId\x88\x01\x01\x12Y\n" +
-	"\x06status\x18\t \x01(\x0e2..permission.service.v1.PermissionPolicy.StatusB\f\xbaG\t\x92\x02\x06状态H\bR\x06status\x88\x01\x01\x125\n" +
+	"\tcache_ttl\x18\a \x01(\rB)\xbaG&\x92\x02#结果缓存秒数（0=不缓存）H\x06R\bcacheTtl\x88\x01\x01\x12Y\n" +
+	"\x06status\x18\t \x01(\x0e2..permission.service.v1.PermissionPolicy.StatusB\f\xbaG\t\x92\x02\x06状态H\aR\x06status\x88\x01\x01\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\tR\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\bR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\n" +
-	"R\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\tR\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\vR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\n" +
+	"R\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\fR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\vR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\rR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\fR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0eR\tdeletedAt\x88\x01\x01\"T\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\rR\tdeletedAt\x88\x01\x01\"T\n" +
 	"\fPolicyEngine\x12\x1d\n" +
 	"\x19POLICY_ENGINE_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -332,16 +324,14 @@ const file_permission_service_v1_permission_policy_proto_rawDesc = "" +
 	"\b_versionB\r\n" +
 	"\v_eval_orderB\f\n" +
 	"\n" +
-	"_cache_ttlB\f\n" +
-	"\n" +
-	"_tenant_idB\t\n" +
+	"_cache_ttlB\t\n" +
 	"\a_statusB\r\n" +
 	"\v_created_byB\r\n" +
 	"\v_updated_byB\r\n" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_atB\xe5\x01\n" +
+	"\v_deleted_atJ\x04\b\b\x10\tR\ttenant_idB\xe5\x01\n" +
 	"\x19com.permission.service.v1B\x15PermissionPolicyProtoP\x01Z;go-wind-admin/api/gen/go/permission/service/v1;permissionpb\xa2\x02\x03PSX\xaa\x02\x15Permission.Service.V1\xca\x02\x15Permission\\Service\\V1\xe2\x02!Permission\\Service\\V1\\GPBMetadata\xea\x02\x17Permission::Service::V1b\x06proto3"
 
 var (

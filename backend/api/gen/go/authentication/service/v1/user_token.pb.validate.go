@@ -63,10 +63,6 @@ func (m *UserTokenPayload) validate(all bool) error {
 
 	// no validation rules for UserId
 
-	if m.TenantId != nil {
-		// no validation rules for TenantId
-	}
-
 	if m.ClientId != nil {
 		// no validation rules for ClientId
 	}

@@ -1492,7 +1492,7 @@ var (
 		{Name: "name", Type: field.TypeString, Nullable: true, Comment: "角色名称"},
 		{Name: "code", Type: field.TypeString, Nullable: true, Comment: "角色标识"},
 		{Name: "is_protected", Type: field.TypeBool, Comment: "是否受保护的角色", Default: false},
-		{Name: "type", Type: field.TypeEnum, Comment: "角色类型", Enums: []string{"SYSTEM", "TEMPLATE", "TENANT"}, Default: "TENANT"},
+		{Name: "type", Type: field.TypeEnum, Comment: "角色类型", Enums: []string{"SYSTEM", "TEMPLATE"}, Default: "SYSTEM"},
 		{Name: "data_scope", Type: field.TypeEnum, Comment: "数据权限范围", Enums: []string{"ALL", "SELF", "UNIT_ONLY", "UNIT_AND_CHILD", "SELECTED_UNITS"}, Default: "ALL"},
 	}
 	// SysRolesTable holds the schema information for the "sys_roles" table.
@@ -1587,7 +1587,7 @@ var (
 		{Name: "last_synced_version", Type: field.TypeInt32, Nullable: true, Comment: "上次同步的版本号"},
 		{Name: "last_synced_at", Type: field.TypeTime, Nullable: true, Comment: "最后同步时间"},
 		{Name: "sync_policy", Type: field.TypeEnum, Nullable: true, Comment: "同步策略", Enums: []string{"AUTO", "MANUAL", "BLOCKED"}, Default: "AUTO"},
-		{Name: "scope", Type: field.TypeEnum, Nullable: true, Comment: "作用域", Enums: []string{"PLATFORM", "TENANT"}, Default: "TENANT"},
+		{Name: "scope", Type: field.TypeEnum, Nullable: true, Comment: "作用域", Enums: []string{"PLATFORM"}, Default: "PLATFORM"},
 		{Name: "custom_overrides", Type: field.TypeJSON, Comment: "自定义覆盖项"},
 	}
 	// SysRoleMetadataTable holds the schema information for the "sys_role_metadata" table.

@@ -119,14 +119,13 @@ func StatusValidator(s Status) error {
 // Type defines the type for the "type" enum field.
 type Type string
 
-// TypeTenant is the default value of the Type enum.
-const DefaultType = TypeTenant
+// TypeSystem is the default value of the Type enum.
+const DefaultType = TypeSystem
 
 // Type values.
 const (
 	TypeSystem   Type = "SYSTEM"
 	TypeTemplate Type = "TEMPLATE"
-	TypeTenant   Type = "TENANT"
 )
 
 func (_type Type) String() string {
@@ -136,7 +135,7 @@ func (_type Type) String() string {
 // TypeValidator is a validator for the "type" field enum values. It is called by the builders before save.
 func TypeValidator(_type Type) error {
 	switch _type {
-	case TypeSystem, TypeTemplate, TypeTenant:
+	case TypeSystem, TypeTemplate:
 		return nil
 	default:
 		return fmt.Errorf("role: invalid enum value for type field: %q", _type)

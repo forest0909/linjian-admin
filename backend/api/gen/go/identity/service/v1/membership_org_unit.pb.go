@@ -84,7 +84,6 @@ type MembershipOrgUnit struct {
 	state         protoimpl.MessageState    `protogen:"open.v1"`
 	Id            *uint32                   `protobuf:"varint,1,opt,name=id,proto3,oneof" json:"id,omitempty"`                                                           // ID
 	MembershipId  *uint32                   `protobuf:"varint,2,opt,name=membership_id,json=membershipId,proto3,oneof" json:"membership_id,omitempty"`                   // 成员ID
-	TenantId      *uint32                   `protobuf:"varint,3,opt,name=tenant_id,json=tenantId,proto3,oneof" json:"tenant_id,omitempty"`                               // 租户ID
 	OrgUnitId     *uint32                   `protobuf:"varint,4,opt,name=org_unit_id,json=orgUnitId,proto3,oneof" json:"org_unit_id,omitempty"`                          // 组织单元ID
 	IsPrimary     *bool                     `protobuf:"varint,6,opt,name=is_primary,json=isPrimary,proto3,oneof" json:"is_primary,omitempty"`                            // 是否主组织
 	Status        *MembershipOrgUnit_Status `protobuf:"varint,7,opt,name=status,proto3,enum=identity.service.v1.MembershipOrgUnit_Status,oneof" json:"status,omitempty"` // 状态
@@ -142,13 +141,6 @@ func (x *MembershipOrgUnit) GetId() uint32 {
 func (x *MembershipOrgUnit) GetMembershipId() uint32 {
 	if x != nil && x.MembershipId != nil {
 		return *x.MembershipId
-	}
-	return 0
-}
-
-func (x *MembershipOrgUnit) GetTenantId() uint32 {
-	if x != nil && x.TenantId != nil {
-		return *x.TenantId
 	}
 	return 0
 }
@@ -248,35 +240,35 @@ var File_identity_service_v1_membership_org_unit_proto protoreflect.FileDescript
 
 const file_identity_service_v1_membership_org_unit_proto_rawDesc = "" +
 	"\n" +
-	"-identity/service/v1/membership_org_unit.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9b\v\n" +
+	"-identity/service/v1/membership_org_unit.proto\x12\x13identity.service.v1\x1a$gnostic/openapi/v3/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xec\n" +
+	"\n" +
 	"\x11MembershipOrgUnit\x12\x1d\n" +
 	"\x02id\x18\x01 \x01(\rB\b\xbaG\x05\x92\x02\x02IDH\x00R\x02id\x88\x01\x01\x128\n" +
-	"\rmembership_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b成员IDH\x01R\fmembershipId\x88\x01\x01\x120\n" +
-	"\ttenant_id\x18\x03 \x01(\rB\x0e\xbaG\v\x92\x02\b租户IDH\x02R\btenantId\x88\x01\x01\x129\n" +
-	"\vorg_unit_id\x18\x04 \x01(\rB\x14\xbaG\x11\x92\x02\x0e组织单元IDH\x03R\torgUnitId\x88\x01\x01\x129\n" +
+	"\rmembership_id\x18\x02 \x01(\rB\x0e\xbaG\v\x92\x02\b成员IDH\x01R\fmembershipId\x88\x01\x01\x129\n" +
+	"\vorg_unit_id\x18\x04 \x01(\rB\x14\xbaG\x11\x92\x02\x0e组织单元IDH\x02R\torgUnitId\x88\x01\x01\x129\n" +
 	"\n" +
-	"is_primary\x18\x06 \x01(\bB\x15\xbaG\x12\x92\x02\x0f是否主组织H\x04R\tisPrimary\x88\x01\x01\x12X\n" +
-	"\x06status\x18\a \x01(\x0e2-.identity.service.v1.MembershipOrgUnit.StatusB\f\xbaG\t\x92\x02\x06状态H\x05R\x06status\x88\x01\x01\x12c\n" +
+	"is_primary\x18\x06 \x01(\bB\x15\xbaG\x12\x92\x02\x0f是否主组织H\x03R\tisPrimary\x88\x01\x01\x12X\n" +
+	"\x06status\x18\a \x01(\x0e2-.identity.service.v1.MembershipOrgUnit.StatusB\f\xbaG\t\x92\x02\x06状态H\x04R\x06status\x88\x01\x01\x12c\n" +
 	"\vassigned_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB!\xbaG\x1e\x92\x02\x1b岗位分配时间（UTC）H\x06R\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB!\xbaG\x1e\x92\x02\x1b岗位分配时间（UTC）H\x05R\n" +
 	"assignedAt\x88\x01\x01\x12>\n" +
-	"\vassigned_by\x18\v \x01(\rB\x18\xbaG\x15\x92\x02\x12分配者用户 IDH\aR\n" +
+	"\vassigned_by\x18\v \x01(\rB\x18\xbaG\x15\x92\x02\x12分配者用户 IDH\x06R\n" +
 	"assignedBy\x88\x01\x01\x12W\n" +
-	"\bstart_at\x182 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15生效时间（UTC）H\bR\astartAt\x88\x01\x01\x12S\n" +
-	"\x06end_at\x183 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15失效时间（UTC）H\tR\x05endAt\x88\x01\x01\x125\n" +
+	"\bstart_at\x182 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15生效时间（UTC）H\aR\astartAt\x88\x01\x01\x12S\n" +
+	"\x06end_at\x183 \x01(\v2\x1a.google.protobuf.TimestampB\x1b\xbaG\x18\x92\x02\x15失效时间（UTC）H\bR\x05endAt\x88\x01\x01\x125\n" +
 	"\n" +
-	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\n" +
-	"R\tcreatedBy\x88\x01\x01\x125\n" +
+	"created_by\x18d \x01(\rB\x11\xbaG\x0e\x92\x02\v创建者IDH\tR\tcreatedBy\x88\x01\x01\x125\n" +
 	"\n" +
-	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\vR\tupdatedBy\x88\x01\x01\x12;\n" +
+	"updated_by\x18e \x01(\rB\x11\xbaG\x0e\x92\x02\v更新者IDH\n" +
+	"R\tupdatedBy\x88\x01\x01\x12;\n" +
 	"\n" +
-	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\fR\tdeletedBy\x88\x01\x01\x12S\n" +
+	"deleted_by\x18f \x01(\rB\x17\xbaG\x14\x92\x02\x11删除者用户IDH\vR\tdeletedBy\x88\x01\x01\x12S\n" +
 	"\n" +
-	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\rR\tcreatedAt\x88\x01\x01\x12S\n" +
+	"created_at\x18\xc8\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f创建时间H\fR\tcreatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\x0eR\tupdatedAt\x88\x01\x01\x12S\n" +
+	"updated_at\x18\xc9\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f更新时间H\rR\tupdatedAt\x88\x01\x01\x12S\n" +
 	"\n" +
-	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0fR\tdeletedAt\x88\x01\x01\"K\n" +
+	"deleted_at\x18\xca\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x12\xbaG\x0f\x92\x02\f删除时间H\x0eR\tdeletedAt\x88\x01\x01\"K\n" +
 	"\x06Status\x12\n" +
 	"\n" +
 	"\x06ACTIVE\x10\x00\x12\v\n" +
@@ -285,9 +277,7 @@ const file_identity_service_v1_membership_org_unit_proto_rawDesc = "" +
 	"\tSUSPENDED\x10\x03\x12\v\n" +
 	"\aEXPIRED\x10\x04B\x05\n" +
 	"\x03_idB\x10\n" +
-	"\x0e_membership_idB\f\n" +
-	"\n" +
-	"_tenant_idB\x0e\n" +
+	"\x0e_membership_idB\x0e\n" +
 	"\f_org_unit_idB\r\n" +
 	"\v_is_primaryB\t\n" +
 	"\a_statusB\x0e\n" +
@@ -300,7 +290,7 @@ const file_identity_service_v1_membership_org_unit_proto_rawDesc = "" +
 	"\v_deleted_byB\r\n" +
 	"\v_created_atB\r\n" +
 	"\v_updated_atB\r\n" +
-	"\v_deleted_atB\xd8\x01\n" +
+	"\v_deleted_atJ\x04\b\x03\x10\x04R\ttenant_idB\xd8\x01\n" +
 	"\x17com.identity.service.v1B\x16MembershipOrgUnitProtoP\x01Z7go-wind-admin/api/gen/go/identity/service/v1;identitypb\xa2\x02\x03ISX\xaa\x02\x13Identity.Service.V1\xca\x02\x13Identity\\Service\\V1\xe2\x02\x1fIdentity\\Service\\V1\\GPBMetadata\xea\x02\x15Identity::Service::V1b\x06proto3"
 
 var (
