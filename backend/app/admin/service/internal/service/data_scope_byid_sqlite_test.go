@@ -19,6 +19,7 @@ import (
 
 	"go-wind-admin/app/admin/service/internal/data"
 	"go-wind-admin/app/admin/service/internal/data/ent"
+	"go-wind-admin/app/admin/service/internal/data/ent/orgunit"
 	"go-wind-admin/app/admin/service/internal/data/ent/position"
 	"go-wind-admin/app/admin/service/internal/data/enttest"
 	"go-wind-admin/pkg/middleware/auth"
@@ -426,4 +427,26 @@ func TestPositionService_DataScopeWrites(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "created", nameOf(t, client, sys, 99))
 	})
+}
+
+// TestOrgUnitService_DeleteWithHiddenPositions 删除前的岗位检查读全量：SELF 操作人删除自己所属的单元，
+// 单元下只有别人创建（他看不见）的岗位，也照样 400 拒绝；提示里不带岗位数量，单元和岗位都不动。
+func TestOrgUnitService_DeleteWithHiddenPositions(t *testing.T) {
+	svc, client, sys := newOrgUnitServiceWithClient(t)
+	seedTwoUnits(t, client, sys)
+	for _, code := range []string{"HIDDEN_POS_A", "HIDDEN_POS_B", "HIDDEN_POS_C"} {
+		require.NoError(t, client.Position.Create().SetName(code).SetCode(code).SetOrgUnitID(1).SetCreatedBy(11).Exec(sys))
+	}
+
+	_, err := svc.Delete(operatorCtx(10, viewer.DataScope{ScopeType: viewer.ScopeTypeSelf}),
+		&identityV1.DeleteOrgUnitRequest{QueryBy: &identityV1.DeleteOrgUnitRequest_Id{Id: 1}})
+	require.True(t, kerrors.IsBadRequest(err), "子树下有岗位应 400，得到 %v", err)
+	require.NotContains(t, kerrors.FromError(err).GetMessage(), "3", "提示不应带出岗位数量")
+
+	exist, err := client.OrgUnit.Query().Where(orgunit.IDEQ(1)).Exist(sys)
+	require.NoError(t, err)
+	require.True(t, exist)
+	n, err := client.Position.Query().Count(sys)
+	require.NoError(t, err)
+	require.Equal(t, 3, n)
 }

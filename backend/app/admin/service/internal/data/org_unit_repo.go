@@ -525,16 +525,17 @@ func (r *OrgUnitRepo) Delete(ctx context.Context, req *identityV1.DeleteOrgUnitR
 
 	// 岗位硬性挂在单元上（org_unit_id NOT NULL，且无 DB 外键兜底）：子树内
 	// 还有岗位时拒绝删除，避免岗位随级联静默消失或产生悬挂引用。
-	// 先删除/转移子树内的岗位，再删单元。
-	posCnt, err := r.entClient.Client().Position.Query().
+	// 先删除/转移子树内的岗位，再删单元。检查读全量（看不见的岗位也会悬挂），
+	// 所以提示里不带数量：调用者不该借它数出范围外的岗位。
+	hasPos, err := r.entClient.Client().Position.Query().
 		Where(position.OrgUnitIDIn(childrenIds...)).
-		Count(ctx)
+		Exist(ctx)
 	if err != nil {
-		r.log.Errorf(ctx, "count positions under org units failed: %s", err.Error())
-		return identityV1.ErrorInternalServerError("count positions under org units failed")
+		r.log.Errorf(ctx, "check positions under org units failed: %s", err.Error())
+		return identityV1.ErrorInternalServerError("check positions under org units failed")
 	}
-	if posCnt > 0 {
-		return identityV1.ErrorBadRequest("exist %d positions under the org unit subtree, delete or move them first", posCnt)
+	if hasPos {
+		return identityV1.ErrorBadRequest("positions exist under the org unit subtree, delete or move them first")
 	}
 
 	var ids []any
