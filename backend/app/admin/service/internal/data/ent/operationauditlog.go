@@ -22,8 +22,6 @@ type OperationAuditLog struct {
 	ID uint32 `json:"id,omitempty"`
 	// 创建时间
 	CreatedAt *time.Time `json:"created_at,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 操作者用户ID
 	UserID *uint32 `json:"user_id,omitempty"`
 	// 操作者账号名
@@ -70,7 +68,7 @@ func (*OperationAuditLog) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case operationauditlog.FieldSuccess:
 			values[i] = new(sql.NullBool)
-		case operationauditlog.FieldID, operationauditlog.FieldTenantID, operationauditlog.FieldUserID:
+		case operationauditlog.FieldID, operationauditlog.FieldUserID:
 			values[i] = new(sql.NullInt64)
 		case operationauditlog.FieldUsername, operationauditlog.FieldResourceType, operationauditlog.FieldResourceID, operationauditlog.FieldAction, operationauditlog.FieldBeforeData, operationauditlog.FieldAfterData, operationauditlog.FieldSensitiveLevel, operationauditlog.FieldRequestID, operationauditlog.FieldTraceID, operationauditlog.FieldFailureReason, operationauditlog.FieldIPAddress, operationauditlog.FieldLogHash:
 			values[i] = new(sql.NullString)
@@ -103,13 +101,6 @@ func (_m *OperationAuditLog) assignValues(columns []string, values []any) error 
 			} else if value.Valid {
 				_m.CreatedAt = new(time.Time)
 				*_m.CreatedAt = value.Time
-			}
-		case operationauditlog.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case operationauditlog.FieldUserID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -270,11 +261,6 @@ func (_m *OperationAuditLog) String() string {
 	if v := _m.CreatedAt; v != nil {
 		builder.WriteString("created_at=")
 		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.UserID; v != nil {

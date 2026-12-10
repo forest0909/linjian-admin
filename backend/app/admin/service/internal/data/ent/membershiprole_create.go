@@ -106,20 +106,6 @@ func (_c *MembershipRoleCreate) SetNillableDeletedBy(v *uint32) *MembershipRoleC
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *MembershipRoleCreate) SetTenantID(v uint32) *MembershipRoleCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *MembershipRoleCreate) SetNillableTenantID(v *uint32) *MembershipRoleCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetMembershipID sets the "membership_id" field.
 func (_c *MembershipRoleCreate) SetMembershipID(v uint32) *MembershipRoleCreate {
 	_c.mutation.SetMembershipID(v)
@@ -229,9 +215,7 @@ func (_c *MembershipRoleCreate) Mutation() *MembershipRoleMutation {
 
 // Save creates the MembershipRole in the database.
 func (_c *MembershipRoleCreate) Save(ctx context.Context) (*MembershipRole, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -258,11 +242,7 @@ func (_c *MembershipRoleCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *MembershipRoleCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := membershiprole.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *MembershipRoleCreate) defaults() {
 	if _, ok := _c.mutation.IsPrimary(); !ok {
 		v := membershiprole.DefaultIsPrimary
 		_c.mutation.SetIsPrimary(v)
@@ -271,7 +251,6 @@ func (_c *MembershipRoleCreate) defaults() error {
 		v := membershiprole.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -354,10 +333,6 @@ func (_c *MembershipRoleCreate) createSpec() (*MembershipRole, *sqlgraph.CreateS
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(membershiprole.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(membershiprole.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.MembershipID(); ok {
 		_spec.SetField(membershiprole.FieldMembershipID, field.TypeUint32, value)
@@ -708,9 +683,6 @@ func (u *MembershipRoleUpsertOne) UpdateNewValues() *MembershipRoleUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(membershiprole.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(membershiprole.FieldTenantID)
 		}
 	}))
 	return u
@@ -1214,9 +1186,6 @@ func (u *MembershipRoleUpsertBulk) UpdateNewValues() *MembershipRoleUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(membershiprole.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(membershiprole.FieldTenantID)
 			}
 		}
 	}))

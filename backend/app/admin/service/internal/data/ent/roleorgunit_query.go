@@ -4,7 +4,6 @@ package ent
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"go-wind-admin/app/admin/service/internal/data/ent/predicate"
 	"go-wind-admin/app/admin/service/internal/data/ent/roleorgunit"
@@ -330,12 +329,6 @@ func (_q *RoleOrgUnitQuery) prepareQuery(ctx context.Context) error {
 			return err
 		}
 		_q.sql = prev
-	}
-	if roleorgunit.Policy == nil {
-		return errors.New("ent: uninitialized roleorgunit.Policy (forgotten import ent/runtime?)")
-	}
-	if err := roleorgunit.Policy.EvalQuery(ctx, _q); err != nil {
-		return err
 	}
 	return nil
 }

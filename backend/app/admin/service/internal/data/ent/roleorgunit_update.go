@@ -281,9 +281,6 @@ func (_u *RoleOrgUnitUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(roleorgunit.FieldDeletedBy, field.TypeUint32)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(roleorgunit.FieldTenantID, field.TypeUint32)
-	}
 	if value, ok := _u.mutation.RoleID(); ok {
 		_spec.SetField(roleorgunit.FieldRoleID, field.TypeUint32, value)
 	}
@@ -599,9 +596,6 @@ func (_u *RoleOrgUnitUpdateOne) sqlSave(ctx context.Context) (_node *RoleOrgUnit
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(roleorgunit.FieldDeletedBy, field.TypeUint32)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(roleorgunit.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.RoleID(); ok {
 		_spec.SetField(roleorgunit.FieldRoleID, field.TypeUint32, value)

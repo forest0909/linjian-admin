@@ -3,7 +3,6 @@
 package dictentryi18n
 
 import (
-	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 )
@@ -29,8 +28,6 @@ const (
 	FieldDescription = "description"
 	// FieldSortOrder holds the string denoting the sort_order field in the database.
 	FieldSortOrder = "sort_order"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldLanguageCode holds the string denoting the language_code field in the database.
 	FieldLanguageCode = "language_code"
 	// FieldEntryLabel holds the string denoting the entry_label field in the database.
@@ -59,7 +56,6 @@ var Columns = []string{
 	FieldDeletedBy,
 	FieldDescription,
 	FieldSortOrder,
-	FieldTenantID,
 	FieldLanguageCode,
 	FieldEntryLabel,
 }
@@ -85,18 +81,9 @@ func ValidColumn(column string) bool {
 	return false
 }
 
-// Note that the variables below are initialized by the runtime
-// package on the initialization of the application. Therefore,
-// it should be imported in the main as follows:
-//
-//	import _ "go-wind-admin/app/admin/service/internal/data/ent/runtime"
 var (
-	Hooks  [1]ent.Hook
-	Policy ent.Policy
 	// DefaultSortOrder holds the default value on creation for the "sort_order" field.
 	DefaultSortOrder uint32
-	// DefaultTenantID holds the default value on creation for the "tenant_id" field.
-	DefaultTenantID uint32
 	// LanguageCodeValidator is a validator for the "language_code" field. It is called by the builders before save.
 	LanguageCodeValidator func(string) error
 	// EntryLabelValidator is a validator for the "entry_label" field. It is called by the builders before save.
@@ -151,11 +138,6 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 // BySortOrder orders the results by the sort_order field.
 func BySortOrder(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSortOrder, opts...).ToFunc()
-}
-
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
 // ByLanguageCode orders the results by the language_code field.

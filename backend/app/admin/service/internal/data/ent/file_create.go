@@ -120,20 +120,6 @@ func (_c *FileCreate) SetNillableRemark(v *string) *FileCreate {
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *FileCreate) SetTenantID(v uint32) *FileCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *FileCreate) SetNillableTenantID(v *uint32) *FileCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetProvider sets the "provider" field.
 func (_c *FileCreate) SetProvider(v file.Provider) *FileCreate {
 	_c.mutation.SetProvider(v)
@@ -301,9 +287,7 @@ func (_c *FileCreate) Mutation() *FileMutation {
 
 // Save creates the File in the database.
 func (_c *FileCreate) Save(ctx context.Context) (*File, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -330,16 +314,11 @@ func (_c *FileCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *FileCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := file.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *FileCreate) defaults() {
 	if _, ok := _c.mutation.Provider(); !ok {
 		v := file.DefaultProvider
 		_c.mutation.SetProvider(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -414,10 +393,6 @@ func (_c *FileCreate) createSpec() (*File, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(file.FieldRemark, field.TypeString, value)
 		_node.Remark = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(file.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Provider(); ok {
 		_spec.SetField(file.FieldProvider, field.TypeEnum, value)
@@ -864,9 +839,6 @@ func (u *FileUpsertOne) UpdateNewValues() *FileUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(file.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(file.FieldTenantID)
 		}
 	}))
 	return u
@@ -1468,9 +1440,6 @@ func (u *FileUpsertBulk) UpdateNewValues() *FileUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(file.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(file.FieldTenantID)
 			}
 		}
 	}))

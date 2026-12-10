@@ -24,8 +24,6 @@ type InternalMessageRecipient struct {
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 	// 删除时间
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 站内信内容ID
 	MessageID *uint32 `json:"message_id,omitempty"`
 	// 接收者用户ID
@@ -44,7 +42,7 @@ func (*InternalMessageRecipient) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case internalmessagerecipient.FieldID, internalmessagerecipient.FieldTenantID, internalmessagerecipient.FieldMessageID, internalmessagerecipient.FieldRecipientUserID:
+		case internalmessagerecipient.FieldID, internalmessagerecipient.FieldMessageID, internalmessagerecipient.FieldRecipientUserID:
 			values[i] = new(sql.NullInt64)
 		case internalmessagerecipient.FieldStatus:
 			values[i] = new(sql.NullString)
@@ -91,13 +89,6 @@ func (_m *InternalMessageRecipient) assignValues(columns []string, values []any)
 			} else if value.Valid {
 				_m.DeletedAt = new(time.Time)
 				*_m.DeletedAt = value.Time
-			}
-		case internalmessagerecipient.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case internalmessagerecipient.FieldMessageID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -183,11 +174,6 @@ func (_m *InternalMessageRecipient) String() string {
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.MessageID; v != nil {

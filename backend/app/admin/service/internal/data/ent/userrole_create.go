@@ -106,20 +106,6 @@ func (_c *UserRoleCreate) SetNillableDeletedBy(v *uint32) *UserRoleCreate {
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *UserRoleCreate) SetTenantID(v uint32) *UserRoleCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *UserRoleCreate) SetNillableTenantID(v *uint32) *UserRoleCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetUserID sets the "user_id" field.
 func (_c *UserRoleCreate) SetUserID(v uint32) *UserRoleCreate {
 	_c.mutation.SetUserID(v)
@@ -229,9 +215,7 @@ func (_c *UserRoleCreate) Mutation() *UserRoleMutation {
 
 // Save creates the UserRole in the database.
 func (_c *UserRoleCreate) Save(ctx context.Context) (*UserRole, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -258,11 +242,7 @@ func (_c *UserRoleCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserRoleCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := userrole.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *UserRoleCreate) defaults() {
 	if _, ok := _c.mutation.IsPrimary(); !ok {
 		v := userrole.DefaultIsPrimary
 		_c.mutation.SetIsPrimary(v)
@@ -271,7 +251,6 @@ func (_c *UserRoleCreate) defaults() error {
 		v := userrole.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -354,10 +333,6 @@ func (_c *UserRoleCreate) createSpec() (*UserRole, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(userrole.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(userrole.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(userrole.FieldUserID, field.TypeUint32, value)
@@ -708,9 +683,6 @@ func (u *UserRoleUpsertOne) UpdateNewValues() *UserRoleUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(userrole.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(userrole.FieldTenantID)
 		}
 	}))
 	return u
@@ -1214,9 +1186,6 @@ func (u *UserRoleUpsertBulk) UpdateNewValues() *UserRoleUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(userrole.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(userrole.FieldTenantID)
 			}
 		}
 	}))

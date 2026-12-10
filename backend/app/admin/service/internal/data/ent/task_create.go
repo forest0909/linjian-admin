@@ -121,20 +121,6 @@ func (_c *TaskCreate) SetNillableRemark(v *string) *TaskCreate {
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *TaskCreate) SetTenantID(v uint32) *TaskCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *TaskCreate) SetNillableTenantID(v *uint32) *TaskCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetType sets the "type" field.
 func (_c *TaskCreate) SetType(v task.Type) *TaskCreate {
 	_c.mutation.SetType(v)
@@ -224,9 +210,7 @@ func (_c *TaskCreate) Mutation() *TaskMutation {
 
 // Save creates the Task in the database.
 func (_c *TaskCreate) Save(ctx context.Context) (*Task, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -253,11 +237,7 @@ func (_c *TaskCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *TaskCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := task.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *TaskCreate) defaults() {
 	if _, ok := _c.mutation.GetType(); !ok {
 		v := task.DefaultType
 		_c.mutation.SetType(v)
@@ -266,7 +246,6 @@ func (_c *TaskCreate) defaults() error {
 		v := task.DefaultEnable
 		_c.mutation.SetEnable(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -346,10 +325,6 @@ func (_c *TaskCreate) createSpec() (*Task, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(task.FieldRemark, field.TypeString, value)
 		_node.Remark = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(task.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.GetType(); ok {
 		_spec.SetField(task.FieldType, field.TypeEnum, value)
@@ -680,9 +655,6 @@ func (u *TaskUpsertOne) UpdateNewValues() *TaskUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(task.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(task.FieldTenantID)
 		}
 	}))
 	return u
@@ -1172,9 +1144,6 @@ func (u *TaskUpsertBulk) UpdateNewValues() *TaskUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(task.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(task.FieldTenantID)
 			}
 		}
 	}))

@@ -360,9 +360,6 @@ func (_u *DictEntryI18nUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if _u.mutation.SortOrderCleared() {
 		_spec.ClearField(dictentryi18n.FieldSortOrder, field.TypeUint32)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(dictentryi18n.FieldTenantID, field.TypeUint32)
-	}
 	if _u.mutation.LanguageCodeCleared() {
 		_spec.ClearField(dictentryi18n.FieldLanguageCode, field.TypeString)
 	}
@@ -782,9 +779,6 @@ func (_u *DictEntryI18nUpdateOne) sqlSave(ctx context.Context) (_node *DictEntry
 	}
 	if _u.mutation.SortOrderCleared() {
 		_spec.ClearField(dictentryi18n.FieldSortOrder, field.TypeUint32)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(dictentryi18n.FieldTenantID, field.TypeUint32)
 	}
 	if _u.mutation.LanguageCodeCleared() {
 		_spec.ClearField(dictentryi18n.FieldLanguageCode, field.TypeString)

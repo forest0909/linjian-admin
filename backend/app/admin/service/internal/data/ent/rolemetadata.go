@@ -32,8 +32,6 @@ type RoleMetadata struct {
 	UpdatedBy *uint32 `json:"updated_by,omitempty"`
 	// 删除者ID
 	DeletedBy *uint32 `json:"deleted_by,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 角色ID
 	RoleID *uint32 `json:"role_id,omitempty"`
 	// 是否是模版
@@ -50,7 +48,7 @@ type RoleMetadata struct {
 	SyncPolicy *rolemetadata.SyncPolicy `json:"sync_policy,omitempty"`
 	// 作用域
 	Scope *rolemetadata.Scope `json:"scope,omitempty"`
-	// 租户自定义覆盖项
+	// 自定义覆盖项
 	CustomOverrides *permissionpb.RoleOverride `json:"custom_overrides,omitempty"`
 	selectValues    sql.SelectValues
 }
@@ -64,7 +62,7 @@ func (*RoleMetadata) scanValues(columns []string) ([]any, error) {
 			values[i] = new([]byte)
 		case rolemetadata.FieldIsTemplate:
 			values[i] = new(sql.NullBool)
-		case rolemetadata.FieldID, rolemetadata.FieldCreatedBy, rolemetadata.FieldUpdatedBy, rolemetadata.FieldDeletedBy, rolemetadata.FieldTenantID, rolemetadata.FieldRoleID, rolemetadata.FieldTemplateVersion, rolemetadata.FieldLastSyncedVersion:
+		case rolemetadata.FieldID, rolemetadata.FieldCreatedBy, rolemetadata.FieldUpdatedBy, rolemetadata.FieldDeletedBy, rolemetadata.FieldRoleID, rolemetadata.FieldTemplateVersion, rolemetadata.FieldLastSyncedVersion:
 			values[i] = new(sql.NullInt64)
 		case rolemetadata.FieldTemplateFor, rolemetadata.FieldSyncPolicy, rolemetadata.FieldScope:
 			values[i] = new(sql.NullString)
@@ -132,13 +130,6 @@ func (_m *RoleMetadata) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DeletedBy = new(uint32)
 				*_m.DeletedBy = uint32(value.Int64)
-			}
-		case rolemetadata.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case rolemetadata.FieldRoleID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -267,11 +258,6 @@ func (_m *RoleMetadata) String() string {
 	builder.WriteString(", ")
 	if v := _m.DeletedBy; v != nil {
 		builder.WriteString("deleted_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

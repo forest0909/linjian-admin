@@ -95,7 +95,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			dictentry.FieldDeletedBy:    {Type: field.TypeUint32, Column: dictentry.FieldDeletedBy},
 			dictentry.FieldSortOrder:    {Type: field.TypeUint32, Column: dictentry.FieldSortOrder},
 			dictentry.FieldIsEnabled:    {Type: field.TypeBool, Column: dictentry.FieldIsEnabled},
-			dictentry.FieldTenantID:     {Type: field.TypeUint32, Column: dictentry.FieldTenantID},
 			dictentry.FieldEntryValue:   {Type: field.TypeString, Column: dictentry.FieldEntryValue},
 			dictentry.FieldNumericValue: {Type: field.TypeInt32, Column: dictentry.FieldNumericValue},
 		},
@@ -119,7 +118,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			dictentryi18n.FieldDeletedBy:    {Type: field.TypeUint32, Column: dictentryi18n.FieldDeletedBy},
 			dictentryi18n.FieldDescription:  {Type: field.TypeString, Column: dictentryi18n.FieldDescription},
 			dictentryi18n.FieldSortOrder:    {Type: field.TypeUint32, Column: dictentryi18n.FieldSortOrder},
-			dictentryi18n.FieldTenantID:     {Type: field.TypeUint32, Column: dictentryi18n.FieldTenantID},
 			dictentryi18n.FieldLanguageCode: {Type: field.TypeString, Column: dictentryi18n.FieldLanguageCode},
 			dictentryi18n.FieldEntryLabel:   {Type: field.TypeString, Column: dictentryi18n.FieldEntryLabel},
 		},
@@ -143,7 +141,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			dicttype.FieldDeletedBy: {Type: field.TypeUint32, Column: dicttype.FieldDeletedBy},
 			dicttype.FieldIsEnabled: {Type: field.TypeBool, Column: dicttype.FieldIsEnabled},
 			dicttype.FieldSortOrder: {Type: field.TypeUint32, Column: dicttype.FieldSortOrder},
-			dicttype.FieldTenantID:  {Type: field.TypeUint32, Column: dicttype.FieldTenantID},
 			dicttype.FieldTypeCode:  {Type: field.TypeString, Column: dicttype.FieldTypeCode},
 			dicttype.FieldTypeName:  {Type: field.TypeString, Column: dicttype.FieldTypeName},
 		},
@@ -166,7 +163,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			file.FieldUpdatedBy:     {Type: field.TypeUint32, Column: file.FieldUpdatedBy},
 			file.FieldDeletedBy:     {Type: field.TypeUint32, Column: file.FieldDeletedBy},
 			file.FieldRemark:        {Type: field.TypeString, Column: file.FieldRemark},
-			file.FieldTenantID:      {Type: field.TypeUint32, Column: file.FieldTenantID},
 			file.FieldProvider:      {Type: field.TypeEnum, Column: file.FieldProvider},
 			file.FieldBucketName:    {Type: field.TypeString, Column: file.FieldBucketName},
 			file.FieldFileDirectory: {Type: field.TypeString, Column: file.FieldFileDirectory},
@@ -197,7 +193,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			internalmessage.FieldCreatedBy:  {Type: field.TypeUint32, Column: internalmessage.FieldCreatedBy},
 			internalmessage.FieldUpdatedBy:  {Type: field.TypeUint32, Column: internalmessage.FieldUpdatedBy},
 			internalmessage.FieldDeletedBy:  {Type: field.TypeUint32, Column: internalmessage.FieldDeletedBy},
-			internalmessage.FieldTenantID:   {Type: field.TypeUint32, Column: internalmessage.FieldTenantID},
 			internalmessage.FieldTitle:      {Type: field.TypeString, Column: internalmessage.FieldTitle},
 			internalmessage.FieldContent:    {Type: field.TypeString, Column: internalmessage.FieldContent},
 			internalmessage.FieldSenderID:   {Type: field.TypeUint32, Column: internalmessage.FieldSenderID},
@@ -226,7 +221,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			internalmessagecategory.FieldIsEnabled: {Type: field.TypeBool, Column: internalmessagecategory.FieldIsEnabled},
 			internalmessagecategory.FieldSortOrder: {Type: field.TypeUint32, Column: internalmessagecategory.FieldSortOrder},
 			internalmessagecategory.FieldRemark:    {Type: field.TypeString, Column: internalmessagecategory.FieldRemark},
-			internalmessagecategory.FieldTenantID:  {Type: field.TypeUint32, Column: internalmessagecategory.FieldTenantID},
 			internalmessagecategory.FieldName:      {Type: field.TypeString, Column: internalmessagecategory.FieldName},
 			internalmessagecategory.FieldCode:      {Type: field.TypeString, Column: internalmessagecategory.FieldCode},
 			internalmessagecategory.FieldIconURL:   {Type: field.TypeString, Column: internalmessagecategory.FieldIconURL},
@@ -246,7 +240,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			internalmessagerecipient.FieldCreatedAt:       {Type: field.TypeTime, Column: internalmessagerecipient.FieldCreatedAt},
 			internalmessagerecipient.FieldUpdatedAt:       {Type: field.TypeTime, Column: internalmessagerecipient.FieldUpdatedAt},
 			internalmessagerecipient.FieldDeletedAt:       {Type: field.TypeTime, Column: internalmessagerecipient.FieldDeletedAt},
-			internalmessagerecipient.FieldTenantID:        {Type: field.TypeUint32, Column: internalmessagerecipient.FieldTenantID},
 			internalmessagerecipient.FieldMessageID:       {Type: field.TypeUint32, Column: internalmessagerecipient.FieldMessageID},
 			internalmessagerecipient.FieldRecipientUserID: {Type: field.TypeUint32, Column: internalmessagerecipient.FieldRecipientUserID},
 			internalmessagerecipient.FieldStatus:          {Type: field.TypeEnum, Column: internalmessagerecipient.FieldStatus},
@@ -291,7 +284,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 		Type: "LoginAuditLog",
 		Fields: map[string]*sqlgraph.FieldSpec{
 			loginauditlog.FieldCreatedAt:     {Type: field.TypeTime, Column: loginauditlog.FieldCreatedAt},
-			loginauditlog.FieldTenantID:      {Type: field.TypeUint32, Column: loginauditlog.FieldTenantID},
 			loginauditlog.FieldUserID:        {Type: field.TypeUint32, Column: loginauditlog.FieldUserID},
 			loginauditlog.FieldUsername:      {Type: field.TypeString, Column: loginauditlog.FieldUsername},
 			loginauditlog.FieldIPAddress:     {Type: field.TypeString, Column: loginauditlog.FieldIPAddress},
@@ -329,7 +321,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			membership.FieldCreatedBy:  {Type: field.TypeUint32, Column: membership.FieldCreatedBy},
 			membership.FieldUpdatedBy:  {Type: field.TypeUint32, Column: membership.FieldUpdatedBy},
 			membership.FieldDeletedBy:  {Type: field.TypeUint32, Column: membership.FieldDeletedBy},
-			membership.FieldTenantID:   {Type: field.TypeUint32, Column: membership.FieldTenantID},
 			membership.FieldRemark:     {Type: field.TypeString, Column: membership.FieldRemark},
 			membership.FieldUserID:     {Type: field.TypeUint32, Column: membership.FieldUserID},
 			membership.FieldOrgUnitID:  {Type: field.TypeUint32, Column: membership.FieldOrgUnitID},
@@ -361,7 +352,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			membershiporgunit.FieldCreatedBy:    {Type: field.TypeUint32, Column: membershiporgunit.FieldCreatedBy},
 			membershiporgunit.FieldUpdatedBy:    {Type: field.TypeUint32, Column: membershiporgunit.FieldUpdatedBy},
 			membershiporgunit.FieldDeletedBy:    {Type: field.TypeUint32, Column: membershiporgunit.FieldDeletedBy},
-			membershiporgunit.FieldTenantID:     {Type: field.TypeUint32, Column: membershiporgunit.FieldTenantID},
 			membershiporgunit.FieldRemark:       {Type: field.TypeString, Column: membershiporgunit.FieldRemark},
 			membershiporgunit.FieldMembershipID: {Type: field.TypeUint32, Column: membershiporgunit.FieldMembershipID},
 			membershiporgunit.FieldOrgUnitID:    {Type: field.TypeUint32, Column: membershiporgunit.FieldOrgUnitID},
@@ -392,7 +382,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			membershipposition.FieldCreatedBy:    {Type: field.TypeUint32, Column: membershipposition.FieldCreatedBy},
 			membershipposition.FieldUpdatedBy:    {Type: field.TypeUint32, Column: membershipposition.FieldUpdatedBy},
 			membershipposition.FieldDeletedBy:    {Type: field.TypeUint32, Column: membershipposition.FieldDeletedBy},
-			membershipposition.FieldTenantID:     {Type: field.TypeUint32, Column: membershipposition.FieldTenantID},
 			membershipposition.FieldRemark:       {Type: field.TypeString, Column: membershipposition.FieldRemark},
 			membershipposition.FieldMembershipID: {Type: field.TypeUint32, Column: membershipposition.FieldMembershipID},
 			membershipposition.FieldPositionID:   {Type: field.TypeUint32, Column: membershipposition.FieldPositionID},
@@ -421,7 +410,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			membershiprole.FieldCreatedBy:    {Type: field.TypeUint32, Column: membershiprole.FieldCreatedBy},
 			membershiprole.FieldUpdatedBy:    {Type: field.TypeUint32, Column: membershiprole.FieldUpdatedBy},
 			membershiprole.FieldDeletedBy:    {Type: field.TypeUint32, Column: membershiprole.FieldDeletedBy},
-			membershiprole.FieldTenantID:     {Type: field.TypeUint32, Column: membershiprole.FieldTenantID},
 			membershiprole.FieldMembershipID: {Type: field.TypeUint32, Column: membershiprole.FieldMembershipID},
 			membershiprole.FieldRoleID:       {Type: field.TypeUint32, Column: membershiprole.FieldRoleID},
 			membershiprole.FieldStartAt:      {Type: field.TypeTime, Column: membershiprole.FieldStartAt},
@@ -473,7 +461,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 		Type: "OperationAuditLog",
 		Fields: map[string]*sqlgraph.FieldSpec{
 			operationauditlog.FieldCreatedAt:      {Type: field.TypeTime, Column: operationauditlog.FieldCreatedAt},
-			operationauditlog.FieldTenantID:       {Type: field.TypeUint32, Column: operationauditlog.FieldTenantID},
 			operationauditlog.FieldUserID:         {Type: field.TypeUint32, Column: operationauditlog.FieldUserID},
 			operationauditlog.FieldUsername:       {Type: field.TypeString, Column: operationauditlog.FieldUsername},
 			operationauditlog.FieldResourceType:   {Type: field.TypeString, Column: operationauditlog.FieldResourceType},
@@ -512,7 +499,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			orgunit.FieldDeletedBy:          {Type: field.TypeUint32, Column: orgunit.FieldDeletedBy},
 			orgunit.FieldStatus:             {Type: field.TypeEnum, Column: orgunit.FieldStatus},
 			orgunit.FieldSortOrder:          {Type: field.TypeUint32, Column: orgunit.FieldSortOrder},
-			orgunit.FieldTenantID:           {Type: field.TypeUint32, Column: orgunit.FieldTenantID},
 			orgunit.FieldRemark:             {Type: field.TypeString, Column: orgunit.FieldRemark},
 			orgunit.FieldDescription:        {Type: field.TypeString, Column: orgunit.FieldDescription},
 			orgunit.FieldParentID:           {Type: field.TypeUint32, Column: orgunit.FieldParentID},
@@ -677,7 +663,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			position.FieldDeletedBy:           {Type: field.TypeUint32, Column: position.FieldDeletedBy},
 			position.FieldSortOrder:           {Type: field.TypeUint32, Column: position.FieldSortOrder},
 			position.FieldRemark:              {Type: field.TypeString, Column: position.FieldRemark},
-			position.FieldTenantID:            {Type: field.TypeUint32, Column: position.FieldTenantID},
 			position.FieldStatus:              {Type: field.TypeEnum, Column: position.FieldStatus},
 			position.FieldName:                {Type: field.TypeString, Column: position.FieldName},
 			position.FieldCode:                {Type: field.TypeString, Column: position.FieldCode},
@@ -714,7 +699,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			role.FieldRemark:      {Type: field.TypeString, Column: role.FieldRemark},
 			role.FieldDescription: {Type: field.TypeString, Column: role.FieldDescription},
 			role.FieldSortOrder:   {Type: field.TypeUint32, Column: role.FieldSortOrder},
-			role.FieldTenantID:    {Type: field.TypeUint32, Column: role.FieldTenantID},
 			role.FieldStatus:      {Type: field.TypeEnum, Column: role.FieldStatus},
 			role.FieldName:        {Type: field.TypeString, Column: role.FieldName},
 			role.FieldCode:        {Type: field.TypeString, Column: role.FieldCode},
@@ -740,7 +724,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			rolefieldpermission.FieldCreatedBy: {Type: field.TypeUint32, Column: rolefieldpermission.FieldCreatedBy},
 			rolefieldpermission.FieldUpdatedBy: {Type: field.TypeUint32, Column: rolefieldpermission.FieldUpdatedBy},
 			rolefieldpermission.FieldDeletedBy: {Type: field.TypeUint32, Column: rolefieldpermission.FieldDeletedBy},
-			rolefieldpermission.FieldTenantID:  {Type: field.TypeUint32, Column: rolefieldpermission.FieldTenantID},
 			rolefieldpermission.FieldRoleID:    {Type: field.TypeUint32, Column: rolefieldpermission.FieldRoleID},
 			rolefieldpermission.FieldResource:  {Type: field.TypeString, Column: rolefieldpermission.FieldResource},
 			rolefieldpermission.FieldFieldName: {Type: field.TypeString, Column: rolefieldpermission.FieldFieldName},
@@ -763,7 +746,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			rolemetadata.FieldCreatedBy:         {Type: field.TypeUint32, Column: rolemetadata.FieldCreatedBy},
 			rolemetadata.FieldUpdatedBy:         {Type: field.TypeUint32, Column: rolemetadata.FieldUpdatedBy},
 			rolemetadata.FieldDeletedBy:         {Type: field.TypeUint32, Column: rolemetadata.FieldDeletedBy},
-			rolemetadata.FieldTenantID:          {Type: field.TypeUint32, Column: rolemetadata.FieldTenantID},
 			rolemetadata.FieldRoleID:            {Type: field.TypeUint32, Column: rolemetadata.FieldRoleID},
 			rolemetadata.FieldIsTemplate:        {Type: field.TypeBool, Column: rolemetadata.FieldIsTemplate},
 			rolemetadata.FieldTemplateFor:       {Type: field.TypeString, Column: rolemetadata.FieldTemplateFor},
@@ -792,7 +774,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			roleorgunit.FieldCreatedBy: {Type: field.TypeUint32, Column: roleorgunit.FieldCreatedBy},
 			roleorgunit.FieldUpdatedBy: {Type: field.TypeUint32, Column: roleorgunit.FieldUpdatedBy},
 			roleorgunit.FieldDeletedBy: {Type: field.TypeUint32, Column: roleorgunit.FieldDeletedBy},
-			roleorgunit.FieldTenantID:  {Type: field.TypeUint32, Column: roleorgunit.FieldTenantID},
 			roleorgunit.FieldRoleID:    {Type: field.TypeUint32, Column: roleorgunit.FieldRoleID},
 			roleorgunit.FieldOrgUnitID: {Type: field.TypeUint32, Column: roleorgunit.FieldOrgUnitID},
 		},
@@ -814,7 +795,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			rolepermission.FieldCreatedBy:    {Type: field.TypeUint32, Column: rolepermission.FieldCreatedBy},
 			rolepermission.FieldUpdatedBy:    {Type: field.TypeUint32, Column: rolepermission.FieldUpdatedBy},
 			rolepermission.FieldDeletedBy:    {Type: field.TypeUint32, Column: rolepermission.FieldDeletedBy},
-			rolepermission.FieldTenantID:     {Type: field.TypeUint32, Column: rolepermission.FieldTenantID},
 			rolepermission.FieldStatus:       {Type: field.TypeEnum, Column: rolepermission.FieldStatus},
 			rolepermission.FieldRoleID:       {Type: field.TypeUint32, Column: rolepermission.FieldRoleID},
 			rolepermission.FieldPermissionID: {Type: field.TypeUint32, Column: rolepermission.FieldPermissionID},
@@ -864,7 +844,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			task.FieldUpdatedBy:   {Type: field.TypeUint32, Column: task.FieldUpdatedBy},
 			task.FieldDeletedBy:   {Type: field.TypeUint32, Column: task.FieldDeletedBy},
 			task.FieldRemark:      {Type: field.TypeString, Column: task.FieldRemark},
-			task.FieldTenantID:    {Type: field.TypeUint32, Column: task.FieldTenantID},
 			task.FieldType:        {Type: field.TypeEnum, Column: task.FieldType},
 			task.FieldTypeName:    {Type: field.TypeString, Column: task.FieldTypeName},
 			task.FieldTaskPayload: {Type: field.TypeString, Column: task.FieldTaskPayload},
@@ -891,7 +870,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			user.FieldUpdatedAt:   {Type: field.TypeTime, Column: user.FieldUpdatedAt},
 			user.FieldDeletedAt:   {Type: field.TypeTime, Column: user.FieldDeletedAt},
 			user.FieldRemark:      {Type: field.TypeString, Column: user.FieldRemark},
-			user.FieldTenantID:    {Type: field.TypeUint32, Column: user.FieldTenantID},
 			user.FieldUsername:    {Type: field.TypeString, Column: user.FieldUsername},
 			user.FieldNickname:    {Type: field.TypeString, Column: user.FieldNickname},
 			user.FieldRealname:    {Type: field.TypeString, Column: user.FieldRealname},
@@ -924,7 +902,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			usercredential.FieldCreatedAt:              {Type: field.TypeTime, Column: usercredential.FieldCreatedAt},
 			usercredential.FieldUpdatedAt:              {Type: field.TypeTime, Column: usercredential.FieldUpdatedAt},
 			usercredential.FieldDeletedAt:              {Type: field.TypeTime, Column: usercredential.FieldDeletedAt},
-			usercredential.FieldTenantID:               {Type: field.TypeUint32, Column: usercredential.FieldTenantID},
 			usercredential.FieldUserID:                 {Type: field.TypeUint32, Column: usercredential.FieldUserID},
 			usercredential.FieldIdentityType:           {Type: field.TypeEnum, Column: usercredential.FieldIdentityType},
 			usercredential.FieldIdentifier:             {Type: field.TypeString, Column: usercredential.FieldIdentifier},
@@ -960,7 +937,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userorgunit.FieldCreatedBy:  {Type: field.TypeUint32, Column: userorgunit.FieldCreatedBy},
 			userorgunit.FieldUpdatedBy:  {Type: field.TypeUint32, Column: userorgunit.FieldUpdatedBy},
 			userorgunit.FieldDeletedBy:  {Type: field.TypeUint32, Column: userorgunit.FieldDeletedBy},
-			userorgunit.FieldTenantID:   {Type: field.TypeUint32, Column: userorgunit.FieldTenantID},
 			userorgunit.FieldRemark:     {Type: field.TypeString, Column: userorgunit.FieldRemark},
 			userorgunit.FieldUserID:     {Type: field.TypeUint32, Column: userorgunit.FieldUserID},
 			userorgunit.FieldOrgUnitID:  {Type: field.TypeUint32, Column: userorgunit.FieldOrgUnitID},
@@ -990,7 +966,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userposition.FieldCreatedBy:  {Type: field.TypeUint32, Column: userposition.FieldCreatedBy},
 			userposition.FieldUpdatedBy:  {Type: field.TypeUint32, Column: userposition.FieldUpdatedBy},
 			userposition.FieldDeletedBy:  {Type: field.TypeUint32, Column: userposition.FieldDeletedBy},
-			userposition.FieldTenantID:   {Type: field.TypeUint32, Column: userposition.FieldTenantID},
 			userposition.FieldRemark:     {Type: field.TypeString, Column: userposition.FieldRemark},
 			userposition.FieldUserID:     {Type: field.TypeUint32, Column: userposition.FieldUserID},
 			userposition.FieldPositionID: {Type: field.TypeUint32, Column: userposition.FieldPositionID},
@@ -1019,7 +994,6 @@ var schemaGraph = func() *sqlgraph.Schema {
 			userrole.FieldCreatedBy:  {Type: field.TypeUint32, Column: userrole.FieldCreatedBy},
 			userrole.FieldUpdatedBy:  {Type: field.TypeUint32, Column: userrole.FieldUpdatedBy},
 			userrole.FieldDeletedBy:  {Type: field.TypeUint32, Column: userrole.FieldDeletedBy},
-			userrole.FieldTenantID:   {Type: field.TypeUint32, Column: userrole.FieldTenantID},
 			userrole.FieldUserID:     {Type: field.TypeUint32, Column: userrole.FieldUserID},
 			userrole.FieldRoleID:     {Type: field.TypeUint32, Column: userrole.FieldRoleID},
 			userrole.FieldStartAt:    {Type: field.TypeTime, Column: userrole.FieldStartAt},
@@ -1349,11 +1323,6 @@ func (f *DictEntryFilter) WhereIsEnabled(p entql.BoolP) {
 	f.Where(p.Field(dictentry.FieldIsEnabled))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *DictEntryFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(dictentry.FieldTenantID))
-}
-
 // WhereEntryValue applies the entql string predicate on the entry_value field.
 func (f *DictEntryFilter) WhereEntryValue(p entql.StringP) {
 	f.Where(p.Field(dictentry.FieldEntryValue))
@@ -1472,11 +1441,6 @@ func (f *DictEntryI18nFilter) WhereSortOrder(p entql.Uint32P) {
 	f.Where(p.Field(dictentryi18n.FieldSortOrder))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *DictEntryI18nFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(dictentryi18n.FieldTenantID))
-}
-
 // WhereLanguageCode applies the entql string predicate on the language_code field.
 func (f *DictEntryI18nFilter) WhereLanguageCode(p entql.StringP) {
 	f.Where(p.Field(dictentryi18n.FieldLanguageCode))
@@ -1581,11 +1545,6 @@ func (f *DictTypeFilter) WhereSortOrder(p entql.Uint32P) {
 	f.Where(p.Field(dicttype.FieldSortOrder))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *DictTypeFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(dicttype.FieldTenantID))
-}
-
 // WhereTypeCode applies the entql string predicate on the type_code field.
 func (f *DictTypeFilter) WhereTypeCode(p entql.StringP) {
 	f.Where(p.Field(dicttype.FieldTypeCode))
@@ -1683,11 +1642,6 @@ func (f *FileFilter) WhereDeletedBy(p entql.Uint32P) {
 // WhereRemark applies the entql string predicate on the remark field.
 func (f *FileFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(file.FieldRemark))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *FileFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(file.FieldTenantID))
 }
 
 // WhereProvider applies the entql string predicate on the provider field.
@@ -1815,11 +1769,6 @@ func (f *InternalMessageFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(internalmessage.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *InternalMessageFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(internalmessage.FieldTenantID))
-}
-
 // WhereTitle applies the entql string predicate on the title field.
 func (f *InternalMessageFilter) WhereTitle(p entql.StringP) {
 	f.Where(p.Field(internalmessage.FieldTitle))
@@ -1935,11 +1884,6 @@ func (f *InternalMessageCategoryFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(internalmessagecategory.FieldRemark))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *InternalMessageCategoryFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(internalmessagecategory.FieldTenantID))
-}
-
 // WhereName applies the entql string predicate on the name field.
 func (f *InternalMessageCategoryFilter) WhereName(p entql.StringP) {
 	f.Where(p.Field(internalmessagecategory.FieldName))
@@ -2008,11 +1952,6 @@ func (f *InternalMessageRecipientFilter) WhereUpdatedAt(p entql.TimeP) {
 // WhereDeletedAt applies the entql time.Time predicate on the deleted_at field.
 func (f *InternalMessageRecipientFilter) WhereDeletedAt(p entql.TimeP) {
 	f.Where(p.Field(internalmessagerecipient.FieldDeletedAt))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *InternalMessageRecipientFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(internalmessagerecipient.FieldTenantID))
 }
 
 // WhereMessageID applies the entql uint32 predicate on the message_id field.
@@ -2185,11 +2124,6 @@ func (f *LoginAuditLogFilter) WhereCreatedAt(p entql.TimeP) {
 	f.Where(p.Field(loginauditlog.FieldCreatedAt))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *LoginAuditLogFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(loginauditlog.FieldTenantID))
-}
-
 // WhereUserID applies the entql uint32 predicate on the user_id field.
 func (f *LoginAuditLogFilter) WhereUserID(p entql.Uint32P) {
 	f.Where(p.Field(loginauditlog.FieldUserID))
@@ -2350,11 +2284,6 @@ func (f *MembershipFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(membership.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *MembershipFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(membership.FieldTenantID))
-}
-
 // WhereRemark applies the entql string predicate on the remark field.
 func (f *MembershipFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(membership.FieldRemark))
@@ -2485,11 +2414,6 @@ func (f *MembershipOrgUnitFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(membershiporgunit.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *MembershipOrgUnitFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(membershiporgunit.FieldTenantID))
-}
-
 // WhereRemark applies the entql string predicate on the remark field.
 func (f *MembershipOrgUnitFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(membershiporgunit.FieldRemark))
@@ -2615,11 +2539,6 @@ func (f *MembershipPositionFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(membershipposition.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *MembershipPositionFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(membershipposition.FieldTenantID))
-}
-
 // WhereRemark applies the entql string predicate on the remark field.
 func (f *MembershipPositionFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(membershipposition.FieldRemark))
@@ -2733,11 +2652,6 @@ func (f *MembershipRoleFilter) WhereUpdatedBy(p entql.Uint32P) {
 // WhereDeletedBy applies the entql uint32 predicate on the deleted_by field.
 func (f *MembershipRoleFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(membershiprole.FieldDeletedBy))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *MembershipRoleFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(membershiprole.FieldTenantID))
 }
 
 // WhereMembershipID applies the entql uint32 predicate on the membership_id field.
@@ -2973,11 +2887,6 @@ func (f *OperationAuditLogFilter) WhereCreatedAt(p entql.TimeP) {
 	f.Where(p.Field(operationauditlog.FieldCreatedAt))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *OperationAuditLogFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(operationauditlog.FieldTenantID))
-}
-
 // WhereUserID applies the entql uint32 predicate on the user_id field.
 func (f *OperationAuditLogFilter) WhereUserID(p entql.Uint32P) {
 	f.Where(p.Field(operationauditlog.FieldUserID))
@@ -3141,11 +3050,6 @@ func (f *OrgUnitFilter) WhereStatus(p entql.StringP) {
 // WhereSortOrder applies the entql uint32 predicate on the sort_order field.
 func (f *OrgUnitFilter) WhereSortOrder(p entql.Uint32P) {
 	f.Where(p.Field(orgunit.FieldSortOrder))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *OrgUnitFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(orgunit.FieldTenantID))
 }
 
 // WhereRemark applies the entql string predicate on the remark field.
@@ -3874,11 +3778,6 @@ func (f *PositionFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(position.FieldRemark))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *PositionFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(position.FieldTenantID))
-}
-
 // WhereStatus applies the entql string predicate on the status field.
 func (f *PositionFilter) WhereStatus(p entql.StringP) {
 	f.Where(p.Field(position.FieldStatus))
@@ -4034,11 +3933,6 @@ func (f *RoleFilter) WhereSortOrder(p entql.Uint32P) {
 	f.Where(p.Field(role.FieldSortOrder))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *RoleFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(role.FieldTenantID))
-}
-
 // WhereStatus applies the entql string predicate on the status field.
 func (f *RoleFilter) WhereStatus(p entql.StringP) {
 	f.Where(p.Field(role.FieldStatus))
@@ -4139,11 +4033,6 @@ func (f *RoleFieldPermissionFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(rolefieldpermission.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *RoleFieldPermissionFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(rolefieldpermission.FieldTenantID))
-}
-
 // WhereRoleID applies the entql uint32 predicate on the role_id field.
 func (f *RoleFieldPermissionFilter) WhereRoleID(p entql.Uint32P) {
 	f.Where(p.Field(rolefieldpermission.FieldRoleID))
@@ -4227,11 +4116,6 @@ func (f *RoleMetadataFilter) WhereUpdatedBy(p entql.Uint32P) {
 // WhereDeletedBy applies the entql uint32 predicate on the deleted_by field.
 func (f *RoleMetadataFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(rolemetadata.FieldDeletedBy))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *RoleMetadataFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(rolemetadata.FieldTenantID))
 }
 
 // WhereRoleID applies the entql uint32 predicate on the role_id field.
@@ -4349,11 +4233,6 @@ func (f *RoleOrgUnitFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(roleorgunit.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *RoleOrgUnitFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(roleorgunit.FieldTenantID))
-}
-
 // WhereRoleID applies the entql uint32 predicate on the role_id field.
 func (f *RoleOrgUnitFilter) WhereRoleID(p entql.Uint32P) {
 	f.Where(p.Field(roleorgunit.FieldRoleID))
@@ -4432,11 +4311,6 @@ func (f *RolePermissionFilter) WhereUpdatedBy(p entql.Uint32P) {
 // WhereDeletedBy applies the entql uint32 predicate on the deleted_by field.
 func (f *RolePermissionFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(rolepermission.FieldDeletedBy))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *RolePermissionFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(rolepermission.FieldTenantID))
 }
 
 // WhereStatus applies the entql string predicate on the status field.
@@ -4634,11 +4508,6 @@ func (f *TaskFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(task.FieldRemark))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *TaskFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(task.FieldTenantID))
-}
-
 // WhereType applies the entql string predicate on the type field.
 func (f *TaskFilter) WhereType(p entql.StringP) {
 	f.Where(p.Field(task.FieldType))
@@ -4742,11 +4611,6 @@ func (f *UserFilter) WhereDeletedAt(p entql.TimeP) {
 // WhereRemark applies the entql string predicate on the remark field.
 func (f *UserFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(user.FieldRemark))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *UserFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(user.FieldTenantID))
 }
 
 // WhereUsername applies the entql string predicate on the username field.
@@ -4882,11 +4746,6 @@ func (f *UserCredentialFilter) WhereUpdatedAt(p entql.TimeP) {
 // WhereDeletedAt applies the entql time.Time predicate on the deleted_at field.
 func (f *UserCredentialFilter) WhereDeletedAt(p entql.TimeP) {
 	f.Where(p.Field(usercredential.FieldDeletedAt))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *UserCredentialFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(usercredential.FieldTenantID))
 }
 
 // WhereUserID applies the entql uint32 predicate on the user_id field.
@@ -5039,11 +4898,6 @@ func (f *UserOrgUnitFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(userorgunit.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *UserOrgUnitFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(userorgunit.FieldTenantID))
-}
-
 // WhereRemark applies the entql string predicate on the remark field.
 func (f *UserOrgUnitFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(userorgunit.FieldRemark))
@@ -5164,11 +5018,6 @@ func (f *UserPositionFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(userposition.FieldDeletedBy))
 }
 
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *UserPositionFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(userposition.FieldTenantID))
-}
-
 // WhereRemark applies the entql string predicate on the remark field.
 func (f *UserPositionFilter) WhereRemark(p entql.StringP) {
 	f.Where(p.Field(userposition.FieldRemark))
@@ -5282,11 +5131,6 @@ func (f *UserRoleFilter) WhereUpdatedBy(p entql.Uint32P) {
 // WhereDeletedBy applies the entql uint32 predicate on the deleted_by field.
 func (f *UserRoleFilter) WhereDeletedBy(p entql.Uint32P) {
 	f.Where(p.Field(userrole.FieldDeletedBy))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *UserRoleFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(userrole.FieldTenantID))
 }
 
 // WhereUserID applies the entql uint32 predicate on the user_id field.

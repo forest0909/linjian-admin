@@ -106,20 +106,6 @@ func (_c *InternalMessageCreate) SetNillableDeletedBy(v *uint32) *InternalMessag
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *InternalMessageCreate) SetTenantID(v uint32) *InternalMessageCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *InternalMessageCreate) SetNillableTenantID(v *uint32) *InternalMessageCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetTitle sets the "title" field.
 func (_c *InternalMessageCreate) SetTitle(v string) *InternalMessageCreate {
 	_c.mutation.SetTitle(v)
@@ -209,9 +195,7 @@ func (_c *InternalMessageCreate) Mutation() *InternalMessageMutation {
 
 // Save creates the InternalMessage in the database.
 func (_c *InternalMessageCreate) Save(ctx context.Context) (*InternalMessage, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -238,11 +222,7 @@ func (_c *InternalMessageCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *InternalMessageCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := internalmessage.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *InternalMessageCreate) defaults() {
 	if _, ok := _c.mutation.Status(); !ok {
 		v := internalmessage.DefaultStatus
 		_c.mutation.SetStatus(v)
@@ -251,7 +231,6 @@ func (_c *InternalMessageCreate) defaults() error {
 		v := internalmessage.DefaultType
 		_c.mutation.SetType(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -330,10 +309,6 @@ func (_c *InternalMessageCreate) createSpec() (*InternalMessage, *sqlgraph.Creat
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(internalmessage.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(internalmessage.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(internalmessage.FieldTitle, field.TypeString, value)
@@ -652,9 +627,6 @@ func (u *InternalMessageUpsertOne) UpdateNewValues() *InternalMessageUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(internalmessage.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(internalmessage.FieldTenantID)
 		}
 	}))
 	return u
@@ -1130,9 +1102,6 @@ func (u *InternalMessageUpsertBulk) UpdateNewValues() *InternalMessageUpsertBulk
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(internalmessage.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(internalmessage.FieldTenantID)
 			}
 		}
 	}))

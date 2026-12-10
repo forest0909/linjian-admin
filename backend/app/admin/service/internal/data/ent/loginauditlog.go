@@ -22,8 +22,6 @@ type LoginAuditLog struct {
 	ID uint32 `json:"id,omitempty"`
 	// 创建时间
 	CreatedAt *time.Time `json:"created_at,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 操作者用户ID
 	UserID *uint32 `json:"user_id,omitempty"`
 	// 操作者账号名
@@ -70,7 +68,7 @@ func (*LoginAuditLog) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case loginauditlog.FieldGeoLocation, loginauditlog.FieldDeviceInfo, loginauditlog.FieldRiskFactors, loginauditlog.FieldSignature:
 			values[i] = new([]byte)
-		case loginauditlog.FieldID, loginauditlog.FieldTenantID, loginauditlog.FieldUserID, loginauditlog.FieldRiskScore:
+		case loginauditlog.FieldID, loginauditlog.FieldUserID, loginauditlog.FieldRiskScore:
 			values[i] = new(sql.NullInt64)
 		case loginauditlog.FieldUsername, loginauditlog.FieldIPAddress, loginauditlog.FieldSessionID, loginauditlog.FieldRequestID, loginauditlog.FieldTraceID, loginauditlog.FieldActionType, loginauditlog.FieldStatus, loginauditlog.FieldLoginMethod, loginauditlog.FieldFailureReason, loginauditlog.FieldMfaStatus, loginauditlog.FieldRiskLevel, loginauditlog.FieldLogHash:
 			values[i] = new(sql.NullString)
@@ -103,13 +101,6 @@ func (_m *LoginAuditLog) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.CreatedAt = new(time.Time)
 				*_m.CreatedAt = value.Time
-			}
-		case loginauditlog.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case loginauditlog.FieldUserID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -278,11 +269,6 @@ func (_m *LoginAuditLog) String() string {
 	if v := _m.CreatedAt; v != nil {
 		builder.WriteString("created_at=")
 		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.UserID; v != nil {

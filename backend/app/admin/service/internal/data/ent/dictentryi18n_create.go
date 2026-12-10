@@ -135,20 +135,6 @@ func (_c *DictEntryI18nCreate) SetNillableSortOrder(v *uint32) *DictEntryI18nCre
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *DictEntryI18nCreate) SetTenantID(v uint32) *DictEntryI18nCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *DictEntryI18nCreate) SetNillableTenantID(v *uint32) *DictEntryI18nCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetLanguageCode sets the "language_code" field.
 func (_c *DictEntryI18nCreate) SetLanguageCode(v string) *DictEntryI18nCreate {
 	_c.mutation.SetLanguageCode(v)
@@ -209,9 +195,7 @@ func (_c *DictEntryI18nCreate) Mutation() *DictEntryI18nMutation {
 
 // Save creates the DictEntryI18n in the database.
 func (_c *DictEntryI18nCreate) Save(ctx context.Context) (*DictEntryI18n, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -238,16 +222,11 @@ func (_c *DictEntryI18nCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *DictEntryI18nCreate) defaults() error {
+func (_c *DictEntryI18nCreate) defaults() {
 	if _, ok := _c.mutation.SortOrder(); !ok {
 		v := dictentryi18n.DefaultSortOrder
 		_c.mutation.SetSortOrder(v)
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := dictentryi18n.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -331,10 +310,6 @@ func (_c *DictEntryI18nCreate) createSpec() (*DictEntryI18n, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.SortOrder(); ok {
 		_spec.SetField(dictentryi18n.FieldSortOrder, field.TypeUint32, value)
 		_node.SortOrder = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(dictentryi18n.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.LanguageCode(); ok {
 		_spec.SetField(dictentryi18n.FieldLanguageCode, field.TypeString, value)
@@ -600,9 +575,6 @@ func (u *DictEntryI18nUpsertOne) UpdateNewValues() *DictEntryI18nUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(dictentryi18n.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(dictentryi18n.FieldTenantID)
 		}
 		if _, exists := u.create.mutation.LanguageCode(); exists {
 			s.SetIgnore(dictentryi18n.FieldLanguageCode)
@@ -1018,9 +990,6 @@ func (u *DictEntryI18nUpsertBulk) UpdateNewValues() *DictEntryI18nUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(dictentryi18n.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(dictentryi18n.FieldTenantID)
 			}
 			if _, exists := b.mutation.LanguageCode(); exists {
 				s.SetIgnore(dictentryi18n.FieldLanguageCode)

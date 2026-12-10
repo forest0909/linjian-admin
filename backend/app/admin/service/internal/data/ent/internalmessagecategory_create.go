@@ -148,20 +148,6 @@ func (_c *InternalMessageCategoryCreate) SetNillableRemark(v *string) *InternalM
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *InternalMessageCategoryCreate) SetTenantID(v uint32) *InternalMessageCategoryCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *InternalMessageCategoryCreate) SetNillableTenantID(v *uint32) *InternalMessageCategoryCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetName sets the "name" field.
 func (_c *InternalMessageCategoryCreate) SetName(v string) *InternalMessageCategoryCreate {
 	_c.mutation.SetName(v)
@@ -217,9 +203,7 @@ func (_c *InternalMessageCategoryCreate) Mutation() *InternalMessageCategoryMuta
 
 // Save creates the InternalMessageCategory in the database.
 func (_c *InternalMessageCategoryCreate) Save(ctx context.Context) (*InternalMessageCategory, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -246,7 +230,7 @@ func (_c *InternalMessageCategoryCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *InternalMessageCategoryCreate) defaults() error {
+func (_c *InternalMessageCategoryCreate) defaults() {
 	if _, ok := _c.mutation.IsEnabled(); !ok {
 		v := internalmessagecategory.DefaultIsEnabled
 		_c.mutation.SetIsEnabled(v)
@@ -255,11 +239,6 @@ func (_c *InternalMessageCategoryCreate) defaults() error {
 		v := internalmessagecategory.DefaultSortOrder
 		_c.mutation.SetSortOrder(v)
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := internalmessagecategory.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -347,10 +326,6 @@ func (_c *InternalMessageCategoryCreate) createSpec() (*InternalMessageCategory,
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(internalmessagecategory.FieldRemark, field.TypeString, value)
 		_node.Remark = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(internalmessagecategory.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(internalmessagecategory.FieldName, field.TypeString, value)
@@ -657,9 +632,6 @@ func (u *InternalMessageCategoryUpsertOne) UpdateNewValues() *InternalMessageCat
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(internalmessagecategory.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(internalmessagecategory.FieldTenantID)
 		}
 	}))
 	return u
@@ -1135,9 +1107,6 @@ func (u *InternalMessageCategoryUpsertBulk) UpdateNewValues() *InternalMessageCa
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(internalmessagecategory.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(internalmessagecategory.FieldTenantID)
 			}
 		}
 	}))

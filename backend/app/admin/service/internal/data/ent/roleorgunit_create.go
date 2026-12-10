@@ -106,20 +106,6 @@ func (_c *RoleOrgUnitCreate) SetNillableDeletedBy(v *uint32) *RoleOrgUnitCreate 
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *RoleOrgUnitCreate) SetTenantID(v uint32) *RoleOrgUnitCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *RoleOrgUnitCreate) SetNillableTenantID(v *uint32) *RoleOrgUnitCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetRoleID sets the "role_id" field.
 func (_c *RoleOrgUnitCreate) SetRoleID(v uint32) *RoleOrgUnitCreate {
 	_c.mutation.SetRoleID(v)
@@ -145,9 +131,6 @@ func (_c *RoleOrgUnitCreate) Mutation() *RoleOrgUnitMutation {
 
 // Save creates the RoleOrgUnit in the database.
 func (_c *RoleOrgUnitCreate) Save(ctx context.Context) (*RoleOrgUnit, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -171,15 +154,6 @@ func (_c *RoleOrgUnitCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
-}
-
-// defaults sets the default values of the builder before save.
-func (_c *RoleOrgUnitCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := roleorgunit.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -251,10 +225,6 @@ func (_c *RoleOrgUnitCreate) createSpec() (*RoleOrgUnit, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(roleorgunit.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(roleorgunit.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.RoleID(); ok {
 		_spec.SetField(roleorgunit.FieldRoleID, field.TypeUint32, value)
@@ -479,9 +449,6 @@ func (u *RoleOrgUnitUpsertOne) UpdateNewValues() *RoleOrgUnitUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(roleorgunit.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(roleorgunit.FieldTenantID)
 		}
 	}))
 	return u
@@ -734,7 +701,6 @@ func (_c *RoleOrgUnitCreateBulk) Save(ctx context.Context) ([]*RoleOrgUnit, erro
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
-			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*RoleOrgUnitMutation)
 				if !ok {
@@ -866,9 +832,6 @@ func (u *RoleOrgUnitUpsertBulk) UpdateNewValues() *RoleOrgUnitUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(roleorgunit.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(roleorgunit.FieldTenantID)
 			}
 		}
 	}))

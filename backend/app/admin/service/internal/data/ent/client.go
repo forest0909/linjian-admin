@@ -769,8 +769,7 @@ func (c *DictEntryClient) QueryI18ns(_m *DictEntry) *DictEntryI18nQuery {
 
 // Hooks returns the client hooks.
 func (c *DictEntryClient) Hooks() []Hook {
-	hooks := c.hooks.DictEntry
-	return append(hooks[:len(hooks):len(hooks)], dictentry.Hooks[:]...)
+	return c.hooks.DictEntry
 }
 
 // Interceptors returns the client interceptors.
@@ -919,8 +918,7 @@ func (c *DictEntryI18nClient) QueryDictEntry(_m *DictEntryI18n) *DictEntryQuery 
 
 // Hooks returns the client hooks.
 func (c *DictEntryI18nClient) Hooks() []Hook {
-	hooks := c.hooks.DictEntryI18n
-	return append(hooks[:len(hooks):len(hooks)], dictentryi18n.Hooks[:]...)
+	return c.hooks.DictEntryI18n
 }
 
 // Interceptors returns the client interceptors.
@@ -1069,8 +1067,7 @@ func (c *DictTypeClient) QueryEntries(_m *DictType) *DictEntryQuery {
 
 // Hooks returns the client hooks.
 func (c *DictTypeClient) Hooks() []Hook {
-	hooks := c.hooks.DictType
-	return append(hooks[:len(hooks):len(hooks)], dicttype.Hooks[:]...)
+	return c.hooks.DictType
 }
 
 // Interceptors returns the client interceptors.
@@ -1203,8 +1200,7 @@ func (c *FileClient) GetX(ctx context.Context, id uint32) *File {
 
 // Hooks returns the client hooks.
 func (c *FileClient) Hooks() []Hook {
-	hooks := c.hooks.File
-	return append(hooks[:len(hooks):len(hooks)], file.Hooks[:]...)
+	return c.hooks.File
 }
 
 // Interceptors returns the client interceptors.
@@ -1337,8 +1333,7 @@ func (c *InternalMessageClient) GetX(ctx context.Context, id uint32) *InternalMe
 
 // Hooks returns the client hooks.
 func (c *InternalMessageClient) Hooks() []Hook {
-	hooks := c.hooks.InternalMessage
-	return append(hooks[:len(hooks):len(hooks)], internalmessage.Hooks[:]...)
+	return c.hooks.InternalMessage
 }
 
 // Interceptors returns the client interceptors.
@@ -1471,8 +1466,7 @@ func (c *InternalMessageCategoryClient) GetX(ctx context.Context, id uint32) *In
 
 // Hooks returns the client hooks.
 func (c *InternalMessageCategoryClient) Hooks() []Hook {
-	hooks := c.hooks.InternalMessageCategory
-	return append(hooks[:len(hooks):len(hooks)], internalmessagecategory.Hooks[:]...)
+	return c.hooks.InternalMessageCategory
 }
 
 // Interceptors returns the client interceptors.
@@ -1605,8 +1599,7 @@ func (c *InternalMessageRecipientClient) GetX(ctx context.Context, id uint32) *I
 
 // Hooks returns the client hooks.
 func (c *InternalMessageRecipientClient) Hooks() []Hook {
-	hooks := c.hooks.InternalMessageRecipient
-	return append(hooks[:len(hooks):len(hooks)], internalmessagerecipient.Hooks[:]...)
+	return c.hooks.InternalMessageRecipient
 }
 
 // Interceptors returns the client interceptors.
@@ -1872,8 +1865,7 @@ func (c *LoginAuditLogClient) GetX(ctx context.Context, id uint32) *LoginAuditLo
 
 // Hooks returns the client hooks.
 func (c *LoginAuditLogClient) Hooks() []Hook {
-	hooks := c.hooks.LoginAuditLog
-	return append(hooks[:len(hooks):len(hooks)], loginauditlog.Hooks[:]...)
+	return c.hooks.LoginAuditLog
 }
 
 // Interceptors returns the client interceptors.
@@ -2006,8 +1998,7 @@ func (c *MembershipClient) GetX(ctx context.Context, id uint32) *Membership {
 
 // Hooks returns the client hooks.
 func (c *MembershipClient) Hooks() []Hook {
-	hooks := c.hooks.Membership
-	return append(hooks[:len(hooks):len(hooks)], membership.Hooks[:]...)
+	return c.hooks.Membership
 }
 
 // Interceptors returns the client interceptors.
@@ -2140,8 +2131,7 @@ func (c *MembershipOrgUnitClient) GetX(ctx context.Context, id uint32) *Membersh
 
 // Hooks returns the client hooks.
 func (c *MembershipOrgUnitClient) Hooks() []Hook {
-	hooks := c.hooks.MembershipOrgUnit
-	return append(hooks[:len(hooks):len(hooks)], membershiporgunit.Hooks[:]...)
+	return c.hooks.MembershipOrgUnit
 }
 
 // Interceptors returns the client interceptors.
@@ -2274,8 +2264,7 @@ func (c *MembershipPositionClient) GetX(ctx context.Context, id uint32) *Members
 
 // Hooks returns the client hooks.
 func (c *MembershipPositionClient) Hooks() []Hook {
-	hooks := c.hooks.MembershipPosition
-	return append(hooks[:len(hooks):len(hooks)], membershipposition.Hooks[:]...)
+	return c.hooks.MembershipPosition
 }
 
 // Interceptors returns the client interceptors.
@@ -2408,8 +2397,7 @@ func (c *MembershipRoleClient) GetX(ctx context.Context, id uint32) *MembershipR
 
 // Hooks returns the client hooks.
 func (c *MembershipRoleClient) Hooks() []Hook {
-	hooks := c.hooks.MembershipRole
-	return append(hooks[:len(hooks):len(hooks)], membershiprole.Hooks[:]...)
+	return c.hooks.MembershipRole
 }
 
 // Interceptors returns the client interceptors.
@@ -2707,8 +2695,7 @@ func (c *OperationAuditLogClient) GetX(ctx context.Context, id uint32) *Operatio
 
 // Hooks returns the client hooks.
 func (c *OperationAuditLogClient) Hooks() []Hook {
-	hooks := c.hooks.OperationAuditLog
-	return append(hooks[:len(hooks):len(hooks)], operationauditlog.Hooks[:]...)
+	return c.hooks.OperationAuditLog
 }
 
 // Interceptors returns the client interceptors.
@@ -2873,8 +2860,7 @@ func (c *OrgUnitClient) QueryChildren(_m *OrgUnit) *OrgUnitQuery {
 
 // Hooks returns the client hooks.
 func (c *OrgUnitClient) Hooks() []Hook {
-	hooks := c.hooks.OrgUnit
-	return append(hooks[:len(hooks):len(hooks)], orgunit.Hooks[:]...)
+	return c.hooks.OrgUnit
 }
 
 // Interceptors returns the client interceptors.
@@ -3704,8 +3690,7 @@ func (c *PositionClient) GetX(ctx context.Context, id uint32) *Position {
 
 // Hooks returns the client hooks.
 func (c *PositionClient) Hooks() []Hook {
-	hooks := c.hooks.Position
-	return append(hooks[:len(hooks):len(hooks)], position.Hooks[:]...)
+	return c.hooks.Position
 }
 
 // Interceptors returns the client interceptors.
@@ -3838,8 +3823,7 @@ func (c *RoleClient) GetX(ctx context.Context, id uint32) *Role {
 
 // Hooks returns the client hooks.
 func (c *RoleClient) Hooks() []Hook {
-	hooks := c.hooks.Role
-	return append(hooks[:len(hooks):len(hooks)], role.Hooks[:]...)
+	return c.hooks.Role
 }
 
 // Interceptors returns the client interceptors.
@@ -3972,8 +3956,7 @@ func (c *RoleFieldPermissionClient) GetX(ctx context.Context, id uint32) *RoleFi
 
 // Hooks returns the client hooks.
 func (c *RoleFieldPermissionClient) Hooks() []Hook {
-	hooks := c.hooks.RoleFieldPermission
-	return append(hooks[:len(hooks):len(hooks)], rolefieldpermission.Hooks[:]...)
+	return c.hooks.RoleFieldPermission
 }
 
 // Interceptors returns the client interceptors.
@@ -4106,8 +4089,7 @@ func (c *RoleMetadataClient) GetX(ctx context.Context, id uint32) *RoleMetadata 
 
 // Hooks returns the client hooks.
 func (c *RoleMetadataClient) Hooks() []Hook {
-	hooks := c.hooks.RoleMetadata
-	return append(hooks[:len(hooks):len(hooks)], rolemetadata.Hooks[:]...)
+	return c.hooks.RoleMetadata
 }
 
 // Interceptors returns the client interceptors.
@@ -4240,8 +4222,7 @@ func (c *RoleOrgUnitClient) GetX(ctx context.Context, id uint32) *RoleOrgUnit {
 
 // Hooks returns the client hooks.
 func (c *RoleOrgUnitClient) Hooks() []Hook {
-	hooks := c.hooks.RoleOrgUnit
-	return append(hooks[:len(hooks):len(hooks)], roleorgunit.Hooks[:]...)
+	return c.hooks.RoleOrgUnit
 }
 
 // Interceptors returns the client interceptors.
@@ -4374,8 +4355,7 @@ func (c *RolePermissionClient) GetX(ctx context.Context, id uint32) *RolePermiss
 
 // Hooks returns the client hooks.
 func (c *RolePermissionClient) Hooks() []Hook {
-	hooks := c.hooks.RolePermission
-	return append(hooks[:len(hooks):len(hooks)], rolepermission.Hooks[:]...)
+	return c.hooks.RolePermission
 }
 
 // Interceptors returns the client interceptors.
@@ -4641,8 +4621,7 @@ func (c *TaskClient) GetX(ctx context.Context, id uint32) *Task {
 
 // Hooks returns the client hooks.
 func (c *TaskClient) Hooks() []Hook {
-	hooks := c.hooks.Task
-	return append(hooks[:len(hooks):len(hooks)], task.Hooks[:]...)
+	return c.hooks.Task
 }
 
 // Interceptors returns the client interceptors.
@@ -4775,8 +4754,7 @@ func (c *UserClient) GetX(ctx context.Context, id uint32) *User {
 
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
-	hooks := c.hooks.User
-	return append(hooks[:len(hooks):len(hooks)], user.Hooks[:]...)
+	return c.hooks.User
 }
 
 // Interceptors returns the client interceptors.
@@ -4909,8 +4887,7 @@ func (c *UserCredentialClient) GetX(ctx context.Context, id uint32) *UserCredent
 
 // Hooks returns the client hooks.
 func (c *UserCredentialClient) Hooks() []Hook {
-	hooks := c.hooks.UserCredential
-	return append(hooks[:len(hooks):len(hooks)], usercredential.Hooks[:]...)
+	return c.hooks.UserCredential
 }
 
 // Interceptors returns the client interceptors.
@@ -5043,8 +5020,7 @@ func (c *UserOrgUnitClient) GetX(ctx context.Context, id uint32) *UserOrgUnit {
 
 // Hooks returns the client hooks.
 func (c *UserOrgUnitClient) Hooks() []Hook {
-	hooks := c.hooks.UserOrgUnit
-	return append(hooks[:len(hooks):len(hooks)], userorgunit.Hooks[:]...)
+	return c.hooks.UserOrgUnit
 }
 
 // Interceptors returns the client interceptors.
@@ -5177,8 +5153,7 @@ func (c *UserPositionClient) GetX(ctx context.Context, id uint32) *UserPosition 
 
 // Hooks returns the client hooks.
 func (c *UserPositionClient) Hooks() []Hook {
-	hooks := c.hooks.UserPosition
-	return append(hooks[:len(hooks):len(hooks)], userposition.Hooks[:]...)
+	return c.hooks.UserPosition
 }
 
 // Interceptors returns the client interceptors.
@@ -5311,8 +5286,7 @@ func (c *UserRoleClient) GetX(ctx context.Context, id uint32) *UserRole {
 
 // Hooks returns the client hooks.
 func (c *UserRoleClient) Hooks() []Hook {
-	hooks := c.hooks.UserRole
-	return append(hooks[:len(hooks):len(hooks)], userrole.Hooks[:]...)
+	return c.hooks.UserRole
 }
 
 // Interceptors returns the client interceptors.

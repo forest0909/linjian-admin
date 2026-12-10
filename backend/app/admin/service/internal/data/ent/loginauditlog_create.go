@@ -37,20 +37,6 @@ func (_c *LoginAuditLogCreate) SetNillableCreatedAt(v *time.Time) *LoginAuditLog
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *LoginAuditLogCreate) SetTenantID(v uint32) *LoginAuditLogCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *LoginAuditLogCreate) SetNillableTenantID(v *uint32) *LoginAuditLogCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetUserID sets the "user_id" field.
 func (_c *LoginAuditLogCreate) SetUserID(v uint32) *LoginAuditLogCreate {
 	_c.mutation.SetUserID(v)
@@ -284,9 +270,6 @@ func (_c *LoginAuditLogCreate) Mutation() *LoginAuditLogMutation {
 
 // Save creates the LoginAuditLog in the database.
 func (_c *LoginAuditLogCreate) Save(ctx context.Context) (*LoginAuditLog, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -310,15 +293,6 @@ func (_c *LoginAuditLogCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
 	}
-}
-
-// defaults sets the default values of the builder before save.
-func (_c *LoginAuditLogCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := loginauditlog.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -394,10 +368,6 @@ func (_c *LoginAuditLogCreate) createSpec() (*LoginAuditLog, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(loginauditlog.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(loginauditlog.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(loginauditlog.FieldUserID, field.TypeUint32, value)
@@ -879,9 +849,6 @@ func (u *LoginAuditLogUpsertOne) UpdateNewValues() *LoginAuditLogUpsertOne {
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(loginauditlog.FieldCreatedAt)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(loginauditlog.FieldTenantID)
-		}
 	}))
 	return u
 }
@@ -1357,7 +1324,6 @@ func (_c *LoginAuditLogCreateBulk) Save(ctx context.Context) ([]*LoginAuditLog, 
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
-			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*LoginAuditLogMutation)
 				if !ok {
@@ -1489,9 +1455,6 @@ func (u *LoginAuditLogUpsertBulk) UpdateNewValues() *LoginAuditLogUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(loginauditlog.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(loginauditlog.FieldTenantID)
 			}
 		}
 	}))

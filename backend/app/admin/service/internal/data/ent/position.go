@@ -34,8 +34,6 @@ type Position struct {
 	SortOrder *uint32 `json:"sort_order,omitempty"`
 	// 备注
 	Remark *string `json:"remark,omitempty"`
-	// 租户ID
-	TenantID *uint32 `json:"tenant_id,omitempty"`
 	// 状态
 	Status *position.Status `json:"status,omitempty"`
 	// 职位名称
@@ -74,7 +72,7 @@ func (*Position) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case position.FieldIsKeyPosition:
 			values[i] = new(sql.NullBool)
-		case position.FieldID, position.FieldCreatedBy, position.FieldUpdatedBy, position.FieldDeletedBy, position.FieldSortOrder, position.FieldTenantID, position.FieldOrgUnitID, position.FieldReportsToPositionID, position.FieldLevel, position.FieldHeadcount:
+		case position.FieldID, position.FieldCreatedBy, position.FieldUpdatedBy, position.FieldDeletedBy, position.FieldSortOrder, position.FieldOrgUnitID, position.FieldReportsToPositionID, position.FieldLevel, position.FieldHeadcount:
 			values[i] = new(sql.NullInt64)
 		case position.FieldRemark, position.FieldStatus, position.FieldName, position.FieldCode, position.FieldDescription, position.FieldJobFamily, position.FieldJobGrade, position.FieldType:
 			values[i] = new(sql.NullString)
@@ -156,13 +154,6 @@ func (_m *Position) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Remark = new(string)
 				*_m.Remark = value.String
-			}
-		case position.FieldTenantID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value.Valid {
-				_m.TenantID = new(uint32)
-				*_m.TenantID = uint32(value.Int64)
 			}
 		case position.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -335,11 +326,6 @@ func (_m *Position) String() string {
 	if v := _m.Remark; v != nil {
 		builder.WriteString("remark=")
 		builder.WriteString(*v)
-	}
-	builder.WriteString(", ")
-	if v := _m.TenantID; v != nil {
-		builder.WriteString("tenant_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	if v := _m.Status; v != nil {

@@ -1505,8 +1505,6 @@ type DictEntryMutation struct {
 	sort_order       *uint32
 	addsort_order    *int32
 	is_enabled       *bool
-	tenant_id        *uint32
-	addtenant_id     *int32
 	entry_value      *string
 	numeric_value    *int32
 	addnumeric_value *int32
@@ -2101,76 +2099,6 @@ func (m *DictEntryMutation) ResetIsEnabled() {
 	delete(m.clearedFields, dictentry.FieldIsEnabled)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *DictEntryMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *DictEntryMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the DictEntry entity.
-// If the DictEntry object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DictEntryMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *DictEntryMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *DictEntryMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *DictEntryMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[dictentry.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *DictEntryMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[dictentry.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *DictEntryMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, dictentry.FieldTenantID)
-}
-
 // SetEntryValue sets the "entry_value" field.
 func (m *DictEntryMutation) SetEntryValue(s string) {
 	m.entry_value = &s
@@ -2404,7 +2332,7 @@ func (m *DictEntryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DictEntryMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, dictentry.FieldCreatedAt)
 	}
@@ -2428,9 +2356,6 @@ func (m *DictEntryMutation) Fields() []string {
 	}
 	if m.is_enabled != nil {
 		fields = append(fields, dictentry.FieldIsEnabled)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, dictentry.FieldTenantID)
 	}
 	if m.entry_value != nil {
 		fields = append(fields, dictentry.FieldEntryValue)
@@ -2462,8 +2387,6 @@ func (m *DictEntryMutation) Field(name string) (ent.Value, bool) {
 		return m.SortOrder()
 	case dictentry.FieldIsEnabled:
 		return m.IsEnabled()
-	case dictentry.FieldTenantID:
-		return m.TenantID()
 	case dictentry.FieldEntryValue:
 		return m.EntryValue()
 	case dictentry.FieldNumericValue:
@@ -2493,8 +2416,6 @@ func (m *DictEntryMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldSortOrder(ctx)
 	case dictentry.FieldIsEnabled:
 		return m.OldIsEnabled(ctx)
-	case dictentry.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case dictentry.FieldEntryValue:
 		return m.OldEntryValue(ctx)
 	case dictentry.FieldNumericValue:
@@ -2564,13 +2485,6 @@ func (m *DictEntryMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetIsEnabled(v)
 		return nil
-	case dictentry.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case dictentry.FieldEntryValue:
 		v, ok := value.(string)
 		if !ok {
@@ -2605,9 +2519,6 @@ func (m *DictEntryMutation) AddedFields() []string {
 	if m.addsort_order != nil {
 		fields = append(fields, dictentry.FieldSortOrder)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, dictentry.FieldTenantID)
-	}
 	if m.addnumeric_value != nil {
 		fields = append(fields, dictentry.FieldNumericValue)
 	}
@@ -2627,8 +2538,6 @@ func (m *DictEntryMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDeletedBy()
 	case dictentry.FieldSortOrder:
 		return m.AddedSortOrder()
-	case dictentry.FieldTenantID:
-		return m.AddedTenantID()
 	case dictentry.FieldNumericValue:
 		return m.AddedNumericValue()
 	}
@@ -2668,13 +2577,6 @@ func (m *DictEntryMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddSortOrder(v)
 		return nil
-	case dictentry.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	case dictentry.FieldNumericValue:
 		v, ok := value.(int32)
 		if !ok {
@@ -2713,9 +2615,6 @@ func (m *DictEntryMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(dictentry.FieldIsEnabled) {
 		fields = append(fields, dictentry.FieldIsEnabled)
-	}
-	if m.FieldCleared(dictentry.FieldTenantID) {
-		fields = append(fields, dictentry.FieldTenantID)
 	}
 	if m.FieldCleared(dictentry.FieldNumericValue) {
 		fields = append(fields, dictentry.FieldNumericValue)
@@ -2758,9 +2657,6 @@ func (m *DictEntryMutation) ClearField(name string) error {
 	case dictentry.FieldIsEnabled:
 		m.ClearIsEnabled()
 		return nil
-	case dictentry.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case dictentry.FieldNumericValue:
 		m.ClearNumericValue()
 		return nil
@@ -2795,9 +2691,6 @@ func (m *DictEntryMutation) ResetField(name string) error {
 		return nil
 	case dictentry.FieldIsEnabled:
 		m.ResetIsEnabled()
-		return nil
-	case dictentry.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case dictentry.FieldEntryValue:
 		m.ResetEntryValue()
@@ -2929,8 +2822,6 @@ type DictEntryI18nMutation struct {
 	description       *string
 	sort_order        *uint32
 	addsort_order     *int32
-	tenant_id         *uint32
-	addtenant_id      *int32
 	language_code     *string
 	entry_label       *string
 	clearedFields     map[string]struct{}
@@ -3521,76 +3412,6 @@ func (m *DictEntryI18nMutation) ResetSortOrder() {
 	delete(m.clearedFields, dictentryi18n.FieldSortOrder)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *DictEntryI18nMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *DictEntryI18nMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the DictEntryI18n entity.
-// If the DictEntryI18n object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DictEntryI18nMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *DictEntryI18nMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *DictEntryI18nMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *DictEntryI18nMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[dictentryi18n.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *DictEntryI18nMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[dictentryi18n.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *DictEntryI18nMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, dictentryi18n.FieldTenantID)
-}
-
 // SetLanguageCode sets the "language_code" field.
 func (m *DictEntryI18nMutation) SetLanguageCode(s string) {
 	m.language_code = &s
@@ -3762,7 +3583,7 @@ func (m *DictEntryI18nMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DictEntryI18nMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, dictentryi18n.FieldCreatedAt)
 	}
@@ -3786,9 +3607,6 @@ func (m *DictEntryI18nMutation) Fields() []string {
 	}
 	if m.sort_order != nil {
 		fields = append(fields, dictentryi18n.FieldSortOrder)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, dictentryi18n.FieldTenantID)
 	}
 	if m.language_code != nil {
 		fields = append(fields, dictentryi18n.FieldLanguageCode)
@@ -3820,8 +3638,6 @@ func (m *DictEntryI18nMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case dictentryi18n.FieldSortOrder:
 		return m.SortOrder()
-	case dictentryi18n.FieldTenantID:
-		return m.TenantID()
 	case dictentryi18n.FieldLanguageCode:
 		return m.LanguageCode()
 	case dictentryi18n.FieldEntryLabel:
@@ -3851,8 +3667,6 @@ func (m *DictEntryI18nMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldDescription(ctx)
 	case dictentryi18n.FieldSortOrder:
 		return m.OldSortOrder(ctx)
-	case dictentryi18n.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case dictentryi18n.FieldLanguageCode:
 		return m.OldLanguageCode(ctx)
 	case dictentryi18n.FieldEntryLabel:
@@ -3922,13 +3736,6 @@ func (m *DictEntryI18nMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSortOrder(v)
 		return nil
-	case dictentryi18n.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case dictentryi18n.FieldLanguageCode:
 		v, ok := value.(string)
 		if !ok {
@@ -3963,9 +3770,6 @@ func (m *DictEntryI18nMutation) AddedFields() []string {
 	if m.addsort_order != nil {
 		fields = append(fields, dictentryi18n.FieldSortOrder)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, dictentryi18n.FieldTenantID)
-	}
 	return fields
 }
 
@@ -3982,8 +3786,6 @@ func (m *DictEntryI18nMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDeletedBy()
 	case dictentryi18n.FieldSortOrder:
 		return m.AddedSortOrder()
-	case dictentryi18n.FieldTenantID:
-		return m.AddedTenantID()
 	}
 	return nil, false
 }
@@ -4021,13 +3823,6 @@ func (m *DictEntryI18nMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddSortOrder(v)
 		return nil
-	case dictentryi18n.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	}
 	return fmt.Errorf("unknown DictEntryI18n numeric field %s", name)
 }
@@ -4059,9 +3854,6 @@ func (m *DictEntryI18nMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(dictentryi18n.FieldSortOrder) {
 		fields = append(fields, dictentryi18n.FieldSortOrder)
-	}
-	if m.FieldCleared(dictentryi18n.FieldTenantID) {
-		fields = append(fields, dictentryi18n.FieldTenantID)
 	}
 	if m.FieldCleared(dictentryi18n.FieldLanguageCode) {
 		fields = append(fields, dictentryi18n.FieldLanguageCode)
@@ -4107,9 +3899,6 @@ func (m *DictEntryI18nMutation) ClearField(name string) error {
 	case dictentryi18n.FieldSortOrder:
 		m.ClearSortOrder()
 		return nil
-	case dictentryi18n.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case dictentryi18n.FieldLanguageCode:
 		m.ClearLanguageCode()
 		return nil
@@ -4147,9 +3936,6 @@ func (m *DictEntryI18nMutation) ResetField(name string) error {
 		return nil
 	case dictentryi18n.FieldSortOrder:
 		m.ResetSortOrder()
-		return nil
-	case dictentryi18n.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case dictentryi18n.FieldLanguageCode:
 		m.ResetLanguageCode()
@@ -4253,8 +4039,6 @@ type DictTypeMutation struct {
 	is_enabled     *bool
 	sort_order     *uint32
 	addsort_order  *int32
-	tenant_id      *uint32
-	addtenant_id   *int32
 	type_code      *string
 	type_name      *string
 	clearedFields  map[string]struct{}
@@ -4846,76 +4630,6 @@ func (m *DictTypeMutation) ResetSortOrder() {
 	delete(m.clearedFields, dicttype.FieldSortOrder)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *DictTypeMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *DictTypeMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the DictType entity.
-// If the DictType object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DictTypeMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *DictTypeMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *DictTypeMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *DictTypeMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[dicttype.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *DictTypeMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[dicttype.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *DictTypeMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, dicttype.FieldTenantID)
-}
-
 // SetTypeCode sets the "type_code" field.
 func (m *DictTypeMutation) SetTypeCode(s string) {
 	m.type_code = &s
@@ -5102,7 +4816,7 @@ func (m *DictTypeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *DictTypeMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 10)
 	if m.created_at != nil {
 		fields = append(fields, dicttype.FieldCreatedAt)
 	}
@@ -5126,9 +4840,6 @@ func (m *DictTypeMutation) Fields() []string {
 	}
 	if m.sort_order != nil {
 		fields = append(fields, dicttype.FieldSortOrder)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, dicttype.FieldTenantID)
 	}
 	if m.type_code != nil {
 		fields = append(fields, dicttype.FieldTypeCode)
@@ -5160,8 +4871,6 @@ func (m *DictTypeMutation) Field(name string) (ent.Value, bool) {
 		return m.IsEnabled()
 	case dicttype.FieldSortOrder:
 		return m.SortOrder()
-	case dicttype.FieldTenantID:
-		return m.TenantID()
 	case dicttype.FieldTypeCode:
 		return m.TypeCode()
 	case dicttype.FieldTypeName:
@@ -5191,8 +4900,6 @@ func (m *DictTypeMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldIsEnabled(ctx)
 	case dicttype.FieldSortOrder:
 		return m.OldSortOrder(ctx)
-	case dicttype.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case dicttype.FieldTypeCode:
 		return m.OldTypeCode(ctx)
 	case dicttype.FieldTypeName:
@@ -5262,13 +4969,6 @@ func (m *DictTypeMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSortOrder(v)
 		return nil
-	case dicttype.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case dicttype.FieldTypeCode:
 		v, ok := value.(string)
 		if !ok {
@@ -5303,9 +5003,6 @@ func (m *DictTypeMutation) AddedFields() []string {
 	if m.addsort_order != nil {
 		fields = append(fields, dicttype.FieldSortOrder)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, dicttype.FieldTenantID)
-	}
 	return fields
 }
 
@@ -5322,8 +5019,6 @@ func (m *DictTypeMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDeletedBy()
 	case dicttype.FieldSortOrder:
 		return m.AddedSortOrder()
-	case dicttype.FieldTenantID:
-		return m.AddedTenantID()
 	}
 	return nil, false
 }
@@ -5361,13 +5056,6 @@ func (m *DictTypeMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddSortOrder(v)
 		return nil
-	case dicttype.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	}
 	return fmt.Errorf("unknown DictType numeric field %s", name)
 }
@@ -5399,9 +5087,6 @@ func (m *DictTypeMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(dicttype.FieldSortOrder) {
 		fields = append(fields, dicttype.FieldSortOrder)
-	}
-	if m.FieldCleared(dicttype.FieldTenantID) {
-		fields = append(fields, dicttype.FieldTenantID)
 	}
 	if m.FieldCleared(dicttype.FieldTypeCode) {
 		fields = append(fields, dicttype.FieldTypeCode)
@@ -5447,9 +5132,6 @@ func (m *DictTypeMutation) ClearField(name string) error {
 	case dicttype.FieldSortOrder:
 		m.ClearSortOrder()
 		return nil
-	case dicttype.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case dicttype.FieldTypeCode:
 		m.ClearTypeCode()
 		return nil
@@ -5487,9 +5169,6 @@ func (m *DictTypeMutation) ResetField(name string) error {
 		return nil
 	case dicttype.FieldSortOrder:
 		m.ResetSortOrder()
-		return nil
-	case dicttype.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case dicttype.FieldTypeCode:
 		m.ResetTypeCode()
@@ -5601,8 +5280,6 @@ type FileMutation struct {
 	deleted_by     *uint32
 	adddeleted_by  *int32
 	remark         *string
-	tenant_id      *uint32
-	addtenant_id   *int32
 	provider       *file.Provider
 	bucket_name    *string
 	file_directory *string
@@ -6129,76 +5806,6 @@ func (m *FileMutation) RemarkCleared() bool {
 func (m *FileMutation) ResetRemark() {
 	m.remark = nil
 	delete(m.clearedFields, file.FieldRemark)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *FileMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *FileMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the File entity.
-// If the File object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *FileMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *FileMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *FileMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *FileMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[file.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *FileMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[file.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *FileMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, file.FieldTenantID)
 }
 
 // SetProvider sets the "provider" field.
@@ -6795,7 +6402,7 @@ func (m *FileMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *FileMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, file.FieldCreatedAt)
 	}
@@ -6816,9 +6423,6 @@ func (m *FileMutation) Fields() []string {
 	}
 	if m.remark != nil {
 		fields = append(fields, file.FieldRemark)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, file.FieldTenantID)
 	}
 	if m.provider != nil {
 		fields = append(fields, file.FieldProvider)
@@ -6875,8 +6479,6 @@ func (m *FileMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedBy()
 	case file.FieldRemark:
 		return m.Remark()
-	case file.FieldTenantID:
-		return m.TenantID()
 	case file.FieldProvider:
 		return m.Provider()
 	case file.FieldBucketName:
@@ -6922,8 +6524,6 @@ func (m *FileMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDeletedBy(ctx)
 	case file.FieldRemark:
 		return m.OldRemark(ctx)
-	case file.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case file.FieldProvider:
 		return m.OldProvider(ctx)
 	case file.FieldBucketName:
@@ -7003,13 +6603,6 @@ func (m *FileMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRemark(v)
-		return nil
-	case file.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case file.FieldProvider:
 		v, ok := value.(file.Provider)
@@ -7105,9 +6698,6 @@ func (m *FileMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, file.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, file.FieldTenantID)
-	}
 	if m.addsize != nil {
 		fields = append(fields, file.FieldSize)
 	}
@@ -7125,8 +6715,6 @@ func (m *FileMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case file.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case file.FieldTenantID:
-		return m.AddedTenantID()
 	case file.FieldSize:
 		return m.AddedSize()
 	}
@@ -7158,13 +6746,6 @@ func (m *FileMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case file.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case file.FieldSize:
 		v, ok := value.(int64)
@@ -7201,9 +6782,6 @@ func (m *FileMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(file.FieldRemark) {
 		fields = append(fields, file.FieldRemark)
-	}
-	if m.FieldCleared(file.FieldTenantID) {
-		fields = append(fields, file.FieldTenantID)
 	}
 	if m.FieldCleared(file.FieldProvider) {
 		fields = append(fields, file.FieldProvider)
@@ -7273,9 +6851,6 @@ func (m *FileMutation) ClearField(name string) error {
 	case file.FieldRemark:
 		m.ClearRemark()
 		return nil
-	case file.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case file.FieldProvider:
 		m.ClearProvider()
 		return nil
@@ -7337,9 +6912,6 @@ func (m *FileMutation) ResetField(name string) error {
 		return nil
 	case file.FieldRemark:
 		m.ResetRemark()
-		return nil
-	case file.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case file.FieldProvider:
 		m.ResetProvider()
@@ -7441,8 +7013,6 @@ type InternalMessageMutation struct {
 	addupdated_by  *int32
 	deleted_by     *uint32
 	adddeleted_by  *int32
-	tenant_id      *uint32
-	addtenant_id   *int32
 	title          *string
 	content        *string
 	sender_id      *uint32
@@ -7918,76 +7488,6 @@ func (m *InternalMessageMutation) ResetDeletedBy() {
 	delete(m.clearedFields, internalmessage.FieldDeletedBy)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *InternalMessageMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *InternalMessageMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the InternalMessage entity.
-// If the InternalMessage object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *InternalMessageMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *InternalMessageMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *InternalMessageMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *InternalMessageMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[internalmessage.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *InternalMessageMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[internalmessage.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *InternalMessageMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, internalmessage.FieldTenantID)
-}
-
 // SetTitle sets the "title" field.
 func (m *InternalMessageMutation) SetTitle(s string) {
 	m.title = &s
@@ -8344,7 +7844,7 @@ func (m *InternalMessageMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InternalMessageMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, internalmessage.FieldCreatedAt)
 	}
@@ -8362,9 +7862,6 @@ func (m *InternalMessageMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, internalmessage.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, internalmessage.FieldTenantID)
 	}
 	if m.title != nil {
 		fields = append(fields, internalmessage.FieldTitle)
@@ -8404,8 +7901,6 @@ func (m *InternalMessageMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case internalmessage.FieldDeletedBy:
 		return m.DeletedBy()
-	case internalmessage.FieldTenantID:
-		return m.TenantID()
 	case internalmessage.FieldTitle:
 		return m.Title()
 	case internalmessage.FieldContent:
@@ -8439,8 +7934,6 @@ func (m *InternalMessageMutation) OldField(ctx context.Context, name string) (en
 		return m.OldUpdatedBy(ctx)
 	case internalmessage.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case internalmessage.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case internalmessage.FieldTitle:
 		return m.OldTitle(ctx)
 	case internalmessage.FieldContent:
@@ -8504,13 +7997,6 @@ func (m *InternalMessageMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDeletedBy(v)
 		return nil
-	case internalmessage.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case internalmessage.FieldTitle:
 		v, ok := value.(string)
 		if !ok {
@@ -8570,9 +8056,6 @@ func (m *InternalMessageMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, internalmessage.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, internalmessage.FieldTenantID)
-	}
 	if m.addsender_id != nil {
 		fields = append(fields, internalmessage.FieldSenderID)
 	}
@@ -8593,8 +8076,6 @@ func (m *InternalMessageMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case internalmessage.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case internalmessage.FieldTenantID:
-		return m.AddedTenantID()
 	case internalmessage.FieldSenderID:
 		return m.AddedSenderID()
 	case internalmessage.FieldCategoryID:
@@ -8628,13 +8109,6 @@ func (m *InternalMessageMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case internalmessage.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case internalmessage.FieldSenderID:
 		v, ok := value.(int32)
@@ -8675,9 +8149,6 @@ func (m *InternalMessageMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(internalmessage.FieldDeletedBy) {
 		fields = append(fields, internalmessage.FieldDeletedBy)
-	}
-	if m.FieldCleared(internalmessage.FieldTenantID) {
-		fields = append(fields, internalmessage.FieldTenantID)
 	}
 	if m.FieldCleared(internalmessage.FieldTitle) {
 		fields = append(fields, internalmessage.FieldTitle)
@@ -8726,9 +8197,6 @@ func (m *InternalMessageMutation) ClearField(name string) error {
 	case internalmessage.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case internalmessage.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case internalmessage.FieldTitle:
 		m.ClearTitle()
 		return nil
@@ -8769,9 +8237,6 @@ func (m *InternalMessageMutation) ResetField(name string) error {
 		return nil
 	case internalmessage.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case internalmessage.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case internalmessage.FieldTitle:
 		m.ResetTitle()
@@ -8862,8 +8327,6 @@ type InternalMessageCategoryMutation struct {
 	sort_order    *uint32
 	addsort_order *int32
 	remark        *string
-	tenant_id     *uint32
-	addtenant_id  *int32
 	name          *string
 	code          *string
 	icon_url      *string
@@ -9502,76 +8965,6 @@ func (m *InternalMessageCategoryMutation) ResetRemark() {
 	delete(m.clearedFields, internalmessagecategory.FieldRemark)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *InternalMessageCategoryMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *InternalMessageCategoryMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the InternalMessageCategory entity.
-// If the InternalMessageCategory object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *InternalMessageCategoryMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *InternalMessageCategoryMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *InternalMessageCategoryMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *InternalMessageCategoryMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[internalmessagecategory.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *InternalMessageCategoryMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[internalmessagecategory.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *InternalMessageCategoryMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, internalmessagecategory.FieldTenantID)
-}
-
 // SetName sets the "name" field.
 func (m *InternalMessageCategoryMutation) SetName(s string) {
 	m.name = &s
@@ -9753,7 +9146,7 @@ func (m *InternalMessageCategoryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InternalMessageCategoryMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 12)
 	if m.created_at != nil {
 		fields = append(fields, internalmessagecategory.FieldCreatedAt)
 	}
@@ -9780,9 +9173,6 @@ func (m *InternalMessageCategoryMutation) Fields() []string {
 	}
 	if m.remark != nil {
 		fields = append(fields, internalmessagecategory.FieldRemark)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, internalmessagecategory.FieldTenantID)
 	}
 	if m.name != nil {
 		fields = append(fields, internalmessagecategory.FieldName)
@@ -9819,8 +9209,6 @@ func (m *InternalMessageCategoryMutation) Field(name string) (ent.Value, bool) {
 		return m.SortOrder()
 	case internalmessagecategory.FieldRemark:
 		return m.Remark()
-	case internalmessagecategory.FieldTenantID:
-		return m.TenantID()
 	case internalmessagecategory.FieldName:
 		return m.Name()
 	case internalmessagecategory.FieldCode:
@@ -9854,8 +9242,6 @@ func (m *InternalMessageCategoryMutation) OldField(ctx context.Context, name str
 		return m.OldSortOrder(ctx)
 	case internalmessagecategory.FieldRemark:
 		return m.OldRemark(ctx)
-	case internalmessagecategory.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case internalmessagecategory.FieldName:
 		return m.OldName(ctx)
 	case internalmessagecategory.FieldCode:
@@ -9934,13 +9320,6 @@ func (m *InternalMessageCategoryMutation) SetField(name string, value ent.Value)
 		}
 		m.SetRemark(v)
 		return nil
-	case internalmessagecategory.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case internalmessagecategory.FieldName:
 		v, ok := value.(string)
 		if !ok {
@@ -9982,9 +9361,6 @@ func (m *InternalMessageCategoryMutation) AddedFields() []string {
 	if m.addsort_order != nil {
 		fields = append(fields, internalmessagecategory.FieldSortOrder)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, internalmessagecategory.FieldTenantID)
-	}
 	return fields
 }
 
@@ -10001,8 +9377,6 @@ func (m *InternalMessageCategoryMutation) AddedField(name string) (ent.Value, bo
 		return m.AddedDeletedBy()
 	case internalmessagecategory.FieldSortOrder:
 		return m.AddedSortOrder()
-	case internalmessagecategory.FieldTenantID:
-		return m.AddedTenantID()
 	}
 	return nil, false
 }
@@ -10040,13 +9414,6 @@ func (m *InternalMessageCategoryMutation) AddField(name string, value ent.Value)
 		}
 		m.AddSortOrder(v)
 		return nil
-	case internalmessagecategory.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	}
 	return fmt.Errorf("unknown InternalMessageCategory numeric field %s", name)
 }
@@ -10081,9 +9448,6 @@ func (m *InternalMessageCategoryMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(internalmessagecategory.FieldRemark) {
 		fields = append(fields, internalmessagecategory.FieldRemark)
-	}
-	if m.FieldCleared(internalmessagecategory.FieldTenantID) {
-		fields = append(fields, internalmessagecategory.FieldTenantID)
 	}
 	if m.FieldCleared(internalmessagecategory.FieldName) {
 		fields = append(fields, internalmessagecategory.FieldName)
@@ -10135,9 +9499,6 @@ func (m *InternalMessageCategoryMutation) ClearField(name string) error {
 	case internalmessagecategory.FieldRemark:
 		m.ClearRemark()
 		return nil
-	case internalmessagecategory.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case internalmessagecategory.FieldName:
 		m.ClearName()
 		return nil
@@ -10181,9 +9542,6 @@ func (m *InternalMessageCategoryMutation) ResetField(name string) error {
 		return nil
 	case internalmessagecategory.FieldRemark:
 		m.ResetRemark()
-		return nil
-	case internalmessagecategory.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case internalmessagecategory.FieldName:
 		m.ResetName()
@@ -10255,8 +9613,6 @@ type InternalMessageRecipientMutation struct {
 	created_at           *time.Time
 	updated_at           *time.Time
 	deleted_at           *time.Time
-	tenant_id            *uint32
-	addtenant_id         *int32
 	message_id           *uint32
 	addmessage_id        *int32
 	recipient_user_id    *uint32
@@ -10519,76 +9875,6 @@ func (m *InternalMessageRecipientMutation) DeletedAtCleared() bool {
 func (m *InternalMessageRecipientMutation) ResetDeletedAt() {
 	m.deleted_at = nil
 	delete(m.clearedFields, internalmessagerecipient.FieldDeletedAt)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *InternalMessageRecipientMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *InternalMessageRecipientMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the InternalMessageRecipient entity.
-// If the InternalMessageRecipient object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *InternalMessageRecipientMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *InternalMessageRecipientMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *InternalMessageRecipientMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *InternalMessageRecipientMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[internalmessagerecipient.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *InternalMessageRecipientMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[internalmessagerecipient.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *InternalMessageRecipientMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, internalmessagerecipient.FieldTenantID)
 }
 
 // SetMessageID sets the "message_id" field.
@@ -10912,7 +10198,7 @@ func (m *InternalMessageRecipientMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InternalMessageRecipientMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, internalmessagerecipient.FieldCreatedAt)
 	}
@@ -10921,9 +10207,6 @@ func (m *InternalMessageRecipientMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, internalmessagerecipient.FieldDeletedAt)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, internalmessagerecipient.FieldTenantID)
 	}
 	if m.message_id != nil {
 		fields = append(fields, internalmessagerecipient.FieldMessageID)
@@ -10954,8 +10237,6 @@ func (m *InternalMessageRecipientMutation) Field(name string) (ent.Value, bool) 
 		return m.UpdatedAt()
 	case internalmessagerecipient.FieldDeletedAt:
 		return m.DeletedAt()
-	case internalmessagerecipient.FieldTenantID:
-		return m.TenantID()
 	case internalmessagerecipient.FieldMessageID:
 		return m.MessageID()
 	case internalmessagerecipient.FieldRecipientUserID:
@@ -10981,8 +10262,6 @@ func (m *InternalMessageRecipientMutation) OldField(ctx context.Context, name st
 		return m.OldUpdatedAt(ctx)
 	case internalmessagerecipient.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
-	case internalmessagerecipient.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case internalmessagerecipient.FieldMessageID:
 		return m.OldMessageID(ctx)
 	case internalmessagerecipient.FieldRecipientUserID:
@@ -11022,13 +10301,6 @@ func (m *InternalMessageRecipientMutation) SetField(name string, value ent.Value
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
-		return nil
-	case internalmessagerecipient.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case internalmessagerecipient.FieldMessageID:
 		v, ok := value.(uint32)
@@ -11073,9 +10345,6 @@ func (m *InternalMessageRecipientMutation) SetField(name string, value ent.Value
 // this mutation.
 func (m *InternalMessageRecipientMutation) AddedFields() []string {
 	var fields []string
-	if m.addtenant_id != nil {
-		fields = append(fields, internalmessagerecipient.FieldTenantID)
-	}
 	if m.addmessage_id != nil {
 		fields = append(fields, internalmessagerecipient.FieldMessageID)
 	}
@@ -11090,8 +10359,6 @@ func (m *InternalMessageRecipientMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *InternalMessageRecipientMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case internalmessagerecipient.FieldTenantID:
-		return m.AddedTenantID()
 	case internalmessagerecipient.FieldMessageID:
 		return m.AddedMessageID()
 	case internalmessagerecipient.FieldRecipientUserID:
@@ -11105,13 +10372,6 @@ func (m *InternalMessageRecipientMutation) AddedField(name string) (ent.Value, b
 // type.
 func (m *InternalMessageRecipientMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case internalmessagerecipient.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	case internalmessagerecipient.FieldMessageID:
 		v, ok := value.(int32)
 		if !ok {
@@ -11142,9 +10402,6 @@ func (m *InternalMessageRecipientMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(internalmessagerecipient.FieldDeletedAt) {
 		fields = append(fields, internalmessagerecipient.FieldDeletedAt)
-	}
-	if m.FieldCleared(internalmessagerecipient.FieldTenantID) {
-		fields = append(fields, internalmessagerecipient.FieldTenantID)
 	}
 	if m.FieldCleared(internalmessagerecipient.FieldMessageID) {
 		fields = append(fields, internalmessagerecipient.FieldMessageID)
@@ -11184,9 +10441,6 @@ func (m *InternalMessageRecipientMutation) ClearField(name string) error {
 	case internalmessagerecipient.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
-	case internalmessagerecipient.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case internalmessagerecipient.FieldMessageID:
 		m.ClearMessageID()
 		return nil
@@ -11218,9 +10472,6 @@ func (m *InternalMessageRecipientMutation) ResetField(name string) error {
 		return nil
 	case internalmessagerecipient.FieldDeletedAt:
 		m.ResetDeletedAt()
-		return nil
-	case internalmessagerecipient.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case internalmessagerecipient.FieldMessageID:
 		m.ResetMessageID()
@@ -12592,8 +11843,6 @@ type LoginAuditLogMutation struct {
 	typ                string
 	id                 *uint32
 	created_at         *time.Time
-	tenant_id          *uint32
-	addtenant_id       *int32
 	user_id            *uint32
 	adduser_id         *int32
 	username           *string
@@ -12772,76 +12021,6 @@ func (m *LoginAuditLogMutation) CreatedAtCleared() bool {
 func (m *LoginAuditLogMutation) ResetCreatedAt() {
 	m.created_at = nil
 	delete(m.clearedFields, loginauditlog.FieldCreatedAt)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *LoginAuditLogMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *LoginAuditLogMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the LoginAuditLog entity.
-// If the LoginAuditLog object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *LoginAuditLogMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *LoginAuditLogMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *LoginAuditLogMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *LoginAuditLogMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[loginauditlog.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *LoginAuditLogMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[loginauditlog.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *LoginAuditLogMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, loginauditlog.FieldTenantID)
 }
 
 // SetUserID sets the "user_id" field.
@@ -13818,12 +12997,9 @@ func (m *LoginAuditLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *LoginAuditLogMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, loginauditlog.FieldCreatedAt)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, loginauditlog.FieldTenantID)
 	}
 	if m.user_id != nil {
 		fields = append(fields, loginauditlog.FieldUserID)
@@ -13889,8 +13065,6 @@ func (m *LoginAuditLogMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case loginauditlog.FieldCreatedAt:
 		return m.CreatedAt()
-	case loginauditlog.FieldTenantID:
-		return m.TenantID()
 	case loginauditlog.FieldUserID:
 		return m.UserID()
 	case loginauditlog.FieldUsername:
@@ -13938,8 +13112,6 @@ func (m *LoginAuditLogMutation) OldField(ctx context.Context, name string) (ent.
 	switch name {
 	case loginauditlog.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
-	case loginauditlog.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case loginauditlog.FieldUserID:
 		return m.OldUserID(ctx)
 	case loginauditlog.FieldUsername:
@@ -13991,13 +13163,6 @@ func (m *LoginAuditLogMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreatedAt(v)
-		return nil
-	case loginauditlog.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case loginauditlog.FieldUserID:
 		v, ok := value.(uint32)
@@ -14133,9 +13298,6 @@ func (m *LoginAuditLogMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *LoginAuditLogMutation) AddedFields() []string {
 	var fields []string
-	if m.addtenant_id != nil {
-		fields = append(fields, loginauditlog.FieldTenantID)
-	}
 	if m.adduser_id != nil {
 		fields = append(fields, loginauditlog.FieldUserID)
 	}
@@ -14150,8 +13312,6 @@ func (m *LoginAuditLogMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *LoginAuditLogMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case loginauditlog.FieldTenantID:
-		return m.AddedTenantID()
 	case loginauditlog.FieldUserID:
 		return m.AddedUserID()
 	case loginauditlog.FieldRiskScore:
@@ -14165,13 +13325,6 @@ func (m *LoginAuditLogMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *LoginAuditLogMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case loginauditlog.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	case loginauditlog.FieldUserID:
 		v, ok := value.(int32)
 		if !ok {
@@ -14196,9 +13349,6 @@ func (m *LoginAuditLogMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(loginauditlog.FieldCreatedAt) {
 		fields = append(fields, loginauditlog.FieldCreatedAt)
-	}
-	if m.FieldCleared(loginauditlog.FieldTenantID) {
-		fields = append(fields, loginauditlog.FieldTenantID)
 	}
 	if m.FieldCleared(loginauditlog.FieldUserID) {
 		fields = append(fields, loginauditlog.FieldUserID)
@@ -14271,9 +13421,6 @@ func (m *LoginAuditLogMutation) ClearField(name string) error {
 	case loginauditlog.FieldCreatedAt:
 		m.ClearCreatedAt()
 		return nil
-	case loginauditlog.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case loginauditlog.FieldUserID:
 		m.ClearUserID()
 		return nil
@@ -14338,9 +13485,6 @@ func (m *LoginAuditLogMutation) ResetField(name string) error {
 	switch name {
 	case loginauditlog.FieldCreatedAt:
 		m.ResetCreatedAt()
-		return nil
-	case loginauditlog.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case loginauditlog.FieldUserID:
 		m.ResetUserID()
@@ -14463,8 +13607,6 @@ type MembershipMutation struct {
 	addupdated_by  *int32
 	deleted_by     *uint32
 	adddeleted_by  *int32
-	tenant_id      *uint32
-	addtenant_id   *int32
 	remark         *string
 	user_id        *uint32
 	adduser_id     *int32
@@ -14947,76 +14089,6 @@ func (m *MembershipMutation) ResetDeletedBy() {
 	m.deleted_by = nil
 	m.adddeleted_by = nil
 	delete(m.clearedFields, membership.FieldDeletedBy)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *MembershipMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *MembershipMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the Membership entity.
-// If the Membership object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MembershipMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *MembershipMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *MembershipMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *MembershipMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[membership.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *MembershipMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[membership.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *MembershipMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, membership.FieldTenantID)
 }
 
 // SetRemark sets the "remark" field.
@@ -15719,7 +14791,7 @@ func (m *MembershipMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MembershipMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, membership.FieldCreatedAt)
 	}
@@ -15737,9 +14809,6 @@ func (m *MembershipMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, membership.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, membership.FieldTenantID)
 	}
 	if m.remark != nil {
 		fields = append(fields, membership.FieldRemark)
@@ -15797,8 +14866,6 @@ func (m *MembershipMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case membership.FieldDeletedBy:
 		return m.DeletedBy()
-	case membership.FieldTenantID:
-		return m.TenantID()
 	case membership.FieldRemark:
 		return m.Remark()
 	case membership.FieldUserID:
@@ -15844,8 +14911,6 @@ func (m *MembershipMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldUpdatedBy(ctx)
 	case membership.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case membership.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case membership.FieldRemark:
 		return m.OldRemark(ctx)
 	case membership.FieldUserID:
@@ -15920,13 +14985,6 @@ func (m *MembershipMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case membership.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case membership.FieldRemark:
 		v, ok := value.(string)
@@ -16029,9 +15087,6 @@ func (m *MembershipMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, membership.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, membership.FieldTenantID)
-	}
 	if m.adduser_id != nil {
 		fields = append(fields, membership.FieldUserID)
 	}
@@ -16061,8 +15116,6 @@ func (m *MembershipMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case membership.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case membership.FieldTenantID:
-		return m.AddedTenantID()
 	case membership.FieldUserID:
 		return m.AddedUserID()
 	case membership.FieldOrgUnitID:
@@ -16102,13 +15155,6 @@ func (m *MembershipMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case membership.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case membership.FieldUserID:
 		v, ok := value.(int32)
@@ -16170,9 +15216,6 @@ func (m *MembershipMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(membership.FieldDeletedBy) {
 		fields = append(fields, membership.FieldDeletedBy)
-	}
-	if m.FieldCleared(membership.FieldTenantID) {
-		fields = append(fields, membership.FieldTenantID)
 	}
 	if m.FieldCleared(membership.FieldRemark) {
 		fields = append(fields, membership.FieldRemark)
@@ -16236,9 +15279,6 @@ func (m *MembershipMutation) ClearField(name string) error {
 	case membership.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case membership.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case membership.FieldRemark:
 		m.ClearRemark()
 		return nil
@@ -16294,9 +15334,6 @@ func (m *MembershipMutation) ResetField(name string) error {
 		return nil
 	case membership.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case membership.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case membership.FieldRemark:
 		m.ResetRemark()
@@ -16401,8 +15438,6 @@ type MembershipOrgUnitMutation struct {
 	addupdated_by    *int32
 	deleted_by       *uint32
 	adddeleted_by    *int32
-	tenant_id        *uint32
-	addtenant_id     *int32
 	remark           *string
 	membership_id    *uint32
 	addmembership_id *int32
@@ -16884,76 +15919,6 @@ func (m *MembershipOrgUnitMutation) ResetDeletedBy() {
 	m.deleted_by = nil
 	m.adddeleted_by = nil
 	delete(m.clearedFields, membershiporgunit.FieldDeletedBy)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *MembershipOrgUnitMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *MembershipOrgUnitMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the MembershipOrgUnit entity.
-// If the MembershipOrgUnit object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MembershipOrgUnitMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *MembershipOrgUnitMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *MembershipOrgUnitMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *MembershipOrgUnitMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[membershiporgunit.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *MembershipOrgUnitMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[membershiporgunit.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *MembershipOrgUnitMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, membershiporgunit.FieldTenantID)
 }
 
 // SetRemark sets the "remark" field.
@@ -17593,7 +16558,7 @@ func (m *MembershipOrgUnitMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MembershipOrgUnitMutation) Fields() []string {
-	fields := make([]string, 0, 18)
+	fields := make([]string, 0, 17)
 	if m.created_at != nil {
 		fields = append(fields, membershiporgunit.FieldCreatedAt)
 	}
@@ -17611,9 +16576,6 @@ func (m *MembershipOrgUnitMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, membershiporgunit.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, membershiporgunit.FieldTenantID)
 	}
 	if m.remark != nil {
 		fields = append(fields, membershiporgunit.FieldRemark)
@@ -17668,8 +16630,6 @@ func (m *MembershipOrgUnitMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case membershiporgunit.FieldDeletedBy:
 		return m.DeletedBy()
-	case membershiporgunit.FieldTenantID:
-		return m.TenantID()
 	case membershiporgunit.FieldRemark:
 		return m.Remark()
 	case membershiporgunit.FieldMembershipID:
@@ -17713,8 +16673,6 @@ func (m *MembershipOrgUnitMutation) OldField(ctx context.Context, name string) (
 		return m.OldUpdatedBy(ctx)
 	case membershiporgunit.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case membershiporgunit.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case membershiporgunit.FieldRemark:
 		return m.OldRemark(ctx)
 	case membershiporgunit.FieldMembershipID:
@@ -17787,13 +16745,6 @@ func (m *MembershipOrgUnitMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case membershiporgunit.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case membershiporgunit.FieldRemark:
 		v, ok := value.(string)
@@ -17889,9 +16840,6 @@ func (m *MembershipOrgUnitMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, membershiporgunit.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, membershiporgunit.FieldTenantID)
-	}
 	if m.addmembership_id != nil {
 		fields = append(fields, membershiporgunit.FieldMembershipID)
 	}
@@ -17921,8 +16869,6 @@ func (m *MembershipOrgUnitMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case membershiporgunit.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case membershiporgunit.FieldTenantID:
-		return m.AddedTenantID()
 	case membershiporgunit.FieldMembershipID:
 		return m.AddedMembershipID()
 	case membershiporgunit.FieldOrgUnitID:
@@ -17962,13 +16908,6 @@ func (m *MembershipOrgUnitMutation) AddField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case membershiporgunit.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case membershiporgunit.FieldMembershipID:
 		v, ok := value.(int32)
@@ -18031,9 +16970,6 @@ func (m *MembershipOrgUnitMutation) ClearedFields() []string {
 	if m.FieldCleared(membershiporgunit.FieldDeletedBy) {
 		fields = append(fields, membershiporgunit.FieldDeletedBy)
 	}
-	if m.FieldCleared(membershiporgunit.FieldTenantID) {
-		fields = append(fields, membershiporgunit.FieldTenantID)
-	}
 	if m.FieldCleared(membershiporgunit.FieldRemark) {
 		fields = append(fields, membershiporgunit.FieldRemark)
 	}
@@ -18090,9 +17026,6 @@ func (m *MembershipOrgUnitMutation) ClearField(name string) error {
 	case membershiporgunit.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case membershiporgunit.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case membershiporgunit.FieldRemark:
 		m.ClearRemark()
 		return nil
@@ -18142,9 +17075,6 @@ func (m *MembershipOrgUnitMutation) ResetField(name string) error {
 		return nil
 	case membershiporgunit.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case membershiporgunit.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case membershiporgunit.FieldRemark:
 		m.ResetRemark()
@@ -18246,8 +17176,6 @@ type MembershipPositionMutation struct {
 	addupdated_by    *int32
 	deleted_by       *uint32
 	adddeleted_by    *int32
-	tenant_id        *uint32
-	addtenant_id     *int32
 	remark           *string
 	membership_id    *uint32
 	addmembership_id *int32
@@ -18725,76 +17653,6 @@ func (m *MembershipPositionMutation) ResetDeletedBy() {
 	m.deleted_by = nil
 	m.adddeleted_by = nil
 	delete(m.clearedFields, membershipposition.FieldDeletedBy)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *MembershipPositionMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *MembershipPositionMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the MembershipPosition entity.
-// If the MembershipPosition object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MembershipPositionMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *MembershipPositionMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *MembershipPositionMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *MembershipPositionMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[membershipposition.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *MembershipPositionMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[membershipposition.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *MembershipPositionMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, membershipposition.FieldTenantID)
 }
 
 // SetRemark sets the "remark" field.
@@ -19294,7 +18152,7 @@ func (m *MembershipPositionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MembershipPositionMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, membershipposition.FieldCreatedAt)
 	}
@@ -19312,9 +18170,6 @@ func (m *MembershipPositionMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, membershipposition.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, membershipposition.FieldTenantID)
 	}
 	if m.remark != nil {
 		fields = append(fields, membershipposition.FieldRemark)
@@ -19363,8 +18218,6 @@ func (m *MembershipPositionMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case membershipposition.FieldDeletedBy:
 		return m.DeletedBy()
-	case membershipposition.FieldTenantID:
-		return m.TenantID()
 	case membershipposition.FieldRemark:
 		return m.Remark()
 	case membershipposition.FieldMembershipID:
@@ -19404,8 +18257,6 @@ func (m *MembershipPositionMutation) OldField(ctx context.Context, name string) 
 		return m.OldUpdatedBy(ctx)
 	case membershipposition.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case membershipposition.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case membershipposition.FieldRemark:
 		return m.OldRemark(ctx)
 	case membershipposition.FieldMembershipID:
@@ -19474,13 +18325,6 @@ func (m *MembershipPositionMutation) SetField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case membershipposition.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case membershipposition.FieldRemark:
 		v, ok := value.(string)
@@ -19562,9 +18406,6 @@ func (m *MembershipPositionMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, membershipposition.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, membershipposition.FieldTenantID)
-	}
 	if m.addmembership_id != nil {
 		fields = append(fields, membershipposition.FieldMembershipID)
 	}
@@ -19588,8 +18429,6 @@ func (m *MembershipPositionMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case membershipposition.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case membershipposition.FieldTenantID:
-		return m.AddedTenantID()
 	case membershipposition.FieldMembershipID:
 		return m.AddedMembershipID()
 	case membershipposition.FieldPositionID:
@@ -19625,13 +18464,6 @@ func (m *MembershipPositionMutation) AddField(name string, value ent.Value) erro
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case membershipposition.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case membershipposition.FieldMembershipID:
 		v, ok := value.(int32)
@@ -19679,9 +18511,6 @@ func (m *MembershipPositionMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(membershipposition.FieldDeletedBy) {
 		fields = append(fields, membershipposition.FieldDeletedBy)
-	}
-	if m.FieldCleared(membershipposition.FieldTenantID) {
-		fields = append(fields, membershipposition.FieldTenantID)
 	}
 	if m.FieldCleared(membershipposition.FieldRemark) {
 		fields = append(fields, membershipposition.FieldRemark)
@@ -19733,9 +18562,6 @@ func (m *MembershipPositionMutation) ClearField(name string) error {
 	case membershipposition.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case membershipposition.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case membershipposition.FieldRemark:
 		m.ClearRemark()
 		return nil
@@ -19779,9 +18605,6 @@ func (m *MembershipPositionMutation) ResetField(name string) error {
 		return nil
 	case membershipposition.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case membershipposition.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case membershipposition.FieldRemark:
 		m.ResetRemark()
@@ -19877,8 +18700,6 @@ type MembershipRoleMutation struct {
 	addupdated_by    *int32
 	deleted_by       *uint32
 	adddeleted_by    *int32
-	tenant_id        *uint32
-	addtenant_id     *int32
 	membership_id    *uint32
 	addmembership_id *int32
 	role_id          *uint32
@@ -20357,76 +19178,6 @@ func (m *MembershipRoleMutation) ResetDeletedBy() {
 	delete(m.clearedFields, membershiprole.FieldDeletedBy)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *MembershipRoleMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *MembershipRoleMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the MembershipRole entity.
-// If the MembershipRole object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *MembershipRoleMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *MembershipRoleMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *MembershipRoleMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *MembershipRoleMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[membershiprole.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *MembershipRoleMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[membershiprole.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *MembershipRoleMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, membershiprole.FieldTenantID)
-}
-
 // SetMembershipID sets the "membership_id" field.
 func (m *MembershipRoleMutation) SetMembershipID(u uint32) {
 	m.membership_id = &u
@@ -20862,7 +19613,7 @@ func (m *MembershipRoleMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *MembershipRoleMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, membershiprole.FieldCreatedAt)
 	}
@@ -20880,9 +19631,6 @@ func (m *MembershipRoleMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, membershiprole.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, membershiprole.FieldTenantID)
 	}
 	if m.membership_id != nil {
 		fields = append(fields, membershiprole.FieldMembershipID)
@@ -20928,8 +19676,6 @@ func (m *MembershipRoleMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case membershiprole.FieldDeletedBy:
 		return m.DeletedBy()
-	case membershiprole.FieldTenantID:
-		return m.TenantID()
 	case membershiprole.FieldMembershipID:
 		return m.MembershipID()
 	case membershiprole.FieldRoleID:
@@ -20967,8 +19713,6 @@ func (m *MembershipRoleMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldUpdatedBy(ctx)
 	case membershiprole.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case membershiprole.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case membershiprole.FieldMembershipID:
 		return m.OldMembershipID(ctx)
 	case membershiprole.FieldRoleID:
@@ -21035,13 +19779,6 @@ func (m *MembershipRoleMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case membershiprole.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case membershiprole.FieldMembershipID:
 		v, ok := value.(uint32)
@@ -21116,9 +19853,6 @@ func (m *MembershipRoleMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, membershiprole.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, membershiprole.FieldTenantID)
-	}
 	if m.addmembership_id != nil {
 		fields = append(fields, membershiprole.FieldMembershipID)
 	}
@@ -21142,8 +19876,6 @@ func (m *MembershipRoleMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case membershiprole.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case membershiprole.FieldTenantID:
-		return m.AddedTenantID()
 	case membershiprole.FieldMembershipID:
 		return m.AddedMembershipID()
 	case membershiprole.FieldRoleID:
@@ -21179,13 +19911,6 @@ func (m *MembershipRoleMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case membershiprole.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case membershiprole.FieldMembershipID:
 		v, ok := value.(int32)
@@ -21234,9 +19959,6 @@ func (m *MembershipRoleMutation) ClearedFields() []string {
 	if m.FieldCleared(membershiprole.FieldDeletedBy) {
 		fields = append(fields, membershiprole.FieldDeletedBy)
 	}
-	if m.FieldCleared(membershiprole.FieldTenantID) {
-		fields = append(fields, membershiprole.FieldTenantID)
-	}
 	if m.FieldCleared(membershiprole.FieldStartAt) {
 		fields = append(fields, membershiprole.FieldStartAt)
 	}
@@ -21281,9 +20003,6 @@ func (m *MembershipRoleMutation) ClearField(name string) error {
 	case membershiprole.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case membershiprole.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case membershiprole.FieldStartAt:
 		m.ClearStartAt()
 		return nil
@@ -21321,9 +20040,6 @@ func (m *MembershipRoleMutation) ResetField(name string) error {
 		return nil
 	case membershiprole.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case membershiprole.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case membershiprole.FieldMembershipID:
 		m.ResetMembershipID()
@@ -23082,8 +21798,6 @@ type OperationAuditLogMutation struct {
 	typ             string
 	id              *uint32
 	created_at      *time.Time
-	tenant_id       *uint32
-	addtenant_id    *int32
 	user_id         *uint32
 	adduser_id      *int32
 	username        *string
@@ -23259,76 +21973,6 @@ func (m *OperationAuditLogMutation) CreatedAtCleared() bool {
 func (m *OperationAuditLogMutation) ResetCreatedAt() {
 	m.created_at = nil
 	delete(m.clearedFields, operationauditlog.FieldCreatedAt)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *OperationAuditLogMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *OperationAuditLogMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the OperationAuditLog entity.
-// If the OperationAuditLog object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *OperationAuditLogMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *OperationAuditLogMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *OperationAuditLogMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *OperationAuditLogMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[operationauditlog.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *OperationAuditLogMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[operationauditlog.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *OperationAuditLogMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, operationauditlog.FieldTenantID)
 }
 
 // SetUserID sets the "user_id" field.
@@ -24219,12 +22863,9 @@ func (m *OperationAuditLogMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OperationAuditLogMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 18)
 	if m.created_at != nil {
 		fields = append(fields, operationauditlog.FieldCreatedAt)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, operationauditlog.FieldTenantID)
 	}
 	if m.user_id != nil {
 		fields = append(fields, operationauditlog.FieldUserID)
@@ -24287,8 +22928,6 @@ func (m *OperationAuditLogMutation) Field(name string) (ent.Value, bool) {
 	switch name {
 	case operationauditlog.FieldCreatedAt:
 		return m.CreatedAt()
-	case operationauditlog.FieldTenantID:
-		return m.TenantID()
 	case operationauditlog.FieldUserID:
 		return m.UserID()
 	case operationauditlog.FieldUsername:
@@ -24334,8 +22973,6 @@ func (m *OperationAuditLogMutation) OldField(ctx context.Context, name string) (
 	switch name {
 	case operationauditlog.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
-	case operationauditlog.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case operationauditlog.FieldUserID:
 		return m.OldUserID(ctx)
 	case operationauditlog.FieldUsername:
@@ -24385,13 +23022,6 @@ func (m *OperationAuditLogMutation) SetField(name string, value ent.Value) error
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCreatedAt(v)
-		return nil
-	case operationauditlog.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case operationauditlog.FieldUserID:
 		v, ok := value.(uint32)
@@ -24520,9 +23150,6 @@ func (m *OperationAuditLogMutation) SetField(name string, value ent.Value) error
 // this mutation.
 func (m *OperationAuditLogMutation) AddedFields() []string {
 	var fields []string
-	if m.addtenant_id != nil {
-		fields = append(fields, operationauditlog.FieldTenantID)
-	}
 	if m.adduser_id != nil {
 		fields = append(fields, operationauditlog.FieldUserID)
 	}
@@ -24534,8 +23161,6 @@ func (m *OperationAuditLogMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *OperationAuditLogMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case operationauditlog.FieldTenantID:
-		return m.AddedTenantID()
 	case operationauditlog.FieldUserID:
 		return m.AddedUserID()
 	}
@@ -24547,13 +23172,6 @@ func (m *OperationAuditLogMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *OperationAuditLogMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case operationauditlog.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	case operationauditlog.FieldUserID:
 		v, ok := value.(int32)
 		if !ok {
@@ -24571,9 +23189,6 @@ func (m *OperationAuditLogMutation) ClearedFields() []string {
 	var fields []string
 	if m.FieldCleared(operationauditlog.FieldCreatedAt) {
 		fields = append(fields, operationauditlog.FieldCreatedAt)
-	}
-	if m.FieldCleared(operationauditlog.FieldTenantID) {
-		fields = append(fields, operationauditlog.FieldTenantID)
 	}
 	if m.FieldCleared(operationauditlog.FieldUserID) {
 		fields = append(fields, operationauditlog.FieldUserID)
@@ -24643,9 +23258,6 @@ func (m *OperationAuditLogMutation) ClearField(name string) error {
 	case operationauditlog.FieldCreatedAt:
 		m.ClearCreatedAt()
 		return nil
-	case operationauditlog.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case operationauditlog.FieldUserID:
 		m.ClearUserID()
 		return nil
@@ -24707,9 +23319,6 @@ func (m *OperationAuditLogMutation) ResetField(name string) error {
 	switch name {
 	case operationauditlog.FieldCreatedAt:
 		m.ResetCreatedAt()
-		return nil
-	case operationauditlog.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case operationauditlog.FieldUserID:
 		m.ResetUserID()
@@ -24832,8 +23441,6 @@ type OrgUnitMutation struct {
 	status                 *orgunit.Status
 	sort_order             *uint32
 	addsort_order          *int32
-	tenant_id              *uint32
-	addtenant_id           *int32
 	remark                 *string
 	description            *string
 	_path                  *string
@@ -25441,76 +24048,6 @@ func (m *OrgUnitMutation) ResetSortOrder() {
 	m.sort_order = nil
 	m.addsort_order = nil
 	delete(m.clearedFields, orgunit.FieldSortOrder)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *OrgUnitMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *OrgUnitMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the OrgUnit entity.
-// If the OrgUnit object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *OrgUnitMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *OrgUnitMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *OrgUnitMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *OrgUnitMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[orgunit.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *OrgUnitMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[orgunit.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *OrgUnitMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, orgunit.FieldTenantID)
 }
 
 // SetRemark sets the "remark" field.
@@ -26964,7 +25501,7 @@ func (m *OrgUnitMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *OrgUnitMutation) Fields() []string {
-	fields := make([]string, 0, 34)
+	fields := make([]string, 0, 33)
 	if m.created_at != nil {
 		fields = append(fields, orgunit.FieldCreatedAt)
 	}
@@ -26988,9 +25525,6 @@ func (m *OrgUnitMutation) Fields() []string {
 	}
 	if m.sort_order != nil {
 		fields = append(fields, orgunit.FieldSortOrder)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, orgunit.FieldTenantID)
 	}
 	if m.remark != nil {
 		fields = append(fields, orgunit.FieldRemark)
@@ -27091,8 +25625,6 @@ func (m *OrgUnitMutation) Field(name string) (ent.Value, bool) {
 		return m.Status()
 	case orgunit.FieldSortOrder:
 		return m.SortOrder()
-	case orgunit.FieldTenantID:
-		return m.TenantID()
 	case orgunit.FieldRemark:
 		return m.Remark()
 	case orgunit.FieldDescription:
@@ -27168,8 +25700,6 @@ func (m *OrgUnitMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldStatus(ctx)
 	case orgunit.FieldSortOrder:
 		return m.OldSortOrder(ctx)
-	case orgunit.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case orgunit.FieldRemark:
 		return m.OldRemark(ctx)
 	case orgunit.FieldDescription:
@@ -27284,13 +25814,6 @@ func (m *OrgUnitMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetSortOrder(v)
-		return nil
-	case orgunit.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case orgunit.FieldRemark:
 		v, ok := value.(string)
@@ -27487,9 +26010,6 @@ func (m *OrgUnitMutation) AddedFields() []string {
 	if m.addsort_order != nil {
 		fields = append(fields, orgunit.FieldSortOrder)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, orgunit.FieldTenantID)
-	}
 	if m.addleader_id != nil {
 		fields = append(fields, orgunit.FieldLeaderID)
 	}
@@ -27521,8 +26041,6 @@ func (m *OrgUnitMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDeletedBy()
 	case orgunit.FieldSortOrder:
 		return m.AddedSortOrder()
-	case orgunit.FieldTenantID:
-		return m.AddedTenantID()
 	case orgunit.FieldLeaderID:
 		return m.AddedLeaderID()
 	case orgunit.FieldLegalEntityOrgID:
@@ -27569,13 +26087,6 @@ func (m *OrgUnitMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddSortOrder(v)
-		return nil
-	case orgunit.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case orgunit.FieldLeaderID:
 		v, ok := value.(int32)
@@ -27640,9 +26151,6 @@ func (m *OrgUnitMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(orgunit.FieldSortOrder) {
 		fields = append(fields, orgunit.FieldSortOrder)
-	}
-	if m.FieldCleared(orgunit.FieldTenantID) {
-		fields = append(fields, orgunit.FieldTenantID)
 	}
 	if m.FieldCleared(orgunit.FieldRemark) {
 		fields = append(fields, orgunit.FieldRemark)
@@ -27748,9 +26256,6 @@ func (m *OrgUnitMutation) ClearField(name string) error {
 	case orgunit.FieldSortOrder:
 		m.ClearSortOrder()
 		return nil
-	case orgunit.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case orgunit.FieldRemark:
 		m.ClearRemark()
 		return nil
@@ -27851,9 +26356,6 @@ func (m *OrgUnitMutation) ResetField(name string) error {
 		return nil
 	case orgunit.FieldSortOrder:
 		m.ResetSortOrder()
-		return nil
-	case orgunit.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case orgunit.FieldRemark:
 		m.ResetRemark()
@@ -34039,8 +32541,6 @@ type PositionMutation struct {
 	sort_order                *uint32
 	addsort_order             *int32
 	remark                    *string
-	tenant_id                 *uint32
-	addtenant_id              *int32
 	status                    *position.Status
 	name                      *string
 	code                      *string
@@ -34643,76 +33143,6 @@ func (m *PositionMutation) RemarkCleared() bool {
 func (m *PositionMutation) ResetRemark() {
 	m.remark = nil
 	delete(m.clearedFields, position.FieldRemark)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *PositionMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *PositionMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the Position entity.
-// If the Position object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *PositionMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *PositionMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *PositionMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *PositionMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[position.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *PositionMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[position.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *PositionMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, position.FieldTenantID)
 }
 
 // SetStatus sets the "status" field.
@@ -35426,7 +33856,7 @@ func (m *PositionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PositionMutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 22)
 	if m.created_at != nil {
 		fields = append(fields, position.FieldCreatedAt)
 	}
@@ -35450,9 +33880,6 @@ func (m *PositionMutation) Fields() []string {
 	}
 	if m.remark != nil {
 		fields = append(fields, position.FieldRemark)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, position.FieldTenantID)
 	}
 	if m.status != nil {
 		fields = append(fields, position.FieldStatus)
@@ -35520,8 +33947,6 @@ func (m *PositionMutation) Field(name string) (ent.Value, bool) {
 		return m.SortOrder()
 	case position.FieldRemark:
 		return m.Remark()
-	case position.FieldTenantID:
-		return m.TenantID()
 	case position.FieldStatus:
 		return m.Status()
 	case position.FieldName:
@@ -35575,8 +34000,6 @@ func (m *PositionMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldSortOrder(ctx)
 	case position.FieldRemark:
 		return m.OldRemark(ctx)
-	case position.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case position.FieldStatus:
 		return m.OldStatus(ctx)
 	case position.FieldName:
@@ -35669,13 +34092,6 @@ func (m *PositionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRemark(v)
-		return nil
-	case position.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case position.FieldStatus:
 		v, ok := value.(position.Status)
@@ -35795,9 +34211,6 @@ func (m *PositionMutation) AddedFields() []string {
 	if m.addsort_order != nil {
 		fields = append(fields, position.FieldSortOrder)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, position.FieldTenantID)
-	}
 	if m.addorg_unit_id != nil {
 		fields = append(fields, position.FieldOrgUnitID)
 	}
@@ -35826,8 +34239,6 @@ func (m *PositionMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDeletedBy()
 	case position.FieldSortOrder:
 		return m.AddedSortOrder()
-	case position.FieldTenantID:
-		return m.AddedTenantID()
 	case position.FieldOrgUnitID:
 		return m.AddedOrgUnitID()
 	case position.FieldReportsToPositionID:
@@ -35872,13 +34283,6 @@ func (m *PositionMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddSortOrder(v)
-		return nil
-	case position.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case position.FieldOrgUnitID:
 		v, ok := value.(int32)
@@ -35940,9 +34344,6 @@ func (m *PositionMutation) ClearedFields() []string {
 	if m.FieldCleared(position.FieldRemark) {
 		fields = append(fields, position.FieldRemark)
 	}
-	if m.FieldCleared(position.FieldTenantID) {
-		fields = append(fields, position.FieldTenantID)
-	}
 	if m.FieldCleared(position.FieldReportsToPositionID) {
 		fields = append(fields, position.FieldReportsToPositionID)
 	}
@@ -36002,9 +34403,6 @@ func (m *PositionMutation) ClearField(name string) error {
 	case position.FieldRemark:
 		m.ClearRemark()
 		return nil
-	case position.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case position.FieldReportsToPositionID:
 		m.ClearReportsToPositionID()
 		return nil
@@ -36057,9 +34455,6 @@ func (m *PositionMutation) ResetField(name string) error {
 		return nil
 	case position.FieldRemark:
 		m.ResetRemark()
-		return nil
-	case position.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case position.FieldStatus:
 		m.ResetStatus()
@@ -36174,8 +34569,6 @@ type RoleMutation struct {
 	description   *string
 	sort_order    *uint32
 	addsort_order *int32
-	tenant_id     *uint32
-	addtenant_id  *int32
 	status        *role.Status
 	name          *string
 	code          *string
@@ -36817,76 +35210,6 @@ func (m *RoleMutation) ResetSortOrder() {
 	delete(m.clearedFields, role.FieldSortOrder)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *RoleMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *RoleMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the Role entity.
-// If the Role object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RoleMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *RoleMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *RoleMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *RoleMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[role.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *RoleMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[role.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *RoleMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, role.FieldTenantID)
-}
-
 // SetStatus sets the "status" field.
 func (m *RoleMutation) SetStatus(r role.Status) {
 	m.status = &r
@@ -37163,7 +35486,7 @@ func (m *RoleMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoleMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, role.FieldCreatedAt)
 	}
@@ -37190,9 +35513,6 @@ func (m *RoleMutation) Fields() []string {
 	}
 	if m.sort_order != nil {
 		fields = append(fields, role.FieldSortOrder)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, role.FieldTenantID)
 	}
 	if m.status != nil {
 		fields = append(fields, role.FieldStatus)
@@ -37238,8 +35558,6 @@ func (m *RoleMutation) Field(name string) (ent.Value, bool) {
 		return m.Description()
 	case role.FieldSortOrder:
 		return m.SortOrder()
-	case role.FieldTenantID:
-		return m.TenantID()
 	case role.FieldStatus:
 		return m.Status()
 	case role.FieldName:
@@ -37279,8 +35597,6 @@ func (m *RoleMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDescription(ctx)
 	case role.FieldSortOrder:
 		return m.OldSortOrder(ctx)
-	case role.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case role.FieldStatus:
 		return m.OldStatus(ctx)
 	case role.FieldName:
@@ -37365,13 +35681,6 @@ func (m *RoleMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetSortOrder(v)
 		return nil
-	case role.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case role.FieldStatus:
 		v, ok := value.(role.Status)
 		if !ok {
@@ -37434,9 +35743,6 @@ func (m *RoleMutation) AddedFields() []string {
 	if m.addsort_order != nil {
 		fields = append(fields, role.FieldSortOrder)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, role.FieldTenantID)
-	}
 	return fields
 }
 
@@ -37453,8 +35759,6 @@ func (m *RoleMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedDeletedBy()
 	case role.FieldSortOrder:
 		return m.AddedSortOrder()
-	case role.FieldTenantID:
-		return m.AddedTenantID()
 	}
 	return nil, false
 }
@@ -37492,13 +35796,6 @@ func (m *RoleMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddSortOrder(v)
 		return nil
-	case role.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	}
 	return fmt.Errorf("unknown Role numeric field %s", name)
 }
@@ -37533,9 +35830,6 @@ func (m *RoleMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(role.FieldSortOrder) {
 		fields = append(fields, role.FieldSortOrder)
-	}
-	if m.FieldCleared(role.FieldTenantID) {
-		fields = append(fields, role.FieldTenantID)
 	}
 	if m.FieldCleared(role.FieldName) {
 		fields = append(fields, role.FieldName)
@@ -37584,9 +35878,6 @@ func (m *RoleMutation) ClearField(name string) error {
 	case role.FieldSortOrder:
 		m.ClearSortOrder()
 		return nil
-	case role.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case role.FieldName:
 		m.ClearName()
 		return nil
@@ -37627,9 +35918,6 @@ func (m *RoleMutation) ResetField(name string) error {
 		return nil
 	case role.FieldSortOrder:
 		m.ResetSortOrder()
-		return nil
-	case role.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case role.FieldStatus:
 		m.ResetStatus()
@@ -37716,8 +36004,6 @@ type RoleFieldPermissionMutation struct {
 	addupdated_by *int32
 	deleted_by    *uint32
 	adddeleted_by *int32
-	tenant_id     *uint32
-	addtenant_id  *int32
 	role_id       *uint32
 	addrole_id    *int32
 	resource      *string
@@ -38189,76 +36475,6 @@ func (m *RoleFieldPermissionMutation) ResetDeletedBy() {
 	delete(m.clearedFields, rolefieldpermission.FieldDeletedBy)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *RoleFieldPermissionMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *RoleFieldPermissionMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the RoleFieldPermission entity.
-// If the RoleFieldPermission object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RoleFieldPermissionMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *RoleFieldPermissionMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *RoleFieldPermissionMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *RoleFieldPermissionMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[rolefieldpermission.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *RoleFieldPermissionMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[rolefieldpermission.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *RoleFieldPermissionMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, rolefieldpermission.FieldTenantID)
-}
-
 // SetRoleID sets the "role_id" field.
 func (m *RoleFieldPermissionMutation) SetRoleID(u uint32) {
 	m.role_id = &u
@@ -38421,7 +36637,7 @@ func (m *RoleFieldPermissionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoleFieldPermissionMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, rolefieldpermission.FieldCreatedAt)
 	}
@@ -38439,9 +36655,6 @@ func (m *RoleFieldPermissionMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, rolefieldpermission.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, rolefieldpermission.FieldTenantID)
 	}
 	if m.role_id != nil {
 		fields = append(fields, rolefieldpermission.FieldRoleID)
@@ -38472,8 +36685,6 @@ func (m *RoleFieldPermissionMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case rolefieldpermission.FieldDeletedBy:
 		return m.DeletedBy()
-	case rolefieldpermission.FieldTenantID:
-		return m.TenantID()
 	case rolefieldpermission.FieldRoleID:
 		return m.RoleID()
 	case rolefieldpermission.FieldResource:
@@ -38501,8 +36712,6 @@ func (m *RoleFieldPermissionMutation) OldField(ctx context.Context, name string)
 		return m.OldUpdatedBy(ctx)
 	case rolefieldpermission.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case rolefieldpermission.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case rolefieldpermission.FieldRoleID:
 		return m.OldRoleID(ctx)
 	case rolefieldpermission.FieldResource:
@@ -38560,13 +36769,6 @@ func (m *RoleFieldPermissionMutation) SetField(name string, value ent.Value) err
 		}
 		m.SetDeletedBy(v)
 		return nil
-	case rolefieldpermission.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case rolefieldpermission.FieldRoleID:
 		v, ok := value.(uint32)
 		if !ok {
@@ -38605,9 +36807,6 @@ func (m *RoleFieldPermissionMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, rolefieldpermission.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, rolefieldpermission.FieldTenantID)
-	}
 	if m.addrole_id != nil {
 		fields = append(fields, rolefieldpermission.FieldRoleID)
 	}
@@ -38625,8 +36824,6 @@ func (m *RoleFieldPermissionMutation) AddedField(name string) (ent.Value, bool) 
 		return m.AddedUpdatedBy()
 	case rolefieldpermission.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case rolefieldpermission.FieldTenantID:
-		return m.AddedTenantID()
 	case rolefieldpermission.FieldRoleID:
 		return m.AddedRoleID()
 	}
@@ -38658,13 +36855,6 @@ func (m *RoleFieldPermissionMutation) AddField(name string, value ent.Value) err
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case rolefieldpermission.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case rolefieldpermission.FieldRoleID:
 		v, ok := value.(int32)
@@ -38699,9 +36889,6 @@ func (m *RoleFieldPermissionMutation) ClearedFields() []string {
 	if m.FieldCleared(rolefieldpermission.FieldDeletedBy) {
 		fields = append(fields, rolefieldpermission.FieldDeletedBy)
 	}
-	if m.FieldCleared(rolefieldpermission.FieldTenantID) {
-		fields = append(fields, rolefieldpermission.FieldTenantID)
-	}
 	return fields
 }
 
@@ -38734,9 +36921,6 @@ func (m *RoleFieldPermissionMutation) ClearField(name string) error {
 	case rolefieldpermission.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case rolefieldpermission.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	}
 	return fmt.Errorf("unknown RoleFieldPermission nullable field %s", name)
 }
@@ -38762,9 +36946,6 @@ func (m *RoleFieldPermissionMutation) ResetField(name string) error {
 		return nil
 	case rolefieldpermission.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case rolefieldpermission.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case rolefieldpermission.FieldRoleID:
 		m.ResetRoleID()
@@ -38842,8 +37023,6 @@ type RoleMetadataMutation struct {
 	addupdated_by          *int32
 	deleted_by             *uint32
 	adddeleted_by          *int32
-	tenant_id              *uint32
-	addtenant_id           *int32
 	role_id                *uint32
 	addrole_id             *int32
 	is_template            *bool
@@ -39321,76 +37500,6 @@ func (m *RoleMetadataMutation) ResetDeletedBy() {
 	m.deleted_by = nil
 	m.adddeleted_by = nil
 	delete(m.clearedFields, rolemetadata.FieldDeletedBy)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *RoleMetadataMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *RoleMetadataMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the RoleMetadata entity.
-// If the RoleMetadata object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RoleMetadataMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *RoleMetadataMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *RoleMetadataMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *RoleMetadataMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[rolemetadata.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *RoleMetadataMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[rolemetadata.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *RoleMetadataMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, rolemetadata.FieldTenantID)
 }
 
 // SetRoleID sets the "role_id" field.
@@ -39918,7 +38027,7 @@ func (m *RoleMetadataMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoleMetadataMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, rolemetadata.FieldCreatedAt)
 	}
@@ -39936,9 +38045,6 @@ func (m *RoleMetadataMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, rolemetadata.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, rolemetadata.FieldTenantID)
 	}
 	if m.role_id != nil {
 		fields = append(fields, rolemetadata.FieldRoleID)
@@ -39987,8 +38093,6 @@ func (m *RoleMetadataMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case rolemetadata.FieldDeletedBy:
 		return m.DeletedBy()
-	case rolemetadata.FieldTenantID:
-		return m.TenantID()
 	case rolemetadata.FieldRoleID:
 		return m.RoleID()
 	case rolemetadata.FieldIsTemplate:
@@ -40028,8 +38132,6 @@ func (m *RoleMetadataMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldUpdatedBy(ctx)
 	case rolemetadata.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case rolemetadata.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case rolemetadata.FieldRoleID:
 		return m.OldRoleID(ctx)
 	case rolemetadata.FieldIsTemplate:
@@ -40098,13 +38200,6 @@ func (m *RoleMetadataMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case rolemetadata.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case rolemetadata.FieldRoleID:
 		v, ok := value.(uint32)
@@ -40186,9 +38281,6 @@ func (m *RoleMetadataMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, rolemetadata.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, rolemetadata.FieldTenantID)
-	}
 	if m.addrole_id != nil {
 		fields = append(fields, rolemetadata.FieldRoleID)
 	}
@@ -40212,8 +38304,6 @@ func (m *RoleMetadataMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case rolemetadata.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case rolemetadata.FieldTenantID:
-		return m.AddedTenantID()
 	case rolemetadata.FieldRoleID:
 		return m.AddedRoleID()
 	case rolemetadata.FieldTemplateVersion:
@@ -40249,13 +38339,6 @@ func (m *RoleMetadataMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case rolemetadata.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case rolemetadata.FieldRoleID:
 		v, ok := value.(int32)
@@ -40303,9 +38386,6 @@ func (m *RoleMetadataMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(rolemetadata.FieldDeletedBy) {
 		fields = append(fields, rolemetadata.FieldDeletedBy)
-	}
-	if m.FieldCleared(rolemetadata.FieldTenantID) {
-		fields = append(fields, rolemetadata.FieldTenantID)
 	}
 	if m.FieldCleared(rolemetadata.FieldRoleID) {
 		fields = append(fields, rolemetadata.FieldRoleID)
@@ -40363,9 +38443,6 @@ func (m *RoleMetadataMutation) ClearField(name string) error {
 	case rolemetadata.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case rolemetadata.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case rolemetadata.FieldRoleID:
 		m.ClearRoleID()
 		return nil
@@ -40415,9 +38492,6 @@ func (m *RoleMetadataMutation) ResetField(name string) error {
 		return nil
 	case rolemetadata.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case rolemetadata.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case rolemetadata.FieldRoleID:
 		m.ResetRoleID()
@@ -40513,8 +38587,6 @@ type RoleOrgUnitMutation struct {
 	addupdated_by  *int32
 	deleted_by     *uint32
 	adddeleted_by  *int32
-	tenant_id      *uint32
-	addtenant_id   *int32
 	role_id        *uint32
 	addrole_id     *int32
 	org_unit_id    *uint32
@@ -40986,76 +39058,6 @@ func (m *RoleOrgUnitMutation) ResetDeletedBy() {
 	delete(m.clearedFields, roleorgunit.FieldDeletedBy)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *RoleOrgUnitMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *RoleOrgUnitMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the RoleOrgUnit entity.
-// If the RoleOrgUnit object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RoleOrgUnitMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *RoleOrgUnitMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *RoleOrgUnitMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *RoleOrgUnitMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[roleorgunit.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *RoleOrgUnitMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[roleorgunit.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *RoleOrgUnitMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, roleorgunit.FieldTenantID)
-}
-
 // SetRoleID sets the "role_id" field.
 func (m *RoleOrgUnitMutation) SetRoleID(u uint32) {
 	m.role_id = &u
@@ -41202,7 +39204,7 @@ func (m *RoleOrgUnitMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RoleOrgUnitMutation) Fields() []string {
-	fields := make([]string, 0, 9)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, roleorgunit.FieldCreatedAt)
 	}
@@ -41220,9 +39222,6 @@ func (m *RoleOrgUnitMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, roleorgunit.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, roleorgunit.FieldTenantID)
 	}
 	if m.role_id != nil {
 		fields = append(fields, roleorgunit.FieldRoleID)
@@ -41250,8 +39249,6 @@ func (m *RoleOrgUnitMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case roleorgunit.FieldDeletedBy:
 		return m.DeletedBy()
-	case roleorgunit.FieldTenantID:
-		return m.TenantID()
 	case roleorgunit.FieldRoleID:
 		return m.RoleID()
 	case roleorgunit.FieldOrgUnitID:
@@ -41277,8 +39274,6 @@ func (m *RoleOrgUnitMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldUpdatedBy(ctx)
 	case roleorgunit.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case roleorgunit.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case roleorgunit.FieldRoleID:
 		return m.OldRoleID(ctx)
 	case roleorgunit.FieldOrgUnitID:
@@ -41334,13 +39329,6 @@ func (m *RoleOrgUnitMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDeletedBy(v)
 		return nil
-	case roleorgunit.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case roleorgunit.FieldRoleID:
 		v, ok := value.(uint32)
 		if !ok {
@@ -41372,9 +39360,6 @@ func (m *RoleOrgUnitMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, roleorgunit.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, roleorgunit.FieldTenantID)
-	}
 	if m.addrole_id != nil {
 		fields = append(fields, roleorgunit.FieldRoleID)
 	}
@@ -41395,8 +39380,6 @@ func (m *RoleOrgUnitMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case roleorgunit.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case roleorgunit.FieldTenantID:
-		return m.AddedTenantID()
 	case roleorgunit.FieldRoleID:
 		return m.AddedRoleID()
 	case roleorgunit.FieldOrgUnitID:
@@ -41430,13 +39413,6 @@ func (m *RoleOrgUnitMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case roleorgunit.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case roleorgunit.FieldRoleID:
 		v, ok := value.(int32)
@@ -41478,9 +39454,6 @@ func (m *RoleOrgUnitMutation) ClearedFields() []string {
 	if m.FieldCleared(roleorgunit.FieldDeletedBy) {
 		fields = append(fields, roleorgunit.FieldDeletedBy)
 	}
-	if m.FieldCleared(roleorgunit.FieldTenantID) {
-		fields = append(fields, roleorgunit.FieldTenantID)
-	}
 	return fields
 }
 
@@ -41513,9 +39486,6 @@ func (m *RoleOrgUnitMutation) ClearField(name string) error {
 	case roleorgunit.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case roleorgunit.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	}
 	return fmt.Errorf("unknown RoleOrgUnit nullable field %s", name)
 }
@@ -41541,9 +39511,6 @@ func (m *RoleOrgUnitMutation) ResetField(name string) error {
 		return nil
 	case roleorgunit.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case roleorgunit.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case roleorgunit.FieldRoleID:
 		m.ResetRoleID()
@@ -41618,8 +39585,6 @@ type RolePermissionMutation struct {
 	addupdated_by    *int32
 	deleted_by       *uint32
 	adddeleted_by    *int32
-	tenant_id        *uint32
-	addtenant_id     *int32
 	status           *rolepermission.Status
 	role_id          *uint32
 	addrole_id       *int32
@@ -42095,76 +40060,6 @@ func (m *RolePermissionMutation) ResetDeletedBy() {
 	delete(m.clearedFields, rolepermission.FieldDeletedBy)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *RolePermissionMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *RolePermissionMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the RolePermission entity.
-// If the RolePermission object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RolePermissionMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *RolePermissionMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *RolePermissionMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *RolePermissionMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[rolepermission.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *RolePermissionMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[rolepermission.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *RolePermissionMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, rolepermission.FieldTenantID)
-}
-
 // SetStatus sets the "status" field.
 func (m *RolePermissionMutation) SetStatus(r rolepermission.Status) {
 	m.status = &r
@@ -42466,7 +40361,7 @@ func (m *RolePermissionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RolePermissionMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, rolepermission.FieldCreatedAt)
 	}
@@ -42484,9 +40379,6 @@ func (m *RolePermissionMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, rolepermission.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, rolepermission.FieldTenantID)
 	}
 	if m.status != nil {
 		fields = append(fields, rolepermission.FieldStatus)
@@ -42523,8 +40415,6 @@ func (m *RolePermissionMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case rolepermission.FieldDeletedBy:
 		return m.DeletedBy()
-	case rolepermission.FieldTenantID:
-		return m.TenantID()
 	case rolepermission.FieldStatus:
 		return m.Status()
 	case rolepermission.FieldRoleID:
@@ -42556,8 +40446,6 @@ func (m *RolePermissionMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldUpdatedBy(ctx)
 	case rolepermission.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case rolepermission.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case rolepermission.FieldStatus:
 		return m.OldStatus(ctx)
 	case rolepermission.FieldRoleID:
@@ -42619,13 +40507,6 @@ func (m *RolePermissionMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDeletedBy(v)
 		return nil
-	case rolepermission.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case rolepermission.FieldStatus:
 		v, ok := value.(rolepermission.Status)
 		if !ok {
@@ -42678,9 +40559,6 @@ func (m *RolePermissionMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, rolepermission.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, rolepermission.FieldTenantID)
-	}
 	if m.addrole_id != nil {
 		fields = append(fields, rolepermission.FieldRoleID)
 	}
@@ -42704,8 +40582,6 @@ func (m *RolePermissionMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case rolepermission.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case rolepermission.FieldTenantID:
-		return m.AddedTenantID()
 	case rolepermission.FieldRoleID:
 		return m.AddedRoleID()
 	case rolepermission.FieldPermissionID:
@@ -42741,13 +40617,6 @@ func (m *RolePermissionMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case rolepermission.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case rolepermission.FieldRoleID:
 		v, ok := value.(int32)
@@ -42796,9 +40665,6 @@ func (m *RolePermissionMutation) ClearedFields() []string {
 	if m.FieldCleared(rolepermission.FieldDeletedBy) {
 		fields = append(fields, rolepermission.FieldDeletedBy)
 	}
-	if m.FieldCleared(rolepermission.FieldTenantID) {
-		fields = append(fields, rolepermission.FieldTenantID)
-	}
 	if m.FieldCleared(rolepermission.FieldEffect) {
 		fields = append(fields, rolepermission.FieldEffect)
 	}
@@ -42837,9 +40703,6 @@ func (m *RolePermissionMutation) ClearField(name string) error {
 	case rolepermission.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case rolepermission.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case rolepermission.FieldEffect:
 		m.ClearEffect()
 		return nil
@@ -42871,9 +40734,6 @@ func (m *RolePermissionMutation) ResetField(name string) error {
 		return nil
 	case rolepermission.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case rolepermission.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case rolepermission.FieldStatus:
 		m.ResetStatus()
@@ -44147,8 +42007,6 @@ type TaskMutation struct {
 	deleted_by    *uint32
 	adddeleted_by *int32
 	remark        *string
-	tenant_id     *uint32
-	addtenant_id  *int32
 	_type         *task.Type
 	type_name     *string
 	task_payload  *string
@@ -44671,76 +42529,6 @@ func (m *TaskMutation) ResetRemark() {
 	delete(m.clearedFields, task.FieldRemark)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *TaskMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *TaskMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the Task entity.
-// If the Task object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *TaskMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *TaskMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *TaskMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *TaskMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[task.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *TaskMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[task.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *TaskMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, task.FieldTenantID)
-}
-
 // SetType sets the "type" field.
 func (m *TaskMutation) SetType(t task.Type) {
 	m._type = &t
@@ -45069,7 +42857,7 @@ func (m *TaskMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *TaskMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 13)
 	if m.created_at != nil {
 		fields = append(fields, task.FieldCreatedAt)
 	}
@@ -45090,9 +42878,6 @@ func (m *TaskMutation) Fields() []string {
 	}
 	if m.remark != nil {
 		fields = append(fields, task.FieldRemark)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, task.FieldTenantID)
 	}
 	if m._type != nil {
 		fields = append(fields, task.FieldType)
@@ -45134,8 +42919,6 @@ func (m *TaskMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedBy()
 	case task.FieldRemark:
 		return m.Remark()
-	case task.FieldTenantID:
-		return m.TenantID()
 	case task.FieldType:
 		return m.GetType()
 	case task.FieldTypeName:
@@ -45171,8 +42954,6 @@ func (m *TaskMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDeletedBy(ctx)
 	case task.FieldRemark:
 		return m.OldRemark(ctx)
-	case task.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case task.FieldType:
 		return m.OldType(ctx)
 	case task.FieldTypeName:
@@ -45243,13 +43024,6 @@ func (m *TaskMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRemark(v)
 		return nil
-	case task.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
-		return nil
 	case task.FieldType:
 		v, ok := value.(task.Type)
 		if !ok {
@@ -45309,9 +43083,6 @@ func (m *TaskMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, task.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, task.FieldTenantID)
-	}
 	return fields
 }
 
@@ -45326,8 +43097,6 @@ func (m *TaskMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case task.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case task.FieldTenantID:
-		return m.AddedTenantID()
 	}
 	return nil, false
 }
@@ -45358,13 +43127,6 @@ func (m *TaskMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddDeletedBy(v)
 		return nil
-	case task.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	}
 	return fmt.Errorf("unknown Task numeric field %s", name)
 }
@@ -45393,9 +43155,6 @@ func (m *TaskMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(task.FieldRemark) {
 		fields = append(fields, task.FieldRemark)
-	}
-	if m.FieldCleared(task.FieldTenantID) {
-		fields = append(fields, task.FieldTenantID)
 	}
 	if m.FieldCleared(task.FieldType) {
 		fields = append(fields, task.FieldType)
@@ -45450,9 +43209,6 @@ func (m *TaskMutation) ClearField(name string) error {
 	case task.FieldRemark:
 		m.ClearRemark()
 		return nil
-	case task.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case task.FieldType:
 		m.ClearType()
 		return nil
@@ -45499,9 +43255,6 @@ func (m *TaskMutation) ResetField(name string) error {
 		return nil
 	case task.FieldRemark:
 		m.ResetRemark()
-		return nil
-	case task.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case task.FieldType:
 		m.ResetType()
@@ -45589,8 +43342,6 @@ type UserMutation struct {
 	updated_at    *time.Time
 	deleted_at    *time.Time
 	remark        *string
-	tenant_id     *uint32
-	addtenant_id  *int32
 	username      *string
 	nickname      *string
 	realname      *string
@@ -46121,76 +43872,6 @@ func (m *UserMutation) RemarkCleared() bool {
 func (m *UserMutation) ResetRemark() {
 	m.remark = nil
 	delete(m.clearedFields, user.FieldRemark)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *UserMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *UserMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the User entity.
-// If the User object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *UserMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *UserMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *UserMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[user.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *UserMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[user.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *UserMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, user.FieldTenantID)
 }
 
 // SetUsername sets the "username" field.
@@ -47011,7 +44692,7 @@ func (m *UserMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserMutation) Fields() []string {
-	fields := make([]string, 0, 24)
+	fields := make([]string, 0, 23)
 	if m.created_by != nil {
 		fields = append(fields, user.FieldCreatedBy)
 	}
@@ -47032,9 +44713,6 @@ func (m *UserMutation) Fields() []string {
 	}
 	if m.remark != nil {
 		fields = append(fields, user.FieldRemark)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, user.FieldTenantID)
 	}
 	if m.username != nil {
 		fields = append(fields, user.FieldUsername)
@@ -47106,8 +44784,6 @@ func (m *UserMutation) Field(name string) (ent.Value, bool) {
 		return m.DeletedAt()
 	case user.FieldRemark:
 		return m.Remark()
-	case user.FieldTenantID:
-		return m.TenantID()
 	case user.FieldUsername:
 		return m.Username()
 	case user.FieldNickname:
@@ -47163,8 +44839,6 @@ func (m *UserMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDeletedAt(ctx)
 	case user.FieldRemark:
 		return m.OldRemark(ctx)
-	case user.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case user.FieldUsername:
 		return m.OldUsername(ctx)
 	case user.FieldNickname:
@@ -47254,13 +44928,6 @@ func (m *UserMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetRemark(v)
-		return nil
-	case user.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case user.FieldUsername:
 		v, ok := value.(string)
@@ -47391,9 +45058,6 @@ func (m *UserMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, user.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, user.FieldTenantID)
-	}
 	return fields
 }
 
@@ -47408,8 +45072,6 @@ func (m *UserMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case user.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case user.FieldTenantID:
-		return m.AddedTenantID()
 	}
 	return nil, false
 }
@@ -47440,13 +45102,6 @@ func (m *UserMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddDeletedBy(v)
 		return nil
-	case user.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	}
 	return fmt.Errorf("unknown User numeric field %s", name)
 }
@@ -47475,9 +45130,6 @@ func (m *UserMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(user.FieldRemark) {
 		fields = append(fields, user.FieldRemark)
-	}
-	if m.FieldCleared(user.FieldTenantID) {
-		fields = append(fields, user.FieldTenantID)
 	}
 	if m.FieldCleared(user.FieldUsername) {
 		fields = append(fields, user.FieldUsername)
@@ -47562,9 +45214,6 @@ func (m *UserMutation) ClearField(name string) error {
 	case user.FieldRemark:
 		m.ClearRemark()
 		return nil
-	case user.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case user.FieldUsername:
 		m.ClearUsername()
 		return nil
@@ -47641,9 +45290,6 @@ func (m *UserMutation) ResetField(name string) error {
 		return nil
 	case user.FieldRemark:
 		m.ResetRemark()
-		return nil
-	case user.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case user.FieldUsername:
 		m.ResetUsername()
@@ -47754,8 +45400,6 @@ type UserCredentialMutation struct {
 	created_at                *time.Time
 	updated_at                *time.Time
 	deleted_at                *time.Time
-	tenant_id                 *uint32
-	addtenant_id              *int32
 	user_id                   *uint32
 	adduser_id                *int32
 	identity_type             *usercredential.IdentityType
@@ -48028,76 +45672,6 @@ func (m *UserCredentialMutation) DeletedAtCleared() bool {
 func (m *UserCredentialMutation) ResetDeletedAt() {
 	m.deleted_at = nil
 	delete(m.clearedFields, usercredential.FieldDeletedAt)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *UserCredentialMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *UserCredentialMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the UserCredential entity.
-// If the UserCredential object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserCredentialMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *UserCredentialMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *UserCredentialMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *UserCredentialMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[usercredential.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *UserCredentialMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[usercredential.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *UserCredentialMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, usercredential.FieldTenantID)
 }
 
 // SetUserID sets the "user_id" field.
@@ -48939,7 +46513,7 @@ func (m *UserCredentialMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserCredentialMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 19)
 	if m.created_at != nil {
 		fields = append(fields, usercredential.FieldCreatedAt)
 	}
@@ -48948,9 +46522,6 @@ func (m *UserCredentialMutation) Fields() []string {
 	}
 	if m.deleted_at != nil {
 		fields = append(fields, usercredential.FieldDeletedAt)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, usercredential.FieldTenantID)
 	}
 	if m.user_id != nil {
 		fields = append(fields, usercredential.FieldUserID)
@@ -49014,8 +46585,6 @@ func (m *UserCredentialMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedAt()
 	case usercredential.FieldDeletedAt:
 		return m.DeletedAt()
-	case usercredential.FieldTenantID:
-		return m.TenantID()
 	case usercredential.FieldUserID:
 		return m.UserID()
 	case usercredential.FieldIdentityType:
@@ -49063,8 +46632,6 @@ func (m *UserCredentialMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldUpdatedAt(ctx)
 	case usercredential.FieldDeletedAt:
 		return m.OldDeletedAt(ctx)
-	case usercredential.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case usercredential.FieldUserID:
 		return m.OldUserID(ctx)
 	case usercredential.FieldIdentityType:
@@ -49126,13 +46693,6 @@ func (m *UserCredentialMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedAt(v)
-		return nil
-	case usercredential.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case usercredential.FieldUserID:
 		v, ok := value.(uint32)
@@ -49254,9 +46814,6 @@ func (m *UserCredentialMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *UserCredentialMutation) AddedFields() []string {
 	var fields []string
-	if m.addtenant_id != nil {
-		fields = append(fields, usercredential.FieldTenantID)
-	}
 	if m.adduser_id != nil {
 		fields = append(fields, usercredential.FieldUserID)
 	}
@@ -49268,8 +46825,6 @@ func (m *UserCredentialMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *UserCredentialMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
-	case usercredential.FieldTenantID:
-		return m.AddedTenantID()
 	case usercredential.FieldUserID:
 		return m.AddedUserID()
 	}
@@ -49281,13 +46836,6 @@ func (m *UserCredentialMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *UserCredentialMutation) AddField(name string, value ent.Value) error {
 	switch name {
-	case usercredential.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
-		return nil
 	case usercredential.FieldUserID:
 		v, ok := value.(int32)
 		if !ok {
@@ -49311,9 +46859,6 @@ func (m *UserCredentialMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(usercredential.FieldDeletedAt) {
 		fields = append(fields, usercredential.FieldDeletedAt)
-	}
-	if m.FieldCleared(usercredential.FieldTenantID) {
-		fields = append(fields, usercredential.FieldTenantID)
 	}
 	if m.FieldCleared(usercredential.FieldUserID) {
 		fields = append(fields, usercredential.FieldUserID)
@@ -49386,9 +46931,6 @@ func (m *UserCredentialMutation) ClearField(name string) error {
 	case usercredential.FieldDeletedAt:
 		m.ClearDeletedAt()
 		return nil
-	case usercredential.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case usercredential.FieldUserID:
 		m.ClearUserID()
 		return nil
@@ -49453,9 +46995,6 @@ func (m *UserCredentialMutation) ResetField(name string) error {
 		return nil
 	case usercredential.FieldDeletedAt:
 		m.ResetDeletedAt()
-		return nil
-	case usercredential.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case usercredential.FieldUserID:
 		m.ResetUserID()
@@ -49572,8 +47111,6 @@ type UserOrgUnitMutation struct {
 	addupdated_by  *int32
 	deleted_by     *uint32
 	adddeleted_by  *int32
-	tenant_id      *uint32
-	addtenant_id   *int32
 	remark         *string
 	user_id        *uint32
 	adduser_id     *int32
@@ -50053,76 +47590,6 @@ func (m *UserOrgUnitMutation) ResetDeletedBy() {
 	m.deleted_by = nil
 	m.adddeleted_by = nil
 	delete(m.clearedFields, userorgunit.FieldDeletedBy)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *UserOrgUnitMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *UserOrgUnitMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the UserOrgUnit entity.
-// If the UserOrgUnit object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserOrgUnitMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *UserOrgUnitMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *UserOrgUnitMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *UserOrgUnitMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[userorgunit.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *UserOrgUnitMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[userorgunit.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *UserOrgUnitMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, userorgunit.FieldTenantID)
 }
 
 // SetRemark sets the "remark" field.
@@ -50692,7 +48159,7 @@ func (m *UserOrgUnitMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserOrgUnitMutation) Fields() []string {
-	fields := make([]string, 0, 17)
+	fields := make([]string, 0, 16)
 	if m.created_at != nil {
 		fields = append(fields, userorgunit.FieldCreatedAt)
 	}
@@ -50710,9 +48177,6 @@ func (m *UserOrgUnitMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, userorgunit.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, userorgunit.FieldTenantID)
 	}
 	if m.remark != nil {
 		fields = append(fields, userorgunit.FieldRemark)
@@ -50764,8 +48228,6 @@ func (m *UserOrgUnitMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case userorgunit.FieldDeletedBy:
 		return m.DeletedBy()
-	case userorgunit.FieldTenantID:
-		return m.TenantID()
 	case userorgunit.FieldRemark:
 		return m.Remark()
 	case userorgunit.FieldUserID:
@@ -50807,8 +48269,6 @@ func (m *UserOrgUnitMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldUpdatedBy(ctx)
 	case userorgunit.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case userorgunit.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case userorgunit.FieldRemark:
 		return m.OldRemark(ctx)
 	case userorgunit.FieldUserID:
@@ -50879,13 +48339,6 @@ func (m *UserOrgUnitMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case userorgunit.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case userorgunit.FieldRemark:
 		v, ok := value.(string)
@@ -50974,9 +48427,6 @@ func (m *UserOrgUnitMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, userorgunit.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, userorgunit.FieldTenantID)
-	}
 	if m.adduser_id != nil {
 		fields = append(fields, userorgunit.FieldUserID)
 	}
@@ -51003,8 +48453,6 @@ func (m *UserOrgUnitMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case userorgunit.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case userorgunit.FieldTenantID:
-		return m.AddedTenantID()
 	case userorgunit.FieldUserID:
 		return m.AddedUserID()
 	case userorgunit.FieldOrgUnitID:
@@ -51042,13 +48490,6 @@ func (m *UserOrgUnitMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case userorgunit.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case userorgunit.FieldUserID:
 		v, ok := value.(int32)
@@ -51104,9 +48545,6 @@ func (m *UserOrgUnitMutation) ClearedFields() []string {
 	if m.FieldCleared(userorgunit.FieldDeletedBy) {
 		fields = append(fields, userorgunit.FieldDeletedBy)
 	}
-	if m.FieldCleared(userorgunit.FieldTenantID) {
-		fields = append(fields, userorgunit.FieldTenantID)
-	}
 	if m.FieldCleared(userorgunit.FieldRemark) {
 		fields = append(fields, userorgunit.FieldRemark)
 	}
@@ -51160,9 +48598,6 @@ func (m *UserOrgUnitMutation) ClearField(name string) error {
 	case userorgunit.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case userorgunit.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case userorgunit.FieldRemark:
 		m.ClearRemark()
 		return nil
@@ -51209,9 +48644,6 @@ func (m *UserOrgUnitMutation) ResetField(name string) error {
 		return nil
 	case userorgunit.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case userorgunit.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case userorgunit.FieldRemark:
 		m.ResetRemark()
@@ -51310,8 +48742,6 @@ type UserPositionMutation struct {
 	addupdated_by  *int32
 	deleted_by     *uint32
 	adddeleted_by  *int32
-	tenant_id      *uint32
-	addtenant_id   *int32
 	remark         *string
 	user_id        *uint32
 	adduser_id     *int32
@@ -51789,76 +49219,6 @@ func (m *UserPositionMutation) ResetDeletedBy() {
 	m.deleted_by = nil
 	m.adddeleted_by = nil
 	delete(m.clearedFields, userposition.FieldDeletedBy)
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (m *UserPositionMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *UserPositionMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the UserPosition entity.
-// If the UserPosition object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserPositionMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *UserPositionMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *UserPositionMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *UserPositionMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[userposition.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *UserPositionMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[userposition.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *UserPositionMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, userposition.FieldTenantID)
 }
 
 // SetRemark sets the "remark" field.
@@ -52358,7 +49718,7 @@ func (m *UserPositionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserPositionMutation) Fields() []string {
-	fields := make([]string, 0, 16)
+	fields := make([]string, 0, 15)
 	if m.created_at != nil {
 		fields = append(fields, userposition.FieldCreatedAt)
 	}
@@ -52376,9 +49736,6 @@ func (m *UserPositionMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, userposition.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, userposition.FieldTenantID)
 	}
 	if m.remark != nil {
 		fields = append(fields, userposition.FieldRemark)
@@ -52427,8 +49784,6 @@ func (m *UserPositionMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case userposition.FieldDeletedBy:
 		return m.DeletedBy()
-	case userposition.FieldTenantID:
-		return m.TenantID()
 	case userposition.FieldRemark:
 		return m.Remark()
 	case userposition.FieldUserID:
@@ -52468,8 +49823,6 @@ func (m *UserPositionMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldUpdatedBy(ctx)
 	case userposition.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case userposition.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case userposition.FieldRemark:
 		return m.OldRemark(ctx)
 	case userposition.FieldUserID:
@@ -52538,13 +49891,6 @@ func (m *UserPositionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case userposition.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case userposition.FieldRemark:
 		v, ok := value.(string)
@@ -52626,9 +49972,6 @@ func (m *UserPositionMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, userposition.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, userposition.FieldTenantID)
-	}
 	if m.adduser_id != nil {
 		fields = append(fields, userposition.FieldUserID)
 	}
@@ -52652,8 +49995,6 @@ func (m *UserPositionMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case userposition.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case userposition.FieldTenantID:
-		return m.AddedTenantID()
 	case userposition.FieldUserID:
 		return m.AddedUserID()
 	case userposition.FieldPositionID:
@@ -52689,13 +50030,6 @@ func (m *UserPositionMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case userposition.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case userposition.FieldUserID:
 		v, ok := value.(int32)
@@ -52743,9 +50077,6 @@ func (m *UserPositionMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(userposition.FieldDeletedBy) {
 		fields = append(fields, userposition.FieldDeletedBy)
-	}
-	if m.FieldCleared(userposition.FieldTenantID) {
-		fields = append(fields, userposition.FieldTenantID)
 	}
 	if m.FieldCleared(userposition.FieldRemark) {
 		fields = append(fields, userposition.FieldRemark)
@@ -52797,9 +50128,6 @@ func (m *UserPositionMutation) ClearField(name string) error {
 	case userposition.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case userposition.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case userposition.FieldRemark:
 		m.ClearRemark()
 		return nil
@@ -52843,9 +50171,6 @@ func (m *UserPositionMutation) ResetField(name string) error {
 		return nil
 	case userposition.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case userposition.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case userposition.FieldRemark:
 		m.ResetRemark()
@@ -52941,8 +50266,6 @@ type UserRoleMutation struct {
 	addupdated_by  *int32
 	deleted_by     *uint32
 	adddeleted_by  *int32
-	tenant_id      *uint32
-	addtenant_id   *int32
 	user_id        *uint32
 	adduser_id     *int32
 	role_id        *uint32
@@ -53421,76 +50744,6 @@ func (m *UserRoleMutation) ResetDeletedBy() {
 	delete(m.clearedFields, userrole.FieldDeletedBy)
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (m *UserRoleMutation) SetTenantID(u uint32) {
-	m.tenant_id = &u
-	m.addtenant_id = nil
-}
-
-// TenantID returns the value of the "tenant_id" field in the mutation.
-func (m *UserRoleMutation) TenantID() (r uint32, exists bool) {
-	v := m.tenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// OldTenantID returns the old "tenant_id" field's value of the UserRole entity.
-// If the UserRole object wasn't provided to the builder, the object is fetched from the database.
-// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *UserRoleMutation) OldTenantID(ctx context.Context) (v *uint32, err error) {
-	if !m.op.Is(OpUpdateOne) {
-		return v, errors.New("OldTenantID is only allowed on UpdateOne operations")
-	}
-	if m.id == nil || m.oldValue == nil {
-		return v, errors.New("OldTenantID requires an ID field in the mutation")
-	}
-	oldValue, err := m.oldValue(ctx)
-	if err != nil {
-		return v, fmt.Errorf("querying old value for OldTenantID: %w", err)
-	}
-	return oldValue.TenantID, nil
-}
-
-// AddTenantID adds u to the "tenant_id" field.
-func (m *UserRoleMutation) AddTenantID(u int32) {
-	if m.addtenant_id != nil {
-		*m.addtenant_id += u
-	} else {
-		m.addtenant_id = &u
-	}
-}
-
-// AddedTenantID returns the value that was added to the "tenant_id" field in this mutation.
-func (m *UserRoleMutation) AddedTenantID() (r int32, exists bool) {
-	v := m.addtenant_id
-	if v == nil {
-		return
-	}
-	return *v, true
-}
-
-// ClearTenantID clears the value of the "tenant_id" field.
-func (m *UserRoleMutation) ClearTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	m.clearedFields[userrole.FieldTenantID] = struct{}{}
-}
-
-// TenantIDCleared returns if the "tenant_id" field was cleared in this mutation.
-func (m *UserRoleMutation) TenantIDCleared() bool {
-	_, ok := m.clearedFields[userrole.FieldTenantID]
-	return ok
-}
-
-// ResetTenantID resets all changes to the "tenant_id" field.
-func (m *UserRoleMutation) ResetTenantID() {
-	m.tenant_id = nil
-	m.addtenant_id = nil
-	delete(m.clearedFields, userrole.FieldTenantID)
-}
-
 // SetUserID sets the "user_id" field.
 func (m *UserRoleMutation) SetUserID(u uint32) {
 	m.user_id = &u
@@ -53926,7 +51179,7 @@ func (m *UserRoleMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *UserRoleMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 14)
 	if m.created_at != nil {
 		fields = append(fields, userrole.FieldCreatedAt)
 	}
@@ -53944,9 +51197,6 @@ func (m *UserRoleMutation) Fields() []string {
 	}
 	if m.deleted_by != nil {
 		fields = append(fields, userrole.FieldDeletedBy)
-	}
-	if m.tenant_id != nil {
-		fields = append(fields, userrole.FieldTenantID)
 	}
 	if m.user_id != nil {
 		fields = append(fields, userrole.FieldUserID)
@@ -53992,8 +51242,6 @@ func (m *UserRoleMutation) Field(name string) (ent.Value, bool) {
 		return m.UpdatedBy()
 	case userrole.FieldDeletedBy:
 		return m.DeletedBy()
-	case userrole.FieldTenantID:
-		return m.TenantID()
 	case userrole.FieldUserID:
 		return m.UserID()
 	case userrole.FieldRoleID:
@@ -54031,8 +51279,6 @@ func (m *UserRoleMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldUpdatedBy(ctx)
 	case userrole.FieldDeletedBy:
 		return m.OldDeletedBy(ctx)
-	case userrole.FieldTenantID:
-		return m.OldTenantID(ctx)
 	case userrole.FieldUserID:
 		return m.OldUserID(ctx)
 	case userrole.FieldRoleID:
@@ -54099,13 +51345,6 @@ func (m *UserRoleMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetDeletedBy(v)
-		return nil
-	case userrole.FieldTenantID:
-		v, ok := value.(uint32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.SetTenantID(v)
 		return nil
 	case userrole.FieldUserID:
 		v, ok := value.(uint32)
@@ -54180,9 +51419,6 @@ func (m *UserRoleMutation) AddedFields() []string {
 	if m.adddeleted_by != nil {
 		fields = append(fields, userrole.FieldDeletedBy)
 	}
-	if m.addtenant_id != nil {
-		fields = append(fields, userrole.FieldTenantID)
-	}
 	if m.adduser_id != nil {
 		fields = append(fields, userrole.FieldUserID)
 	}
@@ -54206,8 +51442,6 @@ func (m *UserRoleMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedUpdatedBy()
 	case userrole.FieldDeletedBy:
 		return m.AddedDeletedBy()
-	case userrole.FieldTenantID:
-		return m.AddedTenantID()
 	case userrole.FieldUserID:
 		return m.AddedUserID()
 	case userrole.FieldRoleID:
@@ -54243,13 +51477,6 @@ func (m *UserRoleMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddDeletedBy(v)
-		return nil
-	case userrole.FieldTenantID:
-		v, ok := value.(int32)
-		if !ok {
-			return fmt.Errorf("unexpected type %T for field %s", value, name)
-		}
-		m.AddTenantID(v)
 		return nil
 	case userrole.FieldUserID:
 		v, ok := value.(int32)
@@ -54298,9 +51525,6 @@ func (m *UserRoleMutation) ClearedFields() []string {
 	if m.FieldCleared(userrole.FieldDeletedBy) {
 		fields = append(fields, userrole.FieldDeletedBy)
 	}
-	if m.FieldCleared(userrole.FieldTenantID) {
-		fields = append(fields, userrole.FieldTenantID)
-	}
 	if m.FieldCleared(userrole.FieldStartAt) {
 		fields = append(fields, userrole.FieldStartAt)
 	}
@@ -54345,9 +51569,6 @@ func (m *UserRoleMutation) ClearField(name string) error {
 	case userrole.FieldDeletedBy:
 		m.ClearDeletedBy()
 		return nil
-	case userrole.FieldTenantID:
-		m.ClearTenantID()
-		return nil
 	case userrole.FieldStartAt:
 		m.ClearStartAt()
 		return nil
@@ -54385,9 +51606,6 @@ func (m *UserRoleMutation) ResetField(name string) error {
 		return nil
 	case userrole.FieldDeletedBy:
 		m.ResetDeletedBy()
-		return nil
-	case userrole.FieldTenantID:
-		m.ResetTenantID()
 		return nil
 	case userrole.FieldUserID:
 		m.ResetUserID()

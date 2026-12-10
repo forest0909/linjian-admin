@@ -5,7 +5,6 @@ package ent
 import (
 	"context"
 	"database/sql/driver"
-	"errors"
 	"fmt"
 	"go-wind-admin/app/admin/service/internal/data/ent/dictentry"
 	"go-wind-admin/app/admin/service/internal/data/ent/dicttype"
@@ -367,12 +366,6 @@ func (_q *DictTypeQuery) prepareQuery(ctx context.Context) error {
 			return err
 		}
 		_q.sql = prev
-	}
-	if dicttype.Policy == nil {
-		return errors.New("ent: uninitialized dicttype.Policy (forgotten import ent/runtime?)")
-	}
-	if err := dicttype.Policy.EvalQuery(ctx, _q); err != nil {
-		return err
 	}
 	return nil
 }

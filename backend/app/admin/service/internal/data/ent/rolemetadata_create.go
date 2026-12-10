@@ -107,20 +107,6 @@ func (_c *RoleMetadataCreate) SetNillableDeletedBy(v *uint32) *RoleMetadataCreat
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *RoleMetadataCreate) SetTenantID(v uint32) *RoleMetadataCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *RoleMetadataCreate) SetNillableTenantID(v *uint32) *RoleMetadataCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetRoleID sets the "role_id" field.
 func (_c *RoleMetadataCreate) SetRoleID(v uint32) *RoleMetadataCreate {
 	_c.mutation.SetRoleID(v)
@@ -252,9 +238,7 @@ func (_c *RoleMetadataCreate) Mutation() *RoleMetadataMutation {
 
 // Save creates the RoleMetadata in the database.
 func (_c *RoleMetadataCreate) Save(ctx context.Context) (*RoleMetadata, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -281,11 +265,7 @@ func (_c *RoleMetadataCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *RoleMetadataCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := rolemetadata.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *RoleMetadataCreate) defaults() {
 	if _, ok := _c.mutation.IsTemplate(); !ok {
 		v := rolemetadata.DefaultIsTemplate
 		_c.mutation.SetIsTemplate(v)
@@ -306,7 +286,6 @@ func (_c *RoleMetadataCreate) defaults() error {
 		v := rolemetadata.DefaultCustomOverrides
 		_c.mutation.SetCustomOverrides(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -390,10 +369,6 @@ func (_c *RoleMetadataCreate) createSpec() (*RoleMetadata, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(rolemetadata.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(rolemetadata.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.RoleID(); ok {
 		_spec.SetField(rolemetadata.FieldRoleID, field.TypeUint32, value)
@@ -784,9 +759,6 @@ func (u *RoleMetadataUpsertOne) UpdateNewValues() *RoleMetadataUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(rolemetadata.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(rolemetadata.FieldTenantID)
 		}
 	}))
 	return u
@@ -1332,9 +1304,6 @@ func (u *RoleMetadataUpsertBulk) UpdateNewValues() *RoleMetadataUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(rolemetadata.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(rolemetadata.FieldTenantID)
 			}
 		}
 	}))

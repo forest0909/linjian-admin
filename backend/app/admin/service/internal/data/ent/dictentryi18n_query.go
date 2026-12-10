@@ -4,7 +4,6 @@ package ent
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"go-wind-admin/app/admin/service/internal/data/ent/dictentry"
 	"go-wind-admin/app/admin/service/internal/data/ent/dictentryi18n"
@@ -367,12 +366,6 @@ func (_q *DictEntryI18nQuery) prepareQuery(ctx context.Context) error {
 			return err
 		}
 		_q.sql = prev
-	}
-	if dictentryi18n.Policy == nil {
-		return errors.New("ent: uninitialized dictentryi18n.Policy (forgotten import ent/runtime?)")
-	}
-	if err := dictentryi18n.Policy.EvalQuery(ctx, _q); err != nil {
-		return err
 	}
 	return nil
 }

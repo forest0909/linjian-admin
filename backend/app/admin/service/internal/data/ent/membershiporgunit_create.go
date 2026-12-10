@@ -106,20 +106,6 @@ func (_c *MembershipOrgUnitCreate) SetNillableDeletedBy(v *uint32) *MembershipOr
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *MembershipOrgUnitCreate) SetTenantID(v uint32) *MembershipOrgUnitCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetNillableTenantID sets the "tenant_id" field if the given value is not nil.
-func (_c *MembershipOrgUnitCreate) SetNillableTenantID(v *uint32) *MembershipOrgUnitCreate {
-	if v != nil {
-		_c.SetTenantID(*v)
-	}
-	return _c
-}
-
 // SetRemark sets the "remark" field.
 func (_c *MembershipOrgUnitCreate) SetRemark(v string) *MembershipOrgUnitCreate {
 	_c.mutation.SetRemark(v)
@@ -271,9 +257,7 @@ func (_c *MembershipOrgUnitCreate) Mutation() *MembershipOrgUnitMutation {
 
 // Save creates the MembershipOrgUnit in the database.
 func (_c *MembershipOrgUnitCreate) Save(ctx context.Context) (*MembershipOrgUnit, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -300,11 +284,7 @@ func (_c *MembershipOrgUnitCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *MembershipOrgUnitCreate) defaults() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		v := membershiporgunit.DefaultTenantID
-		_c.mutation.SetTenantID(v)
-	}
+func (_c *MembershipOrgUnitCreate) defaults() {
 	if _, ok := _c.mutation.IsPrimary(); !ok {
 		v := membershiporgunit.DefaultIsPrimary
 		_c.mutation.SetIsPrimary(v)
@@ -313,7 +293,6 @@ func (_c *MembershipOrgUnitCreate) defaults() error {
 		v := membershiporgunit.DefaultStatus
 		_c.mutation.SetStatus(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -393,10 +372,6 @@ func (_c *MembershipOrgUnitCreate) createSpec() (*MembershipOrgUnit, *sqlgraph.C
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(membershiporgunit.FieldDeletedBy, field.TypeUint32, value)
 		_node.DeletedBy = &value
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(membershiporgunit.FieldTenantID, field.TypeUint32, value)
-		_node.TenantID = &value
 	}
 	if value, ok := _c.mutation.Remark(); ok {
 		_spec.SetField(membershiporgunit.FieldRemark, field.TypeString, value)
@@ -831,9 +806,6 @@ func (u *MembershipOrgUnitUpsertOne) UpdateNewValues() *MembershipOrgUnitUpsertO
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(membershiporgunit.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(membershiporgunit.FieldTenantID)
 		}
 	}))
 	return u
@@ -1421,9 +1393,6 @@ func (u *MembershipOrgUnitUpsertBulk) UpdateNewValues() *MembershipOrgUnitUpsert
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(membershiporgunit.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(membershiporgunit.FieldTenantID)
 			}
 		}
 	}))

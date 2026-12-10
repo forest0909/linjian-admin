@@ -385,9 +385,6 @@ func (_u *InternalMessageUpdate) sqlSave(ctx context.Context) (_node int, err er
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(internalmessage.FieldDeletedBy, field.TypeUint32)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(internalmessage.FieldTenantID, field.TypeUint32)
-	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(internalmessage.FieldTitle, field.TypeString, value)
 	}
@@ -834,9 +831,6 @@ func (_u *InternalMessageUpdateOne) sqlSave(ctx context.Context) (_node *Interna
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(internalmessage.FieldDeletedBy, field.TypeUint32)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(internalmessage.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(internalmessage.FieldTitle, field.TypeString, value)

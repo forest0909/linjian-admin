@@ -371,9 +371,6 @@ func (_u *DictTypeUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SortOrderCleared() {
 		_spec.ClearField(dicttype.FieldSortOrder, field.TypeUint32)
 	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(dicttype.FieldTenantID, field.TypeUint32)
-	}
 	if _u.mutation.TypeCodeCleared() {
 		_spec.ClearField(dicttype.FieldTypeCode, field.TypeString)
 	}
@@ -820,9 +817,6 @@ func (_u *DictTypeUpdateOne) sqlSave(ctx context.Context) (_node *DictType, err 
 	}
 	if _u.mutation.SortOrderCleared() {
 		_spec.ClearField(dicttype.FieldSortOrder, field.TypeUint32)
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(dicttype.FieldTenantID, field.TypeUint32)
 	}
 	if _u.mutation.TypeCodeCleared() {
 		_spec.ClearField(dicttype.FieldTypeCode, field.TypeString)
