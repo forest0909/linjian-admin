@@ -29,7 +29,6 @@ func Server(opts ...Option) middleware.Middleware {
 		log: bLogger.NewHelper(bLogger.GetLogger().With("module", "auth/middleware")),
 
 		injectOperatorId: false,
-		injectTenantId:   false,
 		enableAuthz:      true,
 		injectEnt:        true,
 		injectMetadata:   true,
@@ -75,24 +74,10 @@ func Server(opts ...Option) middleware.Middleware {
 					return nil, ErrAccessTokenExpired
 				}
 			}
-			// 单租户：只接受 tid=0 的令牌。令牌校验实现（Authenticator）已拒绝，这里再挡一次，
-			// 防止换了校验实现后旧租户会话带着非零租户进入 viewer。
-			if tokenPayload.GetTenantId() != 0 {
-				op.log.Errorf(ctx, "auth middleware: reject token of legacy tenant [%d] for user [%d]",
-					tokenPayload.GetTenantId(), tokenPayload.GetUserId())
-				return nil, ErrLegacyTenantToken
-			}
-
 			ctx = NewContext(ctx, tokenPayload)
 
 			if op.injectOperatorId {
 				if err = setRequestOperationId(req, tokenPayload); err != nil {
-					op.log.Errorf(ctx, "auth middleware: invalid token payload in context [%s]", err.Error())
-					return nil, err
-				}
-			}
-			if op.injectTenantId {
-				if err = setRequestTenantId(req, tokenPayload); err != nil {
 					op.log.Errorf(ctx, "auth middleware: invalid token payload in context [%s]", err.Error())
 					return nil, err
 				}
@@ -107,7 +92,6 @@ func Server(opts ...Option) middleware.Middleware {
 
 				userViewer := viewer.NewUserContext(
 					uint64(tokenPayload.GetUserId()),
-					uint64(tokenPayload.GetTenantId()),
 					uint64(tokenPayload.GetOrgUnitId()),
 					traceID,
 					appViewer.BuildDataScopes(
@@ -123,7 +107,6 @@ func Server(opts ...Option) middleware.Middleware {
 				ctx, err = metadata.NewContext(ctx,
 					&authenticationV1.OperatorMetadata{
 						UserId:           uint64(tokenPayload.GetUserId()),
-						TenantId:         uint64(tokenPayload.GetTenantId()),
 						OrgUnitId:        uint64(tokenPayload.GetOrgUnitId()),
 						DataScope:        tokenPayload.GetDataScope(),
 						DataScopes:       tokenPayload.GetDataScopes(),

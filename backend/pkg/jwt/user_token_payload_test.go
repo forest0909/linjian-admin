@@ -14,7 +14,6 @@ import (
 func TestNewUserTokenPayload(t *testing.T) {
 	ou := uint32(42)
 	uid := uint32(1)
-	tid := uint32(2)
 	username := "test_user"
 	roleCodes := []string{"admin"}
 	client := "client_123"
@@ -22,12 +21,12 @@ func TestNewUserTokenPayload(t *testing.T) {
 	ds := identityV1.DataScope(1)
 
 	payload := NewUserTokenPayload(
-		username, uid, tid, &ou, roleCodes,
+		username, uid, &ou, roleCodes,
 		&ds, &client, &device,
 	)
 	assert.NotNil(t, payload)
 	assert.Equal(t, uid, payload.GetUserId())
-	assert.Equal(t, tid, payload.GetTenantId())
+	assert.Nil(t, payload.TenantId, "新令牌载荷不再携带租户")
 	assert.Equal(t, username, payload.GetUsername())
 	assert.Equal(t, client, payload.GetClientId())
 	assert.Equal(t, device, payload.GetDeviceId())
@@ -43,7 +42,6 @@ func TestNewUserTokenPayload(t *testing.T) {
 func TestNewUserTokenAuthClaims(t *testing.T) {
 	ou := uint32(7)
 	uid := uint32(3)
-	tid := uint32(4)
 	username := "alice"
 	roleCodes := []string{"editor"}
 	client := "cli"
@@ -51,7 +49,7 @@ func TestNewUserTokenAuthClaims(t *testing.T) {
 	ds := identityV1.DataScope(2)
 
 	payload := NewUserTokenPayload(
-		username, uid, tid, &ou, roleCodes,
+		username, uid, &ou, roleCodes,
 		&ds, &client, &device,
 	)
 
@@ -62,7 +60,7 @@ func TestNewUserTokenAuthClaims(t *testing.T) {
 	assert.Equal(t, username, (*claims)[authn.ClaimFieldSubject])
 	// numeric fields
 	assert.Equal(t, uid, (*claims)[ClaimFieldUserID])
-	assert.Equal(t, tid, (*claims)[ClaimFieldTenantID])
+	assert.NotContains(t, *claims, "tid", "新令牌不再写 tid 声明")
 	// client/device/roles
 	assert.Equal(t, client, (*claims)[ClaimFieldClientID])
 	assert.Equal(t, device, (*claims)[ClaimFieldDeviceID])
@@ -76,7 +74,6 @@ func TestNewUserTokenAuthClaims(t *testing.T) {
 func TestNewUserTokenPayloadWithClaims(t *testing.T) {
 	user := identityV1.User{
 		Id:       trans.Ptr(uint32(5)),
-		TenantId: trans.Ptr(uint32(6)),
 		Username: trans.Ptr("bob"),
 		Roles:    []string{"viewer"},
 	}
@@ -89,7 +86,7 @@ func TestNewUserTokenPayloadWithClaims(t *testing.T) {
 	claims := &authn.AuthClaims{
 		authn.ClaimFieldSubject: user.GetUsername(),
 		ClaimFieldUserID:        user.GetId(),
-		ClaimFieldTenantID:      user.GetTenantId(),
+		"tid":                   uint32(6), // 升级前签发的令牌带 tid，解析时忽略
 		ClaimFieldClientID:      client,
 		ClaimFieldDeviceID:      device,
 		ClaimFieldRoleCodes:     user.Roles,
@@ -102,7 +99,7 @@ func TestNewUserTokenPayloadWithClaims(t *testing.T) {
 	assert.NotNil(t, payload)
 	assert.Equal(t, user.GetUsername(), payload.GetUsername())
 	assert.Equal(t, user.GetId(), payload.GetUserId())
-	assert.Equal(t, user.GetTenantId(), payload.GetTenantId())
+	assert.Nil(t, payload.TenantId, "旧令牌的 tid 声明被忽略")
 	assert.Equal(t, client, payload.GetClientId())
 	assert.Equal(t, device, payload.GetDeviceId())
 	assert.Equal(t, user.Roles, payload.GetRoles())
@@ -117,7 +114,6 @@ func TestNewUserTokenPayloadWithClaims(t *testing.T) {
 func TestNewUserTokenPayloadWithJwtMapClaims(t *testing.T) {
 	user := identityV1.User{
 		Id:       trans.Ptr(uint32(10)),
-		TenantId: trans.Ptr(uint32(11)),
 		Username: trans.Ptr("eve"),
 		Roles:    []string{"r1", "r2"},
 	}
@@ -131,7 +127,7 @@ func TestNewUserTokenPayloadWithJwtMapClaims(t *testing.T) {
 	mapClaims := jwt.MapClaims{
 		"sub":               user.GetUsername(),
 		ClaimFieldUserID:    float64(user.GetId()),
-		ClaimFieldTenantID:  float64(user.GetTenantId()),
+		"tid":               float64(11), // 升级前签发的令牌带 tid，解析时忽略
 		ClaimFieldClientID:  client,
 		ClaimFieldDeviceID:  device,
 		ClaimFieldDataScope: ds.String(),
@@ -144,7 +140,7 @@ func TestNewUserTokenPayloadWithJwtMapClaims(t *testing.T) {
 	assert.NotNil(t, payload)
 	assert.Equal(t, user.GetUsername(), payload.GetUsername())
 	assert.Equal(t, user.GetId(), payload.GetUserId())
-	assert.Equal(t, user.GetTenantId(), payload.GetTenantId())
+	assert.Nil(t, payload.TenantId, "旧令牌的 tid 声明被忽略")
 	assert.Equal(t, client, payload.GetClientId())
 	assert.Equal(t, device, payload.GetDeviceId())
 	assert.Equal(t, []string{"r1", "r2"}, payload.GetRoles())
@@ -161,11 +157,10 @@ func TestNewUserTokenPayloadWithJwtMapClaims(t *testing.T) {
 func TestNewUserTokenDataScopesRoundTrip(t *testing.T) {
 	ou := uint32(7)
 	uid := uint32(3)
-	tid := uint32(4)
 	dsUnits := []uint64{7, 8}
 
 	payload := NewUserTokenPayload(
-		"bob", uid, tid, &ou, []string{"editor"},
+		"bob", uid, &ou, []string{"editor"},
 		nil, nil, nil,
 	)
 	payload.DataScopes = []identityV1.DataScope{
@@ -197,7 +192,7 @@ func TestNewUserTokenPayloadWithClaimsLegacyDsFallback(t *testing.T) {
 	claims := &authn.AuthClaims{}
 	(*claims)[authn.ClaimFieldSubject] = "legacy"
 	(*claims)[ClaimFieldUserID] = uint32(3)
-	(*claims)[ClaimFieldTenantID] = uint32(4)
+	(*claims)["tid"] = uint32(4)
 	(*claims)[ClaimFieldDataScope] = identityV1.DataScope_ALL.String()
 
 	payload, err := NewUserTokenPayloadWithClaims(claims)

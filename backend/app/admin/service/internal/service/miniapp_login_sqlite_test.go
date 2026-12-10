@@ -386,7 +386,7 @@ func TestMiniappPasswordLogin_PasswordChangedBeforeIssue(t *testing.T) {
 
 	// 登录已经读了版本、校验了旧密码，正要调微信的那一刻：管理员重置密码并完成吊销。
 	e.hook.beforeCode2Session = func() {
-		adminCtx := opCtx(e.sys, 9001, 0, true)
+		adminCtx := opCtx(e.sys, 9001, true)
 		_, err := e.users.EditUserPassword(adminCtx, &identityV1.EditUserPasswordRequest{
 			UserId: uid, NewPassword: encryptLoginPassword(t, newPassword),
 		})

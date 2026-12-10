@@ -3,13 +3,13 @@
 // 该中间件是"认证层 → 数据层"的身份桥梁：从 kratos 服务端 metadata 的
 // x-md-global-operator 头里还原 OperatorMetadata（编码方式与 pkg/metadata 完全一致：
 // proto marshal + RawStd base64），据此构造 UserContext 注入下游 ctx，
-// 供 Ent privacy 层做租户隔离与数据范围过滤。
+// 供数据层做数据范围过滤。
 // 这里锁定三条关键行为：
-//  1. 合法 operator 元数据注入的 UserContext，其 UserID/TenantID/OrgUnitID 与
+//  1. 合法 operator 元数据注入的 UserContext，其 UserID/OrgUnitID 与
 //     BuildDataScopes 映射结果必须与元数据逐字段一致（含旧单值回退与 UNSPECIFIED 剔除）；
 //  2. ctx 中存在有效 otel SpanContext 时 TraceID 必须透传（用于审计日志关联），否则为空；
 //  3. ctx 无有效 operator 元数据（无服务端 metadata / 无该头 / 头内容非法）时
-//     必须原样透传、绝不注入 viewer——下游 Ent privacy 会因缺 viewer 而 fail-closed。
+//     必须原样透传、绝不注入 viewer——下游数据范围过滤会因缺 viewer 而 fail-closed。
 package ent
 
 import (
@@ -58,93 +58,71 @@ func TestServer_InjectsUserContextFromOperatorMetadata(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name         string
-		op           *authenticationV1.OperatorMetadata
-		wantUID      uint64
-		wantTID      uint64
-		wantOUID     uint64
-		wantScopes   []viewer.DataScope
-		wantPlatform bool
-		wantTenant   bool
+		name       string
+		op         *authenticationV1.OperatorMetadata
+		wantUID    uint64
+		wantOUID   uint64
+		wantScopes []viewer.DataScope
 	}{
 		{
 			name: "aggregated ALL scope with unit ids ignored",
 			op: &authenticationV1.OperatorMetadata{
 				UserId:           42,
-				TenantId:         7,
+				TenantId:         7, // 升级前的元数据可能带租户，中间件忽略它
 				OrgUnitId:        9,
 				DataScopes:       []identityV1.DataScope{identityV1.DataScope_ALL},
 				DataScopeUnitIds: []uint64{7, 8},
 			},
-			wantUID:      42,
-			wantTID:      7,
-			wantOUID:     9,
-			wantScopes:   []viewer.DataScope{{ScopeType: viewer.ScopeTypeAll}},
-			wantPlatform: false,
-			wantTenant:   true,
+			wantUID:    42,
+			wantOUID:   9,
+			wantScopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeAll}},
 		},
 		{
-			name: "legacy single value fallback with platform view",
+			name: "legacy single value fallback",
 			op: &authenticationV1.OperatorMetadata{
 				UserId:     5,
-				TenantId:   0,
 				OrgUnitId:  0,
 				DataScope:  identityV1.DataScope_SELF,
 				DataScopes: nil,
 			},
-			wantUID:      5,
-			wantTID:      0,
-			wantOUID:     0,
-			wantScopes:   []viewer.DataScope{{ScopeType: viewer.ScopeTypeSelf}},
-			wantPlatform: true,
-			wantTenant:   false,
+			wantUID:    5,
+			wantOUID:   0,
+			wantScopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeSelf}},
 		},
 		{
 			name: "unit scope carries unit targets",
 			op: &authenticationV1.OperatorMetadata{
 				UserId:           1,
-				TenantId:         2,
 				OrgUnitId:        3,
 				DataScopes:       []identityV1.DataScope{identityV1.DataScope_UNIT_ONLY},
 				DataScopeUnitIds: []uint64{5},
 			},
-			wantUID:      1,
-			wantTID:      2,
-			wantOUID:     3,
-			wantScopes:   []viewer.DataScope{{ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{5}}},
-			wantPlatform: false,
-			wantTenant:   true,
+			wantUID:    1,
+			wantOUID:   3,
+			wantScopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{5}}},
 		},
 		{
 			name: "mixed scopes mapped in order with unspecified dropped",
 			op: &authenticationV1.OperatorMetadata{
 				UserId:           1,
-				TenantId:         2,
 				OrgUnitId:        3,
 				DataScopes:       []identityV1.DataScope{identityV1.DataScope_DATA_SCOPE_UNSPECIFIED, identityV1.DataScope_SELF, identityV1.DataScope_UNIT_AND_CHILD},
 				DataScopeUnitIds: []uint64{3},
 			},
-			wantUID:      1,
-			wantTID:      2,
-			wantOUID:     3,
-			wantScopes:   []viewer.DataScope{{ScopeType: viewer.ScopeTypeSelf}, {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{3}}},
-			wantPlatform: false,
-			wantTenant:   true,
+			wantUID:    1,
+			wantOUID:   3,
+			wantScopes: []viewer.DataScope{{ScopeType: viewer.ScopeTypeSelf}, {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{3}}},
 		},
 		{
 			name: "all unspecified scopes yield empty scope set",
 			op: &authenticationV1.OperatorMetadata{
 				UserId:     1,
-				TenantId:   2,
 				OrgUnitId:  3,
 				DataScopes: []identityV1.DataScope{identityV1.DataScope_DATA_SCOPE_UNSPECIFIED},
 			},
-			wantUID:      1,
-			wantTID:      2,
-			wantOUID:     3,
-			wantScopes:   []viewer.DataScope{},
-			wantPlatform: false,
-			wantTenant:   true,
+			wantUID:    1,
+			wantOUID:   3,
+			wantScopes: []viewer.DataScope{},
 		},
 	}
 
@@ -168,12 +146,9 @@ func TestServer_InjectsUserContextFromOperatorMetadata(t *testing.T) {
 			vc, ok := viewer.FromContext(captured)
 			require.True(t, ok, "中间件必须为下游注入 UserContext")
 			require.Equal(t, tc.wantUID, vc.UserID(), "UserID 必须来自 operator 元数据")
-			require.Equal(t, tc.wantTID, vc.TenantID(), "TenantID 必须来自 operator 元数据")
 			require.Equal(t, tc.wantOUID, vc.OrgUnitID(), "OrgUnitID 必须来自 operator 元数据")
 			require.Equal(t, tc.wantScopes, vc.DataScope(),
 				"数据范围必须与 BuildDataScopes 的映射结果一致")
-			require.Equal(t, tc.wantPlatform, vc.IsPlatformContext())
-			require.Equal(t, tc.wantTenant, vc.IsTenantContext())
 			require.False(t, vc.IsSystemContext(), "中间件注入的永远是用户身份，不是系统身份")
 			require.Equal(t, "", vc.TraceID(), "ctx 无 otel SpanContext 时 TraceID 必须为空")
 		})
@@ -198,7 +173,6 @@ func TestServer_PropagatesOtelTraceID(t *testing.T) {
 	ctx := trace.ContextWithSpanContext(context.Background(), sc)
 	ctx = withOperatorMetadata(t, ctx, &authenticationV1.OperatorMetadata{
 		UserId:     1,
-		TenantId:   2,
 		OrgUnitId:  3,
 		DataScopes: []identityV1.DataScope{identityV1.DataScope_SELF},
 	})

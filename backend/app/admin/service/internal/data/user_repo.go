@@ -31,7 +31,6 @@ import (
 	identityV1 "go-wind-admin/api/gen/go/identity/service/v1"
 	permissionV1 "go-wind-admin/api/gen/go/permission/service/v1"
 
-	"go-wind-admin/pkg/constants"
 	"go-wind-admin/pkg/phone"
 )
 
@@ -182,78 +181,11 @@ func (r *userRepo) queryUserIDsByRelationIDs(ctx context.Context, roleIDs []uint
 		return nil, nil
 	}
 
-	switch constants.DefaultUserTenantRelationType {
-	default:
-		fallthrough
-	case constants.UserTenantRelationOneToOne:
-		return r.queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx, roleIDs, orgUnitIDs, positionIDs)
-	case constants.UserTenantRelationOneToMany:
-		return r.queryUserIDsByRelationIDsUserTenantRelationOneToMany(ctx, roleIDs, orgUnitIDs, positionIDs)
-	}
+	return r.queryUserIDsByRelationIDsOneToOne(ctx, roleIDs, orgUnitIDs, positionIDs)
 }
 
-// queryUserIDsByRelationIDsUserTenantRelationOneToMany 根据关联关系一对多查询用户ID列表
-func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToMany(ctx context.Context, roleIDs []uint32, orgUnitIDs []uint32, positionIDs []uint32) ([]uint32, error) {
-	if len(roleIDs) == 0 && len(orgUnitIDs) == 0 && len(positionIDs) == 0 {
-		return nil, nil
-	}
-
-	var err error
-
-	var orgUnitUserIDs []uint32
-	var positionUserIDs []uint32
-	var roleUserIDs []uint32
-
-	if len(orgUnitIDs) > 0 {
-		orgUnitUserIDs, err = r.membershipRepo.ListUserIDsByOrgUnitIDs(ctx, orgUnitIDs, false)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if len(positionIDs) > 0 {
-		positionUserIDs, err = r.membershipRepo.ListUserIDsByPositionIDs(ctx, positionIDs, false)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if len(roleIDs) > 0 {
-		roleUserIDs, err = r.membershipRepo.ListUserIDsByRoleIDs(ctx, roleIDs, false)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	// 收集所有非空列表用于求交集
-	lists := make([][]uint32, 0, 3)
-	if orgUnitUserIDs != nil {
-		lists = append(lists, orgUnitUserIDs)
-	}
-	if positionUserIDs != nil {
-		lists = append(lists, positionUserIDs)
-	}
-	if roleUserIDs != nil {
-		lists = append(lists, roleUserIDs)
-	}
-
-	// 如果没有任何实际列表（例如对应 ids 为空导致查询未执行），返回空
-	if len(lists) == 0 {
-		return []uint32{}, nil
-	}
-
-	// 逐步求交集
-	result := lists[0]
-	for i := 1; i < len(lists); i++ {
-		result = sliceutil.Intersection(result, lists[i])
-		if len(result) == 0 {
-			break
-		}
-	}
-
-	return result, nil
-}
-
-// queryUserIDsByRelationIDsUserTenantRelationOneToOne 根据关联关系一对一查询用户ID列表
-func (r *userRepo) queryUserIDsByRelationIDsUserTenantRelationOneToOne(ctx context.Context, roleIDs []uint32, orgUnitIDs []uint32, positionIDs []uint32) ([]uint32, error) {
+// queryUserIDsByRelationIDsOneToOne 按用户-角色/组织单元/岗位关联表查询用户ID列表
+func (r *userRepo) queryUserIDsByRelationIDsOneToOne(ctx context.Context, roleIDs []uint32, orgUnitIDs []uint32, positionIDs []uint32) ([]uint32, error) {
 	if len(roleIDs) == 0 && len(orgUnitIDs) == 0 && len(positionIDs) == 0 {
 		return nil, nil
 	}
@@ -447,22 +379,9 @@ func (r *userRepo) List(ctx context.Context, req *paginationV1.PagingRequest) (*
 }
 
 // fillRelationIDs 给一页用户回填角色、岗位、组织单元 ID。
-// 一对一模式下每种关联按 user_id IN (...) 各查一次；以前逐个用户查三次，一页 100 人是 300 次查询。
-// 一对多（Membership）模式不是默认配置，仍逐个用户查。
+// 每种关联按 user_id IN (...) 各查一次；以前逐个用户查三次，一页 100 人是 300 次查询。
 func (r *userRepo) fillRelationIDs(ctx context.Context, users []*identityV1.User) error {
 	if len(users) == 0 {
-		return nil
-	}
-
-	if constants.DefaultUserTenantRelationType == constants.UserTenantRelationOneToMany {
-		for _, item := range users {
-			roleIDs, positionIDs, orgUnitIDs, err := r.ListUserRelationIDs(ctx, item.GetId())
-			if err != nil {
-				r.log.Errorf(ctx, "list user relation ids failed: %s", err.Error())
-				return err
-			}
-			item.RoleIds, item.PositionIds, item.OrgUnitIds = roleIDs, positionIDs, orgUnitIDs
-		}
 		return nil
 	}
 
@@ -625,23 +544,12 @@ func (r *userRepo) CreateWithTx(ctx context.Context, tx *ent.Tx, data *identityV
 		data.PositionIds = append(data.PositionIds, data.GetPositionId())
 	}
 
-	switch constants.DefaultUserTenantRelationType {
-	case constants.UserTenantRelationNone, constants.UserTenantRelationOneToOne:
-		if err = r.assignUserRelations(ctx, tx,
-			entity.ID,
-			data.GetRoleIds(),
-			data.GetOrgUnitIds(),
-			data.GetPositionIds()); err != nil {
-			return nil, err
-		}
-	case constants.UserTenantRelationOneToMany:
-		if err = r.assignMembershipRelations(ctx, tx,
-			entity.ID,
-			data.GetRoleIds(),
-			data.GetOrgUnitIds(),
-			data.GetPositionIds()); err != nil {
-			return nil, err
-		}
+	if err = r.assignUserRelations(ctx, tx,
+		entity.ID,
+		data.GetRoleIds(),
+		data.GetOrgUnitIds(),
+		data.GetPositionIds()); err != nil {
+		return nil, err
 	}
 
 	return r.mapper.ToDTO(entity), nil
@@ -798,23 +706,12 @@ func (r *userRepo) UpdateGuarded(ctx context.Context, req *identityV1.UpdateUser
 		return outcome, mapUserWriteError(r.log, ctx, "update user", err)
 	}
 
-	switch constants.DefaultUserTenantRelationType {
-	case constants.UserTenantRelationNone, constants.UserTenantRelationOneToOne:
-		if err = r.assignUserRelations(ctx, tx,
-			req.GetId(),
-			roleIds,
-			orgUnitIds,
-			positionIds); err != nil {
-			return outcome, err
-		}
-	case constants.UserTenantRelationOneToMany:
-		if err = r.assignMembershipRelations(ctx, tx,
-			req.GetId(),
-			roleIds,
-			orgUnitIds,
-			positionIds); err != nil {
-			return outcome, err
-		}
+	if err = r.assignUserRelations(ctx, tx,
+		req.GetId(),
+		roleIds,
+		orgUnitIds,
+		positionIds); err != nil {
+		return outcome, err
 	}
 
 	// 附带重置密码：和用户行、角色在同一个事务里，权限检查不通过或改密失败都一起回滚。
@@ -957,15 +854,8 @@ func (r *userRepo) Delete(ctx context.Context, req *identityV1.DeleteUserRequest
 		return identityV1.ErrorInternalServerError("delete failed")
 	}
 
-	switch constants.DefaultUserTenantRelationType {
-	case constants.UserTenantRelationNone, constants.UserTenantRelationOneToOne:
-		if err = r.removeUserRelations(ctx, tx, userID); err != nil {
-			return err
-		}
-	case constants.UserTenantRelationOneToMany:
-		if err = r.removeMembershipRelations(ctx, tx, userID); err != nil {
-			return err
-		}
+	if err = r.removeUserRelations(ctx, tx, userID); err != nil {
+		return err
 	}
 
 	// 凭证随用户一起删。留下的孤儿凭证会让同名重建的用户登录时 NotSingular → 503。
@@ -1000,15 +890,6 @@ func (r *userRepo) removeUserRelations(ctx context.Context, tx *ent.Tx, userID u
 	return nil
 }
 
-// removeMembershipRelations 移除用户关联关系（通过 Membership 关联）
-func (r *userRepo) removeMembershipRelations(ctx context.Context, tx *ent.Tx, userID uint32) error {
-	if err := r.membershipRepo.CleanRelationsByUserID(ctx, tx, userID); err != nil {
-		r.log.Errorf(ctx, "clean user membership relations failed: %s", err.Error())
-		return err
-	}
-	return nil
-}
-
 // UserExists 检查用户是否存在
 func (r *userRepo) UserExists(ctx context.Context, req *identityV1.UserExistsRequest) (*identityV1.UserExistsResponse, error) {
 	builder := r.entClient.Client().User.Query()
@@ -1035,29 +916,6 @@ func (r *userRepo) UserExists(ctx context.Context, req *identityV1.UserExistsReq
 	return &identityV1.UserExistsResponse{
 		Exist: exist,
 	}, nil
-}
-
-// assignMembershipRelations 分配用户关联关系（通过 Membership 关联）
-func (r *userRepo) assignMembershipRelations(ctx context.Context, tx *ent.Tx,
-	userID uint32,
-	roleIDs, orgUnitIDs, positionIDs []uint32,
-) error {
-	now := time.Now()
-	err := r.membershipRepo.AssignMembershipWithTx(ctx, tx, &identityV1.Membership{
-		UserId:     trans.Ptr(userID),
-		Status:     identityV1.Membership_ACTIVE.Enum(),
-		IsPrimary:  trans.Ptr(true),
-		AssignedAt: timeutil.TimeToTimestamppb(&now),
-
-		RoleIds:     roleIDs,
-		OrgUnitIds:  orgUnitIDs,
-		PositionIds: positionIDs,
-	})
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 // assignUserRelations 分配用户关联关系
@@ -1383,14 +1241,7 @@ func (r *userRepo) ListUserRelationIDs(ctx context.Context, userID uint32) (role
 		return
 	}
 
-	switch constants.DefaultUserTenantRelationType {
-	default:
-		fallthrough
-	case constants.UserTenantRelationOneToOne:
-		return r.listUserRelationIDs(ctx, userID)
-	case constants.UserTenantRelationOneToMany:
-		return r.membershipRepo.ListMembershipRelationIDs(ctx, userID)
-	}
+	return r.listUserRelationIDs(ctx, userID)
 }
 
 // listUserRelationIDsOneToOne 列出用户关联的角色、岗位、组织单元ID列表（一对一关系）

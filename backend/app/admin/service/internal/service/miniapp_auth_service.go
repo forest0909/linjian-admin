@@ -243,7 +243,6 @@ func (s *MiniappAuthService) SilentLogin(ctx context.Context, req *authenticatio
 func (s *MiniappAuthService) issue(ctx context.Context, user *identityV1.User, bindingID uint32, revokeVersion int64, audit bool) (*authenticationV1.LoginResponse, error) {
 	tokenPayload := &authenticationV1.UserTokenPayload{
 		UserId:   user.GetId(),
-		TenantId: user.TenantId,
 		Username: user.Username,
 	}
 	if err := s.authn.resolveUserAuthority(ctx, user, tokenPayload); err != nil {

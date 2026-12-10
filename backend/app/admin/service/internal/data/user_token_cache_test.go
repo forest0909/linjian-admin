@@ -335,3 +335,10 @@ func TestUserTokenCache_LegacyGraceSetIsRejected(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, int64(0), exists)
 }
+
+// 升级前写进 Redis 的会话元数据带 tenantId 字段。解码时忽略它，其余字段照常读出。
+func TestDecodeSessionMeta_LegacyTenantID(t *testing.T) {
+	meta, err := decodeSessionMeta(`{"username":"alice","tenantId":7,"ip":"10.0.0.1","loginAt":1700000000,"bid":3}`)
+	assert.NoError(t, err)
+	assert.Equal(t, &SessionMeta{Username: "alice", Ip: "10.0.0.1", LoginAt: 1700000000, BindingID: 3}, meta)
+}

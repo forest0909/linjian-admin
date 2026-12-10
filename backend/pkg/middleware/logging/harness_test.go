@@ -13,7 +13,7 @@
 // ctx.Middleware），中间件因此按生产语义完整执行。
 //
 // 桩写入函数（write*Func）经 With* 选项注入，记录每次调用与字段供断言；
-// 同时记录写入时 ctx 是否为系统 viewer——审计写入必须绕过租户隔离。
+// 同时记录写入时 ctx 是否为系统 viewer——审计写入必须用系统身份。
 package logging
 
 import (
@@ -48,7 +48,7 @@ import (
 
 // auditCallMeta 记录单次写入发生时的上下文特征。
 type auditCallMeta struct {
-	SystemContext bool // ctx 是否为系统 viewer（审计写入须绕过租户隔离）
+	SystemContext bool // ctx 是否为系统 viewer（审计写入须用系统身份）
 }
 
 // auditCapture 以桩 write 函数身份记录每一条被落库的审计记录及其调用上下文。
@@ -179,7 +179,6 @@ func (e *auditServerEnv) fire(method, path string, headers map[string]string, bo
 func testVerifiedPayload() *authenticationV1.UserTokenPayload {
 	return &authenticationV1.UserTokenPayload{
 		UserId:   42,
-		TenantId: trans.Ptr(uint32(7)),
 		Username: trans.Ptr("alice"),
 		ClientId: trans.Ptr("test-client-id"),
 	}
@@ -189,9 +188,9 @@ func testVerifiedPayload() *authenticationV1.UserTokenPayload {
 func mintForgedToken(t *testing.T) string {
 	t.Helper()
 	claims := jwt.MapClaims{
-		authn.ClaimFieldSubject:   "admin",
-		pkgjwt.ClaimFieldUserID:   float64(1),
-		pkgjwt.ClaimFieldTenantID: float64(9),
+		authn.ClaimFieldSubject: "admin",
+		pkgjwt.ClaimFieldUserID: float64(1),
+		"tid":                   float64(9),
 	}
 	tok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte("attacker-secret"))
 	require.NoError(t, err)

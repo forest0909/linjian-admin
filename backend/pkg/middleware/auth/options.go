@@ -75,7 +75,6 @@ type options struct {
 	enableAuthz bool // 是否启用鉴权
 
 	injectOperatorId bool
-	injectTenantId   bool
 	injectEnt        bool
 	injectMetadata   bool
 }
@@ -112,13 +111,6 @@ func WithEnableCheckScopes(enable bool) Option {
 func WithInjectOperatorId(enable bool) Option {
 	return func(opts *options) {
 		opts.injectOperatorId = enable
-	}
-}
-
-// WithInjectTenantId 设置是否注入租户ID
-func WithInjectTenantId(enable bool) Option {
-	return func(opts *options) {
-		opts.injectTenantId = enable
 	}
 }
 

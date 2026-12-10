@@ -124,7 +124,7 @@ func TestMiniappOffline_SessionEntriesRetryAfterPartialRedisFailure(t *testing.T
 			return err
 		},
 		"管理员强制下线": func(f *offlineFixture, _ context.Context) error {
-			_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, 0, true), forceLogoutReq(authenticationV1.ClientType_app, f.uid, f.jtiA))
+			_, err := f.online.ForceLogoutSession(opCtx(f.sys, 9001, true), forceLogoutReq(authenticationV1.ClientType_app, f.uid, f.jtiA))
 			return err
 		},
 	}
@@ -182,7 +182,7 @@ func TestMiniappSilentLogin_NoTokenForUnboundBindingWhenVersionBumpFails(t *test
 	f.fault.set(func(cmd string, args []string) bool {
 		return cmd == "incr" && len(args) > 1 && args[1] == fmt.Sprintf("rv:1:%d", f.uid)
 	})
-	_, err = f.mini.DeleteUserBinding(opCtx(f.sys, 9001, 0, true), &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA})
+	_, err = f.mini.DeleteUserBinding(opCtx(f.sys, 9001, true), &authenticationV1.DeleteMiniappBindingRequest{UserId: f.uid, Id: f.bindingA})
 	requireReason(t, err, 503, "SERVICE_UNAVAILABLE")
 	f.fault.set(nil)
 	after, err := f.authenticator.ReadRevokeVersion(context.Background(), authenticationV1.ClientType_app, f.uid)

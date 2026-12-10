@@ -34,22 +34,19 @@ import (
 	internalMessageV1 "go-wind-admin/api/gen/go/internal_message/service/v1"
 )
 
-// internalMessageServiceUserRepoStub：List 是 executeBroadcast 分页拉取用户的入口，
-// Get 是定向路径 recipientTenantID 的数据源——没列进 tenantByUserID 的用户按"查不到"
-// 处理，于是走 viewer 租户兜底，与改动前的行为同形（不让既有测试因为新查询而改变结论）。
+// internalMessageServiceUserRepoStub：Get 只认 userIDs 里列出的用户，其余按"查不到"处理。
 type internalMessageServiceUserRepoStub struct {
 	data.UserRepo
 
-	tenantByUserID map[uint32]uint32
+	userIDs map[uint32]bool
 }
 
 func (s *internalMessageServiceUserRepoStub) Get(_ context.Context, req *identityV1.GetUserRequest) (*identityV1.User, error) {
 	uid := req.GetId()
-	tid, ok := s.tenantByUserID[uid]
-	if !ok {
+	if !s.userIDs[uid] {
 		return nil, identityV1.ErrorNotFound("user [%d] not found", uid)
 	}
-	return &identityV1.User{Id: trans.Ptr(uid), TenantId: trans.Ptr(tid)}, nil
+	return &identityV1.User{Id: trans.Ptr(uid)}, nil
 }
 
 // newInternalMessageServiceForTest 白盒复刻 NewInternalMessageService 的字段初始化：
@@ -241,34 +238,15 @@ func TestInternalMessageServiceSqlite_RegisterSeams(t *testing.T) {
 	require.Same(t, enqueuer, gotEnqueuer)
 }
 
-// broadcastUserRepoStub 是 data.UserRepo 的替身：记录 List 调用所见 viewer 的租户，
-// 并按"平台/系统上下文看全部、租户上下文只看本租户"返回用户。
-//
-// 这个过滤规则是**建模**而非证明——go-crud TenantPrivacy 真会这么注入谓词，
-// 由 data 层的 TestInternalMessageRecipientTenantSqlite 在真实 ent client + 隐私层上钉住。
-// 本替身只负责把"handler 到底贴了哪个 viewer"这一件事变成可断言的观测点。
+// broadcastUserRepoStub 是 data.UserRepo 的替身：List 按 id 游标返回 users。
 type broadcastUserRepoStub struct {
 	data.UserRepo
 
-	seenTenantIDs []uint64
-	usersByTenant map[uint32][]*identityV1.User
+	users []*identityV1.User
 }
 
-func (r *broadcastUserRepoStub) List(ctx context.Context, req *paginationV1.PagingRequest) (*identityV1.ListUserResponse, error) {
-	tid := uint64(0)
-	if vc, ok := viewer.FromContext(ctx); ok {
-		tid = vc.TenantID()
-	}
-	r.seenTenantIDs = append(r.seenTenantIDs, tid)
-
-	var candidates []*identityV1.User
-	if tid == 0 {
-		for _, users := range r.usersByTenant {
-			candidates = append(candidates, users...)
-		}
-	} else {
-		candidates = r.usersByTenant[uint32(tid)]
-	}
+func (r *broadcastUserRepoStub) List(_ context.Context, req *paginationV1.PagingRequest) (*identityV1.ListUserResponse, error) {
+	candidates := r.users
 
 	// 照广播的 id 游标请求过滤：id > after，按 id 升序。
 	var after uint64
@@ -287,22 +265,20 @@ func (r *broadcastUserRepoStub) List(ctx context.Context, req *paginationV1.Pagi
 	return &identityV1.ListUserResponse{Items: users, Total: uint64(len(users))}, nil
 }
 
-// inboxCtx 构造"某个租户用户正在读自己的收件箱"的 ctx。
-func inboxCtx(uid, tid uint32) context.Context {
-	return viewer.WithContext(context.Background(), viewer.NewUserContext(uint64(uid), uint64(tid), 0, "", nil))
+// inboxCtx 构造"某个用户正在读自己的收件箱"的 ctx。
+func inboxCtx(uid uint32) context.Context {
+	return viewer.WithContext(context.Background(), viewer.NewUserContext(uint64(uid), 0, "", nil))
 }
 
-// TestInternalMessageServiceSqlite_BroadcastIsReadableByEveryUser 单租户全员广播：
+// TestInternalMessageServiceSqlite_BroadcastIsReadableByEveryUser 全员广播：
 // 系统上下文拉取全部用户，每人恰好读到自己的那一行，标题正文经父消息回填。
 func TestInternalMessageServiceSqlite_BroadcastIsReadableByEveryUser(t *testing.T) {
 	svc := newInternalMessageServiceForTest(t)
 	svc.userRepo = &broadcastUserRepoStub{
-		usersByTenant: map[uint32][]*identityV1.User{
-			0: {
-				{Id: trans.Ptr(uint32(1))},
-				{Id: trans.Ptr(uint32(701))},
-				{Id: trans.Ptr(uint32(901))},
-			},
+		users: []*identityV1.User{
+			{Id: trans.Ptr(uint32(1))},
+			{Id: trans.Ptr(uint32(701))},
+			{Id: trans.Ptr(uint32(901))},
 		},
 	}
 
@@ -328,11 +304,10 @@ func TestInternalMessageServiceSqlite_BroadcastIsReadableByEveryUser(t *testing.
 		internalMessageRecipientRepo: svc.internalMessageRecipientRepo,
 	}
 	for _, uid := range []uint32{1, 701, 901} {
-		inbox, err := recipientSvc.ListUserInbox(inboxCtx(uid, 0), &paginationV1.PagingRequest{})
+		inbox, err := recipientSvc.ListUserInbox(inboxCtx(uid), &paginationV1.PagingRequest{})
 		require.NoError(t, err)
 		require.Len(t, inbox.GetItems(), 1, "用户 %d 应读到且只读到自己的公告行", uid)
 		require.Equal(t, uid, inbox.GetItems()[0].GetRecipientUserId())
-		require.Equal(t, uint32(0), inbox.GetItems()[0].GetTenantId(), "收件行固定落在租户 0")
 		require.Equal(t, "全员公告", inbox.GetItems()[0].GetTitle())
 		require.Equal(t, "全员可见", inbox.GetItems()[0].GetContent())
 	}

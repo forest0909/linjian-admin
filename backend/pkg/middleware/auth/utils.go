@@ -75,21 +75,3 @@ func setRequestOperationId(req interface{}, payload *authenticationV1.UserTokenP
 
 	return nil
 }
-
-func setRequestTenantId(req interface{}, payload *authenticationV1.UserTokenPayload) error {
-	if req == nil {
-		return ErrInvalidRequest
-	}
-
-	v := reflect.ValueOf(req).Elem()
-	// 此前误用小写 "tenantId"：proto 生成的导出字段为 "TenantId"，小写名匹配不到
-	// 会导致 FieldByName 返回 invalid Value、注入被静默跳过。修正为正确的导出字段名。
-	field := v.FieldByName("TenantId")
-	if field.IsValid() && field.Kind() == reflect.Pointer && field.CanSet() {
-		// payload.TenantId 本身就是 *uint32（proto optional 字段），
-		// 再取地址会得到 **uint32，reflect.Set 直接 panic。
-		field.Set(reflect.ValueOf(payload.TenantId))
-	}
-
-	return nil
-}

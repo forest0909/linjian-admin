@@ -251,8 +251,8 @@ func TestAggregateDataScopes_Degenerate(t *testing.T) {
 func TestAggregateDataScopes_UnitOnlyDeletedFiltered(t *testing.T) {
 	svc, client := newDataScopeAuthServiceForTest(t, []uint32{1, 2}) // 占位，稍后以真实 ID 重设
 	ctx := enttest.NewSystemContext(context.Background())
-	existing := seedOrgUnit(t, client, ctx, svc, "数据范围存在的单元", "DS_ORG_INTENANT", 0)
-	deleted := seedDeletedOrgUnit(t, client, ctx, svc, "数据范围已删除单元", "DS_ORG_OUTTENANT")
+	existing := seedOrgUnit(t, client, ctx, svc, "数据范围存在的单元", "DS_ORG_EXISTING", 0)
+	deleted := seedDeletedOrgUnit(t, client, ctx, svc, "数据范围已删除单元", "DS_ORG_DELETED")
 	svc.userRepo.(*dataScopeUserRepoStub).ownUnits = []uint32{existing, deleted}
 
 	unitRoleID := seedScopedRole(t, client, ctx, svc, "DS_UNIT_ONLY_ROLE", identityV1.DataScope_UNIT_ONLY)
@@ -295,8 +295,8 @@ func TestAggregateDataScopes_UnitAndChildDescendants(t *testing.T) {
 func TestAggregateDataScopes_SelectedUnitsSecondFilter(t *testing.T) {
 	svc, client := newDataScopeAuthServiceForTest(t, nil)
 	ctx := enttest.NewSystemContext(context.Background())
-	existing := seedOrgUnit(t, client, ctx, svc, "选定单元存在", "DS_ORG_SEL_INTENANT", 0)
-	deleted := seedDeletedOrgUnit(t, client, ctx, svc, "选定单元已删除", "DS_ORG_SEL_OUTTENANT")
+	existing := seedOrgUnit(t, client, ctx, svc, "选定单元存在", "DS_ORG_SEL_EXISTING", 0)
+	deleted := seedDeletedOrgUnit(t, client, ctx, svc, "选定单元已删除", "DS_ORG_SEL_DELETED")
 	selRoleID := seedScopedRole(t, client, ctx, svc, "DS_SELECTED_ROLE", identityV1.DataScope_SELECTED_UNITS)
 
 	// 角色配置单元集：存在的一条 + 已删除的一条（配置写入时单元存在，之后被删除）

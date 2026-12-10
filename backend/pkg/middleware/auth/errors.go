@@ -19,10 +19,6 @@ var (
 	ErrExtractSubjectFailed  = errors.Unauthorized(reason, "extract subject failed")
 	ErrAccessTokenExpired    = errors.Unauthorized(reasonTokenExpired, "access token expired")
 	ErrInvalidRequest        = errors.Unauthorized(reason, "invalid request")
-	// ErrLegacyTenantToken 单租户：令牌的 tid 不是 0（升级前旧租户签发的会话），一律拒绝。
-	// 不把 tid 改写成 0：那会把旧租户身份变成平台视图。
-	ErrLegacyTenantToken = errors.Unauthorized(reason, "token of a removed tenant is no longer accepted")
-
 	// ErrTokenStoreUnavailable 令牌存储（Redis）读不出来。503，不是 401：
 	// 客户端不该把它当成令牌失效去续期或重新登录。
 	ErrTokenStoreUnavailable = errors.ServiceUnavailable("SERVICE_UNAVAILABLE", "token store unavailable")

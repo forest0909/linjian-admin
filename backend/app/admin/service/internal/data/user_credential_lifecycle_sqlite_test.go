@@ -96,7 +96,7 @@ func TestUserCredentialRepoSqlite_ChangeAndResetByUserID(t *testing.T) {
 			Status: authenticationV1.UserCredential_ENABLED.Enum(),
 		}}))
 	}
-	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(1, 0, 0, "", nil))
+	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(1, 0, "", nil))
 
 	// user_id 与 identifier 不匹配：不能借别人的 identifier 改到别的用户
 	err := repo.ResetCredential(ctx, 2, &authenticationV1.ResetCredentialRequest{

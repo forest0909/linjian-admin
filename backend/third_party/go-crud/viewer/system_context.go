@@ -4,11 +4,7 @@ import "context"
 
 // SystemContext 是系统后台任务（定时任务、服务间调用等非用户发起的请求）
 // 所使用的固定语义上下文实现：身份字段全部为零值、不携带任何权限/角色/
-// 数据范围、永远处于平台视图且被标记为系统上下文、权限判定一律放行、
-// 不产生审计日志。
-//
-// 配套的 EnforceTenant 对系统上下文放行（不注入租户谓词），系统级维护
-// 任务（如全量扫描、归档清理）因此可跨租户执行。
+// 数据范围、被标记为系统上下文、权限判定一律放行、不产生审计日志。
 type SystemContext struct{}
 
 // NewSystemContext 构造系统后台任务上下文。
@@ -24,10 +20,6 @@ func WithSystemContext(ctx context.Context) context.Context {
 }
 
 func (v SystemContext) UserID() uint64 {
-	return 0
-}
-
-func (v SystemContext) TenantID() uint64 {
 	return 0
 }
 
@@ -53,14 +45,6 @@ func (v SystemContext) TraceID() string {
 
 func (v SystemContext) HasPermission(action, resource string) bool {
 	return true
-}
-
-func (v SystemContext) IsPlatformContext() bool {
-	return true
-}
-
-func (v SystemContext) IsTenantContext() bool {
-	return false
 }
 
 func (v SystemContext) IsSystemContext() bool {

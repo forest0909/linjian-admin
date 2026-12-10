@@ -48,7 +48,6 @@ func TestNewContext_FromContext_InvalidData(t *testing.T) {
 	// 使用空的 OperatorMetadata 做回环测试
 	info := &authenticationV1.OperatorMetadata{
 		UserId:    uint64(123),
-		TenantId:  uint64(456),
 		OrgUnitId: uint64(789),
 		DataScope: identityV1.DataScope_ALL,
 		RoleIds:   []uint64{1},
@@ -62,7 +61,6 @@ func TestNewContext_FromContext_InvalidData(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotNil(t, got)
 	assert.Equal(t, info.UserId, got.UserId)
-	assert.Equal(t, info.TenantId, got.TenantId)
 	assert.Equal(t, info.OrgUnitId, got.OrgUnitId)
 	assert.Equal(t, info.DataScope, got.DataScope)
 	assert.Equal(t, info.RoleIds, got.RoleIds)
@@ -71,7 +69,6 @@ func TestNewContext_FromContext_InvalidData(t *testing.T) {
 func TestNewOperatorMetadataContext_WriteAndRead(t *testing.T) {
 	info := &authenticationV1.OperatorMetadata{
 		UserId:    uint64(123),
-		TenantId:  uint64(456),
 		OrgUnitId: uint64(789),
 		DataScope: identityV1.DataScope_ALL,
 		RoleIds:   []uint64{1},
@@ -90,9 +87,6 @@ func TestNewOperatorMetadataContext_WriteAndRead(t *testing.T) {
 
 	if assert.NotNil(t, got.UserId) {
 		assert.Equal(t, info.UserId, got.UserId)
-	}
-	if assert.NotNil(t, got.TenantId) {
-		assert.Equal(t, info.TenantId, got.TenantId)
 	}
 	if assert.NotNil(t, got.OrgUnitId) {
 		assert.Equal(t, info.OrgUnitId, got.OrgUnitId)

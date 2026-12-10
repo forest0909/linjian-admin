@@ -113,7 +113,6 @@ func (o *OperationAuditLogMiddleware) Handle(ctx context.Context, htr *http.Tran
 
 	if ut != nil {
 		operationAuditLog.UserId = trans.Ptr(ut.UserId)
-		operationAuditLog.TenantId = ut.TenantId
 		operationAuditLog.Username = ut.Username
 	}
 

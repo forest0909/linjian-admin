@@ -257,8 +257,8 @@ func containsPermission(perms []string, target string) bool {
 	return false
 }
 
-// authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne 一对一用户-租户关系的授权与丰富
-func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx context.Context, userID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
+// authorizeAndEnrichUserTokenPayload 授权并丰富用户令牌载荷
+func (s *AuthenticationService) authorizeAndEnrichUserTokenPayload(ctx context.Context, userID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
 	hasBackendAccess := false
 
 	// 获取角色 ID 列表。停用角色不参与后台访问、角色码、管理员标志、数据范围和隐藏字段。
@@ -313,90 +313,6 @@ func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRela
 	s.aggregateHiddenFields(ctx, roleIDs, tokenPayload)
 
 	return nil
-}
-
-// authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany 一对多用户-租户关系的授权与丰富
-func (s *AuthenticationService) authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany(ctx context.Context, userID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
-	// 获取所有活跃成员身份
-	memberships, err := s.membershipRepo.GetUserActiveMemberships(ctx, userID)
-	if err != nil || len(memberships) == 0 {
-		s.log.Errorf(ctx, "list user [%d] active memberships failed [%v]", userID, err)
-		return authenticationV1.ErrorForbidden("insufficient authority")
-	}
-
-	hasBackendAccess := false
-	var validRoleIDs []uint32
-	for _, m := range memberships {
-		// 获取角色 ID 列表。停用角色不参与该成员身份的授权。
-		roleIDs, err := s.membershipRepo.GetRoleIDsByMembership(ctx, m.GetId())
-		if err != nil || len(roleIDs) == 0 {
-			s.log.Errorf(ctx, "get roles by membership [%d] failed [%v]", m.GetId(), err)
-			continue
-		}
-		roleIDs, err = s.roleRepo.EnabledRoleIDs(ctx, roleIDs)
-		if err != nil {
-			s.log.Errorf(ctx, "filter enabled roles for membership [%d] failed [%v]", m.GetId(), err)
-			return err
-		}
-		if len(roleIDs) == 0 {
-			continue
-		}
-
-		// 获取权限 ID 列表
-		permissionIDs, err := s.roleRepo.ListPermissionIDsByRoleIDs(ctx, roleIDs)
-		if err != nil || len(permissionIDs) == 0 {
-			s.log.Errorf(ctx, "get permissions by role ids failed [%v]", err)
-			continue
-		}
-
-		// 获取权限代码列表
-		permissionCodes, _ := s.permissionRepo.GetPermissionCodesByIDs(ctx, permissionIDs)
-
-		s.log.Infof(ctx, "user [%d] membership [%d] permission codes: %v", userID, m.GetId(), permissionCodes)
-
-		// 检查是否包含系统访问后台权限
-		if containsPermission(permissionCodes, constants.SystemAccessBackendPermissionCode) {
-			hasBackendAccess = true
-			validRoleIDs = append(validRoleIDs, roleIDs...)
-		}
-	}
-
-	// 授权决策
-	if !hasBackendAccess {
-		s.log.Errorf(ctx, "user [%d] has no backend access permission", userID)
-		return authenticationV1.ErrorForbidden("insufficient authority")
-	}
-
-	// 获取角色代码列表
-	roleCodes, err := s.roleRepo.ListRoleCodesByRoleIds(ctx, validRoleIDs)
-	if err != nil || len(roleCodes) == 0 {
-		s.log.Errorf(ctx, "list role codes by role ids failed [%v]", err)
-		return authenticationV1.ErrorForbidden("insufficient authority")
-	}
-	tokenPayload.Roles = roleCodes
-	fillAdminFlags(tokenPayload, roleCodes)
-
-	// 聚合角色级数据范围配置进令牌（dss/dsu 轨道；语义见 aggregateDataScopes）。
-	s.aggregateDataScopes(ctx, userID, validRoleIDs, tokenPayload)
-	// 聚合角色级字段权限配置进令牌（hfs 轨道；fillAdminFlags 已先置位，语义见 aggregateHiddenFields）。
-	s.aggregateHiddenFields(ctx, validRoleIDs, tokenPayload)
-
-	return nil
-}
-
-// authorizeAndEnrichUserTokenPayload 授权并丰富用户令牌载荷
-func (s *AuthenticationService) authorizeAndEnrichUserTokenPayload(ctx context.Context, userID uint32, tokenPayload *authenticationV1.UserTokenPayload) error {
-	switch constants.DefaultUserTenantRelationType {
-	case constants.UserTenantRelationOneToOne:
-		return s.authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToOne(ctx, userID, tokenPayload)
-
-	case constants.UserTenantRelationOneToMany:
-		return s.authorizeAndEnrichUserTokenPayloadUserTenantRelationOneToMany(ctx, userID, tokenPayload)
-
-	default:
-		s.log.Errorf(ctx, "unsupported user-tenant relation type: %d", constants.DefaultUserTenantRelationType)
-		return authenticationV1.ErrorServiceUnavailable("unsupported user-tenant relation type")
-	}
 }
 
 // resolveUserAuthority 解析用户权限信息
@@ -502,7 +418,6 @@ func (s *AuthenticationService) doGrantTypePassword(ctx context.Context, req *au
 
 	tokenPayload := &authenticationV1.UserTokenPayload{
 		UserId:   user.GetId(),
-		TenantId: user.TenantId,
 		Username: user.Username,
 		ClientId: req.ClientId,
 		DeviceId: req.DeviceId,
@@ -646,7 +561,6 @@ func (s *AuthenticationService) doGrantTypeRefreshToken(ctx context.Context, req
 
 	tokenPayload := &authenticationV1.UserTokenPayload{
 		UserId:   user.GetId(),
-		TenantId: user.TenantId,
 		Username: user.Username,
 		ClientId: req.ClientId,
 		DeviceId: req.DeviceId,

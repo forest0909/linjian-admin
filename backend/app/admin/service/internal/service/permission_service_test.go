@@ -598,8 +598,7 @@ func TestPermissionService_SyncPermissions_InternalMessageSplit(t *testing.T) {
 	require.ElementsMatch(t, []string{"message:edit", "category:edit"}, granted, "旧授权应转给承接编码")
 }
 
-// TestPermissionService_ListAndGetTenantScoping 验证 List/Get 的租户范围限定
-// 与平台侧全量可见 + 组名富集。
+// TestPermissionService_ListAndGet 验证 List/Get 的全量可见与组名富集。
 func TestPermissionService_ListAndGet(t *testing.T) {
 	svc, _ := newPermissionServiceForTest(t)
 	ctx := enttest.NewSystemContext(context.Background())

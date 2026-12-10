@@ -16,7 +16,7 @@ func TestUserServiceSqlite_DisableAndDeleteRevokeTokens(t *testing.T) {
 	e := newUserServiceForTest(t)
 	role := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_LIFECYCLE")
 	e.registerOperator(9001)
-	op := opCtx(e.ctx, 9001, 0, true)
+	op := opCtx(e.ctx, 9001, true)
 
 	const target = uint32(10501)
 	e.stub.usersByID[target] = &identityV1.User{Id: trans.Ptr(target), Username: trans.Ptr("lifecycle-user")}

@@ -74,7 +74,6 @@ func seedOnlineSession(
 	t.Helper()
 	require.NoError(t, svc.authenticator.SaveSessionMeta(ctx, ct, uid, jti, &data.SessionMeta{
 		Username:  username,
-		TenantId:  uid,
 		Ip:        ip,
 		UserAgent: "test-ua/" + jti,
 		DeviceId:  "dev-" + jti,
@@ -107,7 +106,6 @@ func TestOnlineSessionServiceSqlite_ListSortsAndPaginates(t *testing.T) {
 	require.Equal(t, "10.1.1.3", all.GetItems()[0].GetIpAddress(), "IP 应按元数据映射")
 	require.Equal(t, "test-ua/jti-101b", all.GetItems()[0].GetUserAgent(), "UA 应按元数据映射")
 	require.Equal(t, "dev-jti-101b", all.GetItems()[0].GetDeviceId(), "设备 ID 应按元数据映射")
-	require.EqualValues(t, 101, all.GetItems()[0].GetTenantId(), "租户 ID 应按元数据映射")
 	require.EqualValues(t, authenticationV1.ClientType_app, all.GetItems()[0].GetClientType(), "客户端类型应按键名还原")
 
 	// 分页：page=1/pageSize=2 取前两条（倒序后最新的两条）。

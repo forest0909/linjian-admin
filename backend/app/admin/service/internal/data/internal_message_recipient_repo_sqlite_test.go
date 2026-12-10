@@ -52,7 +52,7 @@ func TestInternalMessageRecipientInboxListSqlite_StaysOwn(t *testing.T) {
 	}
 
 	asUser := func(uid uint32) context.Context {
-		return crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uint64(uid), 0, 0, "", nil))
+		return crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uint64(uid), 0, "", nil))
 	}
 
 	inbox, err := repo.List(asUser(11), &paginationV1.PagingRequest{})
@@ -262,7 +262,7 @@ func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 	}
 
 	asUser := func(uid uint32) context.Context {
-		return crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uint64(uid), 5, 0, "", nil))
+		return crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uint64(uid), 0, "", nil))
 	}
 
 	t.Run("标已读碰不到别人的行", func(t *testing.T) {
@@ -342,7 +342,7 @@ func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 		repo, _, otherID := newEnv(t)
 
 		require.NoError(t, repo.MarkNotificationAsRead(
-			crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(1, 0, 0, "", nil)),
+			crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(1, 0, "", nil)),
 			&internalMessageV1.MarkNotificationAsReadRequest{UserId: 202, RecipientIds: []uint32{otherID}},
 		))
 		other, _ := statusOf(t, repo, otherID)
@@ -365,7 +365,7 @@ func TestInternalMessageRecipientInboxWritesSqlite(t *testing.T) {
 		repo, _, otherID := newEnv(t)
 
 		ctx := auth.NewContext(
-			crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(1, 0, 0, "", nil)),
+			crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(1, 0, "", nil)),
 			&authenticationV1.UserTokenPayload{UserId: 1, Roles: []string{constants.PlatformAdminRoleCode}},
 		)
 		require.NoError(t, repo.MarkNotificationAsRead(ctx, &internalMessageV1.MarkNotificationAsReadRequest{
@@ -418,7 +418,7 @@ func TestInternalMessageRecipientInboxWritesSqlite_TwoUsers(t *testing.T) {
 		return *row.Status, true
 	}
 
-	asOrdinaryA := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uint64(userA), 0, 0, "", nil))
+	asOrdinaryA := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(uint64(userA), 0, "", nil))
 	asAdmin := auth.NewContext(asOrdinaryA, &authenticationV1.UserTokenPayload{
 		UserId: userA,
 		Roles:  []string{constants.PlatformAdminRoleCode},

@@ -29,7 +29,6 @@ type Entry struct {
 
 	// --- 操作者信息 (Viewer Data) ---
 	UserID    uint64 `json:"user_id,omitempty"`    // 操作人 ID
-	TenantID  uint64 `json:"tenant_id,omitempty"`  // 租户 ID
 	Username  string `json:"username,omitempty"`   // 操作人账号名（冗余存储，防止用户删除后无法溯源）
 	UserIP    string `json:"user_ip,omitempty"`    // 客户端 IP
 	UserAgent string `json:"user_agent,omitempty"` // 客户端环境信息
@@ -53,7 +52,7 @@ type Entry struct {
 	CostMS       int64  `json:"cost_ms,omitempty"`       // 操作耗时（毫秒）
 
 	// --- 扩展字段 (Metadata) ---
-	// 存储 IsPlatformContext 或特定的 DataScope 信息
+	// 存储特定的 DataScope 等附加信息
 	Extra map[string]any `json:"extra,omitempty"`
 }
 

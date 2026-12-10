@@ -19,3 +19,10 @@
 2026-11-01：`entgo/pagination` 的 Page/Offset/Token 三个分页器不再保存请求级状态。它们挂在 Repository 单例上被并发请求共享，以前 `BuildSelector` 把页码写进共享字段、闭包在执行查询时才读，并发请求会互相改掉对方的 OFFSET/LIMIT（`-race` 报 DATA RACE）。现在每次新建底层分页器算出局部值，闭包只捕获局部值。回归测试：`entgo/pagination/shared_state_test.go`。
 
 2026-11-02：`entgo/client.go` 的 `QueryAllChildrenIds` 给 SQLite 加了分支，和 MySQL 共用同一段递归 CTE（`?` 占位符，SQLite 3.8.3 起支持 `WITH RECURSIVE`）。以前 SQLite 方言下查询串为空，子树收集拿不到后代：菜单和组织单元删除时不会级联，后代成为孤儿行。回归测试：`entgo/client_helpers_test.go` 的 `TestQueryAllChildrenIds_SQLite`，以及 `service/menu_service_sqlite_test.go` 的 `TestMenuServiceSqlite_Delete_CascadesSubtree`。
+
+2026-12-11：删除租户相关设施（本仓已去掉租户层）。
+- `viewer`：`Context` 去掉 `TenantID()`、`IsPlatformContext()`、`IsTenantContext()`；`NewUserContext` 去掉 tid 参数；删除 `enforce.go`（`EnforceTenant`、`ScopedModel`、`IsTenantScopedType`、`EnforceOnScopedInstance*`、`ErrMissingViewer`）。
+- `entgo`：删除 `mixin/tenant_id.go`、`rule/tenant.go`、`interceptor/tenant.go` 及其测试；`Repository` 的 Update/Delete 不再注入 tenant_id 谓词；缓存 key 去掉 `t:<tid>:` 段（旧 key 不再命中，按 TTL 过期）。
+- `entgo/rule/system.go` 整个删除：`OwnerOnlyRule`、`PermissionRule`、`SoftDeleteRule`、`DenyFieldsMutationRule`、`LimitFieldAccessRule`、`DenyIfNoViewer` 在本仓已无调用方。`rule/utils.go` 的 `GetClientFromMutation` 仍被 `mixin/tree_path.go` 使用，保留。
+- `audit.Entry` 去掉 `TenantID` 字段；`cache/support.go` 只改注释。
+- 测试夹具 `entgo/ent`：`User` 去掉 tenant 字段，按 `generate.go` 重新生成（去掉 `--feature privacy`，夹具已没有隐私策略）。生成物里原本手加的 `CheckColumn` 挪到手写文件 `entgo/ent/check_column.go`，重新生成不会再覆盖。生成出的 `hook/` 目录没有调用方，和收编时一样不保留。

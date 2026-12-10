@@ -966,7 +966,6 @@ func (r *UserTokenCache) extractJtiFromKey(key string) string {
 // 过期或吊销即从 Redis 消失，无需额外清理。
 type SessionMeta struct {
 	Username  string `json:"username,omitempty"`
-	TenantId  uint32 `json:"tenantId,omitempty"`
 	Ip        string `json:"ip,omitempty"`
 	UserAgent string `json:"ua,omitempty"`
 	DeviceId  string `json:"dev,omitempty"`

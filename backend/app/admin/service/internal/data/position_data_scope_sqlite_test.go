@@ -72,7 +72,7 @@ func TestPositionDataScopeGuard(t *testing.T) {
 	}{
 		{"ALL", scopedAs(11, allScope), all},
 		{"系统上下文", WithDataScope(enttest.NewSystemContext(context.Background())), all},
-		{"未标记的 ctx 不过滤（内部查询）", crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(11, 0, 0, "", []crudViewer.DataScope{selfScope})), all},
+		{"未标记的 ctx 不过滤（内部查询）", crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(11, 0, "", []crudViewer.DataScope{selfScope})), all},
 		{"UNIT[101]", scopedAs(11, unitScope(101)), []string{"P101_11", "P101_12"}},
 		{"SELF 本人 11", scopedAs(11, selfScope), []string{"P101_11", "P102_11"}},
 		{"UNIT[101] ∪ SELF 本人 12", scopedAs(12, unitScope(101), selfScope), []string{"P101_11", "P101_12", "P102_12"}},
@@ -120,7 +120,7 @@ func TestPositionDataScopeGuard_Get(t *testing.T) {
 	require.Error(t, err, "越界按 code 读不到")
 
 	// 未标记的 ctx（内部读）不过滤
-	internal := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(11, 0, 0, "", []crudViewer.DataScope{selfScope}))
+	internal := crudViewer.WithContext(context.Background(), crudViewer.NewUserContext(11, 0, "", []crudViewer.DataScope{selfScope}))
 	got, err = repo.Get(internal, &identityV1.GetPositionRequest{QueryBy: &identityV1.GetPositionRequest_Id{Id: ids["P101_12"]}})
 	require.NoError(t, err)
 	require.Equal(t, "P101_12", got.GetCode())

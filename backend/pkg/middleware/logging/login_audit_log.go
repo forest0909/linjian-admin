@@ -82,7 +82,6 @@ func (l *LoginAuditLogMiddleware) Handle(ctx context.Context, htr *http.Transpor
 	// 也不能让匿名失败的记录带上任意用户名；这些接口没有身份时用户名留空。
 	if ut != nil {
 		loginAuditLog.UserId = trans.Ptr(ut.UserId)
-		loginAuditLog.TenantId = ut.TenantId
 		if ut.GetUsername() != "" {
 			loginAuditLog.Username = ut.Username
 		}

@@ -41,7 +41,7 @@ func seedTwoUnits(t *testing.T, client *ent.Client, sys context.Context) {
 
 // unitOnlyOperatorCtx 操作人 10，数据范围 UNIT[1]。
 func unitOnlyOperatorCtx() context.Context {
-	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, 0, "",
+	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, "",
 		[]viewer.DataScope{{ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{1}}}))
 	return auth.NewContext(ctx, &authenticationV1.UserTokenPayload{UserId: 10})
 }
@@ -167,7 +167,7 @@ func newOrgUnitServiceWithClient(t *testing.T) (*OrgUnitService, *ent.Client, co
 }
 
 func operatorCtx(uid uint64, scopes ...viewer.DataScope) context.Context {
-	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(uid, 0, 0, "", scopes))
+	ctx := viewer.WithContext(context.Background(), viewer.NewUserContext(uid, 0, "", scopes))
 	return auth.NewContext(ctx, &authenticationV1.UserTokenPayload{UserId: uint32(uid)})
 }
 
@@ -251,7 +251,7 @@ func TestDataScope_UpdateAllowMissing(t *testing.T) {
 	t.Run("user", func(t *testing.T) {
 		svc, client, sys := newUserServiceWithRealUserRepo(t)
 		seedTwoUnits(t, client, sys)
-		roleID := seedUserSvcRoleOn(t, svc.roleRepo, sys, nil, permissionV1.Role_SYSTEM, "DS_ALLOW_MISSING")
+		roleID := seedUserSvcRoleOn(t, svc.roleRepo, sys, permissionV1.Role_SYSTEM, "DS_ALLOW_MISSING")
 		// 新建用户带角色会触发令牌吊销，需要一个真实的认证器
 		mr := miniredis.RunT(t)
 		rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
@@ -262,7 +262,7 @@ func TestDataScope_UpdateAllowMissing(t *testing.T) {
 		svc.authenticator = authenticator
 
 		adminCtx := auth.NewContext(
-			viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, 0, "", []viewer.DataScope{all})),
+			viewer.WithContext(context.Background(), viewer.NewUserContext(10, 0, "", []viewer.DataScope{all})),
 			&authenticationV1.UserTokenPayload{UserId: 10, IsPlatformAdmin: trans.Ptr(true)})
 		_, err = svc.Update(adminCtx, &identityV1.UpdateUserRequest{
 			Id:           99,

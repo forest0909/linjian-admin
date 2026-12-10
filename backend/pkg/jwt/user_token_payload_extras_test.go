@@ -16,11 +16,11 @@ import (
 )
 
 // TestNewUserTokenAuthClaims_OptionalFieldsSet 声明构建侧的可选字段
-// 分支：jti、字段权限隐藏集、平台/租户管理员标记与显式过期时间必须
+// 分支：jti、字段权限隐藏集、平台管理员标记与显式过期时间必须
 // 如实落位。这些字段分别驱动令牌轮换定位、读写路径的字段裁剪/剥离
 // 与管理员旁路判定，漏写即静默丢权限语义。
 func TestNewUserTokenAuthClaims_OptionalFieldsSet(t *testing.T) {
-	payload := NewUserTokenPayload("carol", 21, 31, nil, nil, nil, nil, nil)
+	payload := NewUserTokenPayload("carol", 21, nil, nil, nil, nil, nil)
 	payload.Jti = trans.Ptr("jti-123")
 	payload.HiddenFields = []string{"user.password", "user.phone"}
 	payload.IsPlatformAdmin = trans.Ptr(true)
@@ -41,7 +41,7 @@ func TestNewUserTokenAuthClaims_OptionalFieldsSet(t *testing.T) {
 // （nil / 空切片）与过期时间为 nil 时，对应声明不得出现。
 // 显式 false 的管理员标记走 != nil 分支、落位为 false 而非缺省。
 func TestNewUserTokenAuthClaims_OmittedOptionals(t *testing.T) {
-	payload := NewUserTokenPayload("dave", 22, 32, nil, nil, nil, nil, nil)
+	payload := NewUserTokenPayload("dave", 22, nil, nil, nil, nil, nil)
 	payload.IsPlatformAdmin = trans.Ptr(false)
 
 	claims := NewUserTokenAuthClaims(payload, nil)
@@ -59,7 +59,7 @@ func TestNewUserTokenAuthClaims_OmittedOptionals(t *testing.T) {
 }
 
 // TestNewUserTokenPayloadWithClaims_OptionalFieldsRoundTrip 解析侧对称：
-// jti、隐藏字段集、平台/租户管理员标记从声明还原到 payload；
+// jti、隐藏字段集、平台管理员标记从声明还原到 payload；
 // 显式 false 的管理员标记不置位（解析侧按 ok && ipa 处理）。
 func TestNewUserTokenPayloadWithClaims_OptionalFieldsRoundTrip(t *testing.T) {
 	t.Run("all set", func(t *testing.T) {
@@ -127,7 +127,6 @@ func TestNewUserTokenPayloadWithClaims_MalformedClaimTypes(t *testing.T) {
 		authn.ClaimFieldSubject:  42,
 		authn.ClaimFieldJwtID:    42,
 		ClaimFieldUserID:         "not-uid",
-		ClaimFieldTenantID:       "not-tid",
 		ClaimFieldClientID:       42,
 		ClaimFieldDeviceID:       42,
 		ClaimFieldRoleCodes:      []interface{}{42},
@@ -144,7 +143,6 @@ func TestNewUserTokenPayloadWithClaims_MalformedClaimTypes(t *testing.T) {
 	assert.Empty(t, payload.GetUsername())
 	assert.Empty(t, payload.GetJti())
 	assert.EqualValues(t, 0, payload.GetUserId())
-	assert.EqualValues(t, 0, payload.GetTenantId())
 	assert.Empty(t, payload.GetClientId())
 	assert.Empty(t, payload.GetDeviceId())
 	assert.Empty(t, payload.GetRoles())
@@ -193,14 +191,12 @@ func TestNewUserTokenPayloadWithJwtMapClaims_ListTypeVariants(t *testing.T) {
 		mapClaims := jwtV5.MapClaims{
 			authn.ClaimFieldSubject: 42,
 			ClaimFieldUserID:        "not-a-number",
-			ClaimFieldTenantID:      "not-a-number",
 			ClaimFieldDataScope:     "NOT_A_SCOPE_NAME",
 		}
 		payload, err := NewUserTokenPayloadWithJwtMapClaims(mapClaims)
 		require.NoError(t, err)
 		assert.Empty(t, payload.GetUsername(), "非字符串形式的 sub 不得置位用户名")
 		assert.EqualValues(t, 0, payload.GetUserId(), "字符串形式的 uid 不得置位")
-		assert.EqualValues(t, 0, payload.GetTenantId(), "字符串形式的 tid 不得置位")
 		assert.EqualValues(t, 0, payload.GetDataScope(), "未知范围名不得置位")
 	})
 }

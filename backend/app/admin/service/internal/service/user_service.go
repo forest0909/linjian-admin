@@ -866,25 +866,11 @@ func (s *UserService) createDefaultUser(ctx context.Context) error {
 		return err
 	}
 
-	switch constants.DefaultUserTenantRelationType {
-	default:
-		fallthrough
-	case constants.UserTenantRelationOneToOne:
-		// 创建默认用户角色关联关系
-		for _, userRole := range constants.DefaultUserRoles {
-			if err = s.userRepo.AssignUserRole(ctx, userRole); err != nil {
-				s.log.Errorf(ctx, "create default user role relation err: %v", err)
-				return err
-			}
-		}
-
-	case constants.UserTenantRelationOneToMany:
-		// 创建默认用户成员关系
-		for _, membership := range constants.DefaultMemberships {
-			if err = s.membershipRepo.AssignMembershipWith(ctx, membership); err != nil {
-				s.log.Errorf(ctx, "create default user membership err: %v", err)
-				return err
-			}
+	// 创建默认用户角色关联关系
+	for _, userRole := range constants.DefaultUserRoles {
+		if err = s.userRepo.AssignUserRole(ctx, userRole); err != nil {
+			s.log.Errorf(ctx, "create default user role relation err: %v", err)
+			return err
 		}
 	}
 

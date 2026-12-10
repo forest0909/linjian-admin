@@ -22,7 +22,6 @@ import (
 	"go-wind-admin/third_party/go-crud/entgo/field"
 	"go-wind-admin/third_party/go-crud/entgo/filter"
 	"go-wind-admin/third_party/go-crud/entgo/pagination"
-	"go-wind-admin/third_party/go-crud/entgo/rule"
 	"go-wind-admin/third_party/go-crud/entgo/sorting"
 	"go-wind-admin/third_party/go-crud/entgo/update"
 	paginationCurd "go-wind-admin/third_party/go-crud/pagination"
@@ -908,11 +907,6 @@ func (r *Repository[
 		builder.Where(predicates...)
 	}
 
-	// 写侧租户行级强制（R-1）：注入 tenant_id 谓词到 UpdateOne 的 WHERE。
-	if err := rule.InjectTenantWhereIntoBuilder[ENTITY](ctx, builder); err != nil {
-		return nil, err
-	}
-
 	field.NormalizeFieldMaskPaths(updateMask)
 
 	dtoProto, ok := any(dto).(proto.Message)
@@ -1023,12 +1017,6 @@ func (r *Repository[
 		builder.Where(predicates...)
 	}
 
-	// 写侧租户行级强制（R-1）：注入 tenant_id 谓词到 Update 的 WHERE，
-	// 语义与查询侧 EvalQuery 一致（缺身份 fail-closed / 平台放行 / 租户注入）。
-	if err := rule.InjectTenantWhereIntoBuilder[ENTITY](ctx, builder); err != nil {
-		return err
-	}
-
 	field.NormalizeFieldMaskPaths(updateMask)
 
 	dtoProto, ok := any(dto).(proto.Message)
@@ -1072,11 +1060,6 @@ func (r *Repository[
 
 	if len(predicates) > 0 {
 		builder.Where(predicates...)
-	}
-
-	// 写侧租户行级强制（R-1）：注入 tenant_id 谓词到 Delete 的 WHERE。
-	if err := rule.InjectTenantWhereIntoBuilder[ENTITY](ctx, builder); err != nil {
-		return 0, err
 	}
 
 	var affected int

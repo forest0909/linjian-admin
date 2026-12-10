@@ -90,7 +90,6 @@ func TestLoginAuditLogHandleLoginOpWithToken(t *testing.T) {
 	assert.Equal(t, "alice", rec.GetUsername(), "Username ← 已验证身份（优先于请求体）")
 	// 令牌身份映射。
 	assert.Equal(t, uint32(42), rec.GetUserId())
-	assert.Equal(t, uint32(7), rec.GetTenantId())
 
 	// IP 与地理（私网归一）。
 	assert.Equal(t, "127.0.0.1", rec.GetIpAddress())
@@ -173,7 +172,6 @@ func TestLoginAuditLogHandleTokenUsernameFallback(t *testing.T) {
 	rec := env.capture.login[0]
 	assert.Equal(t, "alice", rec.GetUsername(), "请求体无用户名时回退令牌 sub")
 	assert.Equal(t, uint32(42), rec.GetUserId())
-	assert.Equal(t, uint32(7), rec.GetTenantId())
 }
 
 // TestLoginAuditLogHandleNonLoginOperation 验证非登录类 operation 不进登录审计。

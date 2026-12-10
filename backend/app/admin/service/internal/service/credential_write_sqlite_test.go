@@ -553,7 +553,7 @@ func TestAdminCredentialWrite_PrivilegeCeiling(t *testing.T) {
 		operator := e.seedUser(t, "operator", "13700000007", lowRole)
 		target := e.seedUser(t, "target", oldMobile, bigRole)
 		return &fixture{e: e, operator: operator, target: target, lowRole: lowRole, bigRole: bigRole,
-			opCtx: opCtx(e.sys, operator, 0, false)}
+			opCtx: opCtx(e.sys, operator, false)}
 	}
 	requireUntouched := func(t *testing.T, f *fixture) {
 		t.Helper()
@@ -661,7 +661,7 @@ func TestAdminCredentialWrite_PrivilegeCeiling(t *testing.T) {
 
 	t.Run("平台管理员不受限", func(t *testing.T) {
 		f := setup(t)
-		platform := opCtx(f.e.sys, f.operator, 0, true)
+		platform := opCtx(f.e.sys, f.operator, true)
 		_, err := f.e.users.Update(platform, &identityV1.UpdateUserRequest{
 			Id:         f.target,
 			Data:       &identityV1.User{Mobile: trans.Ptr("13900000002"), RoleIds: []uint32{f.bigRole}},
@@ -718,7 +718,7 @@ func TestAdminCredentialWrite_RoleElevatedConcurrently(t *testing.T) {
 		race := &racingUserRepo{UserRepo: e.users.userRepo}
 		e.users.userRepo = race
 		return &fixture{e: e, operator: operator, target: target, lowRole: lowRole, bigRole: bigRole,
-			opCtx: opCtx(e.sys, operator, 0, false), race: race}
+			opCtx: opCtx(e.sys, operator, false), race: race}
 	}
 	// elevate 另一个请求把目标升成高权限角色并提交。
 	elevate := func(f *fixture) func() {
@@ -809,7 +809,7 @@ func TestAdminMobileChange_RevokesAppSessions(t *testing.T) {
 	role := e.userSvcEn.seedRoleWithPerms(t, "CRED_ANY", []uint32{11})
 	operator := e.seedUser(t, "operator", "13700000007", role)
 	target := e.seedUser(t, "target", "13800000001", role)
-	ctx := opCtx(e.sys, operator, 0, true)
+	ctx := opCtx(e.sys, operator, true)
 
 	update := func(data *identityV1.User, paths ...string) error {
 		data.RoleIds = []uint32{role}

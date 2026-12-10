@@ -8,7 +8,6 @@ import (
 	_ "github.com/xiaoqidun/entps"
 	"go-wind-admin/third_party/go-crud/entgo/ent/menu"
 	"go-wind-admin/third_party/go-crud/entgo/ent/migrate"
-	"go-wind-admin/third_party/go-crud/viewer"
 
 	"go-wind-admin/third_party/go-crud/entgo/ent"
 	_ "go-wind-admin/third_party/go-crud/entgo/ent/runtime"
@@ -120,43 +119,4 @@ func TestEntClient_Menu(t *testing.T) {
 	t.Logf("parent menu: %v", parentEntity)
 
 	//cli.Client().Debug().Menu.Query().Que
-}
-
-type testContext struct{}
-
-func (testContext) UserID() uint64                 { return 0 }
-func (testContext) TenantID() uint64               { return 1 }
-func (testContext) OrgUnitID() uint64              { return 0 }
-func (testContext) Permissions() []string          { return nil }
-func (testContext) Roles() []string                { return nil }
-func (testContext) DataScope() []viewer.DataScope  { return nil }
-func (testContext) TraceID() string                { return "" }
-func (testContext) HasPermission(_, _ string) bool { return false }
-func (testContext) IsPlatformContext() bool        { return false }
-func (testContext) IsTenantContext() bool          { return false }
-func (testContext) IsSystemContext() bool          { return false }
-func (testContext) ShouldAudit() bool              { return false }
-
-func TestEntClient_Tenant(t *testing.T) {
-	cli := createTestEntClient(t)
-	defer cli.Close()
-
-	//cli.Client().Intercept(interceptor.TenantInterceptor())
-
-	ctx := viewer.WithContext(t.Context(), testContext{})
-
-	entity, err := cli.Client().User.Create().SetName("test").Save(ctx)
-	if err != nil {
-		t.Fatalf("failed creating user: %v", err)
-	}
-	t.Logf("created user: %v", entity)
-
-	builder := cli.Client().Debug().User.Query()
-	var entities []*ent.User
-	entities, err = builder.Where().All(ctx)
-	if err != nil {
-		t.Logf("query user error: %v", err)
-	} else {
-		t.Logf("queried users: %v", entities)
-	}
 }

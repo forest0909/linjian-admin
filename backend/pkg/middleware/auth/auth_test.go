@@ -1,11 +1,10 @@
 // 本文件对 auth.Server 中间件做白盒测试：
 //
-//	拒绝路径：无 transport、无/坏 Bearer 头、未配置令牌检查器、无效令牌、租户访问检查拒绝；
+//	拒绝路径：无 transport、无/坏 Bearer 头、未配置令牌检查器、无效令牌；
 //	注入路径：有效令牌后按选项注入 Ent ViewerContext、OperatorMetadata（client 侧元数据）、
-//	  authz AuthClaims，以及 OperatorId/TenantId 的请求字段回填；
-//	门控路径：租户访问检查仅对 tenantId>0 的租户用户生效，平台管理员直接放行。
+//	  authz AuthClaims，以及 OperatorId 的请求字段回填。
 //
-// transport 用 map 底座的假件（非 *http.Transport，因此租户检查走 tr.Operation() 分支）；
+// transport 用 map 底座的假件（非 *http.Transport，因此鉴权资源取 tr.Operation()）；
 // 令牌检查器用包内提供的 NewAccessTokenCheckerFromFuncs 桩。
 package auth
 
@@ -162,7 +161,7 @@ func TestServer_TokenFailureReason(t *testing.T) {
 		require.Equal(t, int32(401), se.Code)
 		require.Equal(t, "TOKEN_EXPIRED", se.Reason)
 	}
-	for _, e := range []error{ErrWrongContext, ErrMissingJwtToken, ErrLegacyTenantToken, ErrAccessTokenCheckerNotConfigured, ErrInvalidRequest} {
+	for _, e := range []error{ErrWrongContext, ErrMissingJwtToken, ErrAccessTokenCheckerNotConfigured, ErrInvalidRequest} {
 		se := kratosErrors.FromError(e)
 		require.Equal(t, int32(401), se.Code)
 		require.Equal(t, "UNAUTHORIZED", se.Reason)
@@ -186,11 +185,10 @@ func TestServer_ValidToken_ContextInjection(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, reached)
 
-	// viewer 注入断言：UserContext 携带 payload 的身份三元组（TenantId 未设 → 0）。
+	// viewer 注入断言：UserContext 携带 payload 的用户、组织单元和数据范围。
 	vc, ok := viewer.FromContext(handlerCtx)
 	require.True(t, ok)
 	require.Equal(t, uint64(42), vc.UserID())
-	require.Equal(t, uint64(0), vc.TenantID())
 	require.Equal(t, uint64(9), vc.OrgUnitID())
 	require.Len(t, vc.DataScope(), 1)
 
@@ -214,6 +212,7 @@ func TestServer_ValidToken_ContextInjection(t *testing.T) {
 	require.Equal(t, []string{"ROLE_ADMIN"}, *claims.Subjects)
 	require.Equal(t, authzEngine.Action("ANY"), *claims.Action)
 	require.Equal(t, authzEngine.Resource("/fake.Test/Op"), *claims.Resource)
+	require.Nil(t, claims.Project, "鉴权不分域，不带 project")
 }
 
 // TestServer_InjectionsDisabled 显式关闭 Ent / metadata / authz 注入时，
@@ -239,7 +238,7 @@ func TestServer_InjectionsDisabled(t *testing.T) {
 }
 
 // ----------------------------------------------------------------------------
-// 请求字段回填（OperatorId / TenantId）
+// 请求字段回填（OperatorId）
 // ----------------------------------------------------------------------------
 
 // TestServer_OperatorIdInjection 开启 injectOperatorId 时，
@@ -258,41 +257,14 @@ func TestServer_OperatorIdInjection(t *testing.T) {
 	require.Equal(t, uint32(77), *req.OperatorId)
 }
 
-// tenantCarrier 带 TenantId 指针字段的本地载体，
-// 用于验证 setRequestTenantId 的字段回填（请求壳无此字段类型，用反射语义等价的本地结构体）。
-type tenantCarrier struct {
-	TenantId *uint32
-}
-
-// TestServer_TenantIdInjection 开启 injectTenantId 时，
-// 带 TenantId 指针字段的请求必须被回填为令牌 payload 的 TenantId。
-func TestServer_TenantIdInjection(t *testing.T) {
-	payload := &authenticationV1.UserTokenPayload{
-		UserId:   2,
-		TenantId: trans.Ptr(uint32(0)), // 单租户：非 0 租户的令牌会被拒绝
-	}
-	req := &tenantCarrier{}
-	reached, _, err := runAuthMiddleware(
-		t, newTransportCtx("Bearer good-token"), req,
-		validChecker(payload),
-		WithInjectTenantId(true),
-	)
-	require.NoError(t, err)
-	require.True(t, reached)
-	require.NotNil(t, req.TenantId, "TenantId 应回填为令牌租户ID")
-	require.Equal(t, uint32(0), *req.TenantId)
-}
-
 // TestSetRequestIds_NilAndNoMatch 直接单元测试回填函数：
 // req 为 nil 返回 ErrInvalidRequest；无匹配字段时静默跳过返回 nil。
 func TestSetRequestIds_NilAndNoMatch(t *testing.T) {
 	payload := &authenticationV1.UserTokenPayload{UserId: 1}
 
 	require.Equal(t, ErrInvalidRequest, setRequestOperationId(nil, payload))
-	require.Equal(t, ErrInvalidRequest, setRequestTenantId(nil, payload))
 
 	require.NoError(t, setRequestOperationId(&struct{}{}, payload))
-	require.NoError(t, setRequestTenantId(&struct{}{}, payload))
 }
 
 // ----------------------------------------------------------------------------
@@ -331,7 +303,6 @@ func TestOptionSetters(t *testing.T) {
 			WithEnableCheckRefreshTokenExpiration(true),
 			WithEnableCheckScopes(true),
 			WithInjectOperatorId(false),
-			WithInjectTenantId(false),
 			WithInjectEnt(true),
 			WithInjectMetadata(true),
 			WithEnableAuthority(true),

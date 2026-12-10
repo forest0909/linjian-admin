@@ -4,15 +4,12 @@ package viewer
 type noopContext struct{}
 
 func (noopContext) UserID() uint64                 { return 0 }
-func (noopContext) TenantID() uint64               { return 0 }
 func (noopContext) OrgUnitID() uint64              { return 0 }
 func (noopContext) Permissions() []string          { return nil }
 func (noopContext) Roles() []string                { return nil }
 func (noopContext) DataScope() []DataScope         { return nil }
 func (noopContext) TraceID() string                { return "" }
 func (noopContext) HasPermission(_, _ string) bool { return false }
-func (noopContext) IsPlatformContext() bool        { return false }
-func (noopContext) IsTenantContext() bool          { return false }
 func (noopContext) IsSystemContext() bool          { return false }
 func (noopContext) ShouldAudit() bool              { return false }
 
