@@ -6,7 +6,7 @@ package identity.service.v1;
 enum DataScope {
   DATA_SCOPE_UNSPECIFIED = 0;
 
-  ALL = 1;              // 全部数据：可跨租户或租户内所有 Unit (取决于 tenant_id)
+  ALL = 1;              // 全部数据：不按组织单元或本人过滤
   SELF = 2;             // 仅限本人：只能看到 owner_id 等于自己的数据
 
   UNIT_ONLY = 3;        // 仅限当前所属 OrgUnit：不含子节点

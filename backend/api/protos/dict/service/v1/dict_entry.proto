@@ -89,10 +89,8 @@ message DictEntry {
     }
   ]; // 当前语言的翻译（由服务端自动填充）
 
-  optional uint32 tenant_id = 50 [
-    json_name = "tenantId",
-    (gnostic.openapi.v3.property) = {description: "租户ID，0代表系统全局角色"}
-  ];  // 租户ID，0代表系统全局角色
+  reserved 50;
+  reserved "tenant_id";
 
   optional uint32 created_by = 100 [json_name = "createdBy", (gnostic.openapi.v3.property) = {description: "创建者用户ID"}]; // 创建者用户ID
   optional uint32 updated_by = 101 [json_name = "updatedBy", (gnostic.openapi.v3.property) = {description: "更新者用户ID"}]; // 更新者用户ID

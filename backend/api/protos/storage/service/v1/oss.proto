@@ -31,7 +31,7 @@ message StorageObject {
     json_name = "fileDirectory",
     (gnostic.openapi.v3.property) = {
       description: "存储目录（如 'user/1001/avatar/'），服务端会在此目录下生成唯一文件名",
-      example: {yaml : "tenant/1001/user/avatar/"}
+      example: {yaml : "user/1001/avatar/"}
     }
   ];
 

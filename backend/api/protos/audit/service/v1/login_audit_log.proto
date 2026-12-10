@@ -74,10 +74,8 @@ message LoginAuditLog {
     (gnostic.openapi.v3.property) = {description: "登录审计日志ID"}
   ]; // 登录审计日志ID
 
-  optional uint32 tenant_id = 2 [
-    json_name = "tenantId",
-    (gnostic.openapi.v3.property) = {description: "租户ID"}
-  ]; // 租户ID
+  reserved 2;
+  reserved "tenant_id";
 
   optional uint32 user_id = 4 [
     json_name = "userId",
@@ -173,8 +171,8 @@ message LoginAuditLog {
 
   optional bytes signature = 41 [
     json_name = "signature",
-    (gnostic.openapi.v3.property).description = "日志数字签名（ECDSA，签名内容：tenant_id+user_id+created_at+log_hash）"
-  ]; // 日志数字签名（ECDSA，签名内容：tenant_id+user_id+created_at+log_hash）
+    (gnostic.openapi.v3.property).description = "日志数字签名（ECDSA，签名内容：常量 0 + user_id + created_at + log_hash 序列化后的 SHA256）"
+  ]; // 日志数字签名（ECDSA，签名内容：常量 0 + user_id + created_at + log_hash 序列化后的 SHA256）
 
   // ========== 时间字段 ==========
 

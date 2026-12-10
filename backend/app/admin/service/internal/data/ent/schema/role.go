@@ -52,9 +52,8 @@ func (Role) Fields() []ent.Field {
 			NamedValues(
 				"System", "SYSTEM",
 				"Template", "TEMPLATE",
-				"Tenant", "TENANT",
 			).
-			Default("TENANT").
+			Default("SYSTEM").
 			Nillable(),
 
 		// 数据权限范围（若依式角色级数据范围）。枚举值字符串必须与

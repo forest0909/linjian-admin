@@ -79,9 +79,8 @@ func (RoleMetadata) Fields() []ent.Field {
 			Comment("作用域").
 			NamedValues(
 				"Platform", "PLATFORM",
-				"Tenant", "TENANT",
 			).
-			Default("TENANT").
+			Default("PLATFORM").
 			Optional().
 			Nillable(),
 
