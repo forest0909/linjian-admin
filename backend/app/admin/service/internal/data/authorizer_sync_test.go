@@ -30,7 +30,7 @@ func (p *sharedPolicyProvider) ProvidePolicies(context.Context) (authorizer.Perm
 	if !p.allow {
 		return authorizer.PermissionDataMap{}, nil
 	}
-	return authorizer.PermissionDataMap{"sync-role": {{Domain: "0", Path: "/admin/v1/users", Method: "GET"}}}, nil
+	return authorizer.PermissionDataMap{"sync-role": {{Path: "/admin/v1/users", Method: "GET"}}}, nil
 }
 
 type policyInstance struct {
@@ -49,7 +49,7 @@ func newPolicyInstance(t *testing.T, ctx context.Context, addr string, p authori
 
 func (i *policyInstance) allowed(t *testing.T) bool {
 	t.Helper()
-	ok, err := i.authz.Engine().IsAuthorized(context.Background(), "sync-role", "GET", "/admin/v1/users", "0")
+	ok, err := i.authz.Engine().IsAuthorized(context.Background(), "sync-role", "GET", "/admin/v1/users", "")
 	require.NoError(t, err)
 	return ok
 }

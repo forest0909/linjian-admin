@@ -46,3 +46,5 @@
 `timeutil` 的 `TestTimeToDateString` 同样改为按 `GetDefaultTimeLocation()` 算期望日期：原来只在 UTC 16:00–24:00（默认时区已是次日）跑时失败，上一笔漏了这一个。
 
 2026-12-11：`auditutil.SignLogContent` 去掉 `tenantID` 参数（租户已删除）。签名内容里的 `tenant_id` 字段保留并恒为 0，删除前写入的日志行（当时 tenant_id 都是 0）签名字节不变，仍能验签。`TestSignLogContent` 加了按旧字节验签的断言。
+
+2026-12-11：`authorizer.PermissionData` 去掉 `Domain` 字段。生成 casbin 策略时第四列（域）固定写通配符 `*`：请求不带域时引擎也按 `*` 匹配，casbin 模型里的域条件恒为真，鉴权只看角色、路径、方法。`id.GenerateOrderIdWithTenantId` 是通用订单号工具，本仓没有调用方，未动。

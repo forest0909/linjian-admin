@@ -992,7 +992,7 @@ func (e *authSvcEnv) disableRole(t *testing.T, roleID uint32) {
 	}))
 }
 
-func (e *authSvcEnv) casbinAllows(t *testing.T, roleCode, method, path, domain string) bool {
+func (e *authSvcEnv) casbinAllows(t *testing.T, roleCode, method, path string) bool {
 	t.Helper()
 	boot := bootstrap.NewContextWithParam(context.Background(), nil, nil, bLogger.NopLogger())
 	provider := data.NewAuthorizerProvider(boot, e.svc.roleRepo, data.NewApiRepoForTest(e.entClient))
@@ -1003,7 +1003,7 @@ func (e *authSvcEnv) casbinAllows(t *testing.T, roleCode, method, path, domain s
 		authzEngine.Subject(roleCode),
 		authzEngine.Action(method),
 		authzEngine.Resource(path),
-		authzEngine.Project(domain),
+		"", // 鉴权中间件不带域
 	)
 	require.NoError(t, err)
 	return ok
@@ -1045,7 +1045,7 @@ func TestAuthSvcSqlite_DisabledRoleDroppedFromAuthority(t *testing.T) {
 	require.Equal(t, identityV1.DataScope_SELF, on.GetDataScope())
 	require.Equal(t, []string{"User.email"}, on.GetHiddenFields())
 	require.False(t, on.GetIsPlatformAdmin())
-	require.True(t, e.casbinAllows(t, roleCode, "GET", apiPath, "0"), "启用时 casbin 应放行该角色的接口")
+	require.True(t, e.casbinAllows(t, roleCode, "GET", apiPath), "启用时 casbin 应放行该角色的接口")
 
 	e.disableRole(t, roleID)
 
@@ -1060,7 +1060,7 @@ func TestAuthSvcSqlite_DisabledRoleDroppedFromAuthority(t *testing.T) {
 		require.Equal(t, identityV1.DataScope_DATA_SCOPE_UNSPECIFIED, again.GetDataScope())
 	})
 	t.Run("casbin", func(t *testing.T) {
-		require.False(t, e.casbinAllows(t, roleCode, "GET", apiPath, "0"), "停用后 casbin 不再放行该角色的接口")
+		require.False(t, e.casbinAllows(t, roleCode, "GET", apiPath), "停用后 casbin 不再放行该角色的接口")
 	})
 
 	t.Run("platform_admin_flag", func(t *testing.T) {
@@ -1074,13 +1074,13 @@ func TestAuthSvcSqlite_DisabledRoleDroppedFromAuthority(t *testing.T) {
 		require.NoError(t, pe.svc.resolveUserAuthority(pe.ctx, platUser, enabled))
 		require.True(t, enabled.GetIsPlatformAdmin())
 		require.Contains(t, enabled.GetRoles(), constants.PlatformAdminRoleCode)
-		require.True(t, pe.casbinAllows(t, constants.PlatformAdminRoleCode, "DELETE", "/admin/v1/anything", "0"))
+		require.True(t, pe.casbinAllows(t, constants.PlatformAdminRoleCode, "DELETE", "/admin/v1/anything"))
 
 		pe.disableRole(t, platRoleID)
 		disabled := &authenticationV1.UserTokenPayload{}
 		require.Error(t, pe.svc.resolveUserAuthority(pe.ctx, platUser, disabled))
 		require.False(t, disabled.GetIsPlatformAdmin())
 		require.NotContains(t, disabled.GetRoles(), constants.PlatformAdminRoleCode)
-		require.False(t, pe.casbinAllows(t, constants.PlatformAdminRoleCode, "DELETE", "/admin/v1/anything", "0"))
+		require.False(t, pe.casbinAllows(t, constants.PlatformAdminRoleCode, "DELETE", "/admin/v1/anything"))
 	})
 }

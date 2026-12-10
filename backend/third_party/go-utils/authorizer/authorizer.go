@@ -144,7 +144,9 @@ func (a *Authorizer) generateCasbinPolicies(data PermissionDataMap) (authzEngine
 				V0:    roleCode,
 				V1:    api.Path,
 				V2:    api.Method,
-				V3:    api.Domain,
+				// 不分域：第四列写通配符。请求不带域时引擎也按通配符匹配，
+				// 两边都是 "*"，casbin 模型里的域条件恒为真。
+				V3: casbin.DefaultWildcardItem,
 			})
 		}
 	}
