@@ -99,7 +99,8 @@ services:
       # - GWA_OSS_STORAGE=local
       # - GWA_OSS_LOCAL_ROOT_DIR=/app/data/storage
     volumes:
-      # 审计归档文件；本地存储模式下的上传文件也在这里（/app/data/storage）
+      # 审计归档文件；本地存储模式下的上传文件也在这里（/app/data/storage）。
+      # 审计日志的 IP 归属地要用 GeoLite2-City.mmdb，镜像里没有，可放到卷里的 /app/data/geoip/，见 docs/backend_deploy.md
       - admin-data:/app/data
     # /readyz 会 Ping 数据库和 Redis。首次启动要建表、播种、同步接口和权限，给足 start_period。
     healthcheck:

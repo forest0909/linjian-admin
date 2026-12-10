@@ -44,3 +44,5 @@
 `timeutil` 的 `TestUnixMilliToStringPtr` / `TestTimeToTimeString` 期望值改为按 `GetDefaultTimeLocation()` 格式化：被测函数固定转到默认时区，测试原来用机器本地时区，在 UTC 的 CI 上必然失败。
 
 `timeutil` 的 `TestTimeToDateString` 同样改为按 `GetDefaultTimeLocation()` 算期望日期：原来只在 UTC 16:00–24:00（默认时区已是次日）跑时失败，上一笔漏了这一个。
+
+2026-12-11：`geoip/geolite` 不再用 `//go:embed` 把 GeoLite2-City.mmdb（约 60MB）编进二进制，`assets` 包删除。`NewClient(dbPath)` 改为从文件打开数据库（`geoip2.Open`）；数据库文件移到 `backend/app/admin/service/data/geoip/`，由调用方决定路径（admin 读 `GEOIP_DB_PATH`）。测试改为打开仓库里的文件，并加了文件缺失时返回错误的用例 `TestNewClientMissingFile`。

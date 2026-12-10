@@ -58,6 +58,9 @@ vendor/
 # 本机覆盖配置（含本地/生产凭证），不能进构建上下文和镜像
 **/configs/local/
 
+# GeoIP 数据库（约 60MB）：运行时从 /app/data/geoip 读取，不进构建上下文和镜像，见 docs/backend_deploy.md
+**/data/geoip/
+
 # SQL seed/migration dumps (not needed for image build)
 sql/
 

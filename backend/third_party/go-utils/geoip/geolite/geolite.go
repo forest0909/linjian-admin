@@ -8,7 +8,6 @@ import (
 	"github.com/oschwald/geoip2-golang"
 
 	"go-wind-admin/third_party/go-utils/geoip"
-	"go-wind-admin/third_party/go-utils/geoip/geolite/assets"
 )
 
 const defaultOutputLanguage = "zh-CN"
@@ -19,9 +18,9 @@ type Client struct {
 	outputLanguage string
 }
 
-// NewClient .
-func NewClient() (*Client, error) {
-	db, err := geoip2.FromBytes(assets.GeoLite2CityData)
+// NewClient 从 dbPath 打开 GeoLite2-City.mmdb。
+func NewClient(dbPath string) (*Client, error) {
+	db, err := geoip2.Open(dbPath)
 	if err != nil {
 		return nil, err
 	}
