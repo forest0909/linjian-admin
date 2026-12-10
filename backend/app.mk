@@ -96,15 +96,18 @@ define reject_mock_tag
 $(if $(findstring miniapp_mock,$(RELEASE_BUILD_TAGS)),$(error miniapp_mock build tag is active (check GOFLAGS); refusing to build a release artifact with the mock WeChat client))
 endef
 
+# 正式打包（build、build_only）：-trimpath 去掉本机路径，-s -w 去掉符号表和调试信息；
+# run 目标不带，开发时保留符号。
+
 # build golang application
 build: api openapi
 	$(reject_mock_tag)
-	go build $(GOFLAGS) -ldflags "$(LDFLAGS)" -o ./bin/ ./...
+	go build -trimpath $(GOFLAGS) -ldflags "-s -w $(LDFLAGS)" -o ./bin/ ./...
 
 # build golang application only
 build_only:
 	$(reject_mock_tag)
-	go build $(GOFLAGS) -ldflags "$(LDFLAGS)" -o ./bin/ ./...
+	go build -trimpath $(GOFLAGS) -ldflags "-s -w $(LDFLAGS)" -o ./bin/ ./...
 
 # run application
 run: api openapi
