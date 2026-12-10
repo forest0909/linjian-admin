@@ -405,9 +405,9 @@ func TestUserServiceSqlite_CreateGuards(t *testing.T) {
 	e := newUserServiceForTest(t)
 	base := context.Background()
 	systemRoleID := e.seedUserSvcRole(t, permissionV1.Role_SYSTEM, "USERSVC_ROLE_SYSTEM_GUARD")
-	tenantRoleID := e.seedUserSvcRole(t, permissionV1.Role_TENANT, "USERSVC_ROLE_TENANT_GUARD")
+	templateRoleID := e.seedUserSvcRole(t, permissionV1.Role_TEMPLATE, "USERSVC_ROLE_TEMPLATE_GUARD")
 	require.NotZero(t, systemRoleID)
-	require.NotZero(t, tenantRoleID)
+	require.NotZero(t, templateRoleID)
 
 	// 操作人占位行（下方操作人分支用）。
 	e.registerOperator(9001)
@@ -452,15 +452,15 @@ func TestUserServiceSqlite_CreateGuards(t *testing.T) {
 	require.True(t, adminV1.IsBadRequest(err), "不存在的角色应 400 some roles not found")
 	require.Nil(t, resp)
 
-	// 旧库遗留的 TENANT 类型角色：只认 SYSTEM 角色，类型过滤不命中。
+	// TEMPLATE 类型角色：只认 SYSTEM 角色，类型过滤不命中。
 	resp, err = e.svc.Create(platformOp, &identityV1.CreateUserRequest{
 		Data: &identityV1.User{
-			Username: trans.Ptr("usersvc-legacytenantrole"),
-			RoleIds:  []uint32{tenantRoleID},
+			Username: trans.Ptr("usersvc-templaterole"),
+			RoleIds:  []uint32{templateRoleID},
 		},
 	})
 	require.Error(t, err)
-	require.True(t, adminV1.IsBadRequest(err), "遗留 TENANT 角色应被类型过滤拒绝")
+	require.True(t, adminV1.IsBadRequest(err), "TEMPLATE 角色应被类型过滤拒绝")
 	require.Nil(t, resp)
 }
 

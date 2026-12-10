@@ -71,7 +71,7 @@ func seedScopedRole(t *testing.T, client *ent.Client, ctx context.Context, svc *
 			Name:      trans.Ptr("数据范围测试角色 " + code),
 			Code:      trans.Ptr(code),
 			Status:    permissionV1.Role_ON.Enum(),
-			Type:      permissionV1.Role_TENANT.Enum(),
+			Type:      permissionV1.Role_TEMPLATE.Enum(),
 			DataScope: scope.Enum(),
 		},
 	}))

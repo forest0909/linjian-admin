@@ -77,7 +77,7 @@ func TestRoleServiceSqlite_CreateAndDelete(t *testing.T) {
 			Name:   trans.Ptr("RoleSvc 创建角色甲"),
 			Code:   trans.Ptr("ROLESVC_CREATE_A"),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	})
 	require.NoError(t, err, "service.Create 应走完操作人注入与事务创建")
@@ -152,7 +152,7 @@ func (e *roleGrantEnv) createRole(t *testing.T, code, name string) uint32 {
 			Name:   trans.Ptr(name),
 			Code:   trans.Ptr(code),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	})
 	require.NoError(t, err)
@@ -300,7 +300,7 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 		Name:             trans.Ptr("页面角色"),
 		Code:             trans.Ptr("ROLE_PAGE_ALL"),
 		Status:           permissionV1.Role_ON.Enum(),
-		Type:             permissionV1.Role_TENANT.Enum(),
+		Type:             permissionV1.Role_TEMPLATE.Enum(),
 		DataScope:        identityV1.DataScope_ALL.Enum(),
 		SortOrder:        trans.Ptr(uint32(1)),
 		Description:      trans.Ptr("页面描述"),
@@ -314,7 +314,7 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 		Name:             trans.Ptr("选定组织角色"),
 		Code:             trans.Ptr("ROLE_PAGE_UNITS"),
 		Status:           permissionV1.Role_ON.Enum(),
-		Type:             permissionV1.Role_TENANT.Enum(),
+		Type:             permissionV1.Role_TEMPLATE.Enum(),
 		DataScope:        identityV1.DataScope_SELECTED_UNITS.Enum(),
 		SortOrder:        trans.Ptr(uint32(2)),
 		Description:      trans.Ptr("选定组织"),
@@ -328,7 +328,7 @@ func TestRoleServiceSqlite_PagePayloadComparesGrantValues(t *testing.T) {
 		Name:             trans.Ptr("受保护角色"),
 		Code:             trans.Ptr("ROLE_PAGE_PROTECTED"),
 		Status:           permissionV1.Role_ON.Enum(),
-		Type:             permissionV1.Role_TENANT.Enum(),
+		Type:             permissionV1.Role_TEMPLATE.Enum(),
 		DataScope:        identityV1.DataScope_ALL.Enum(),
 		SortOrder:        trans.Ptr(uint32(3)),
 		Description:      trans.Ptr("受保护"),

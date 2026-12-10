@@ -87,13 +87,13 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnPermissions(t *testing.T) {
 	e := newRoleGrantEnv(t)
 	own := e.createFullRole(t, &permissionV1.Role{
 		Name: trans.Ptr("操作人角色"), Code: trans.Ptr("CEIL_OWN"),
-		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TENANT.Enum(),
+		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TEMPLATE.Enum(),
 		Permissions: []uint32{11, 22},
 	})
 	e.bindHolder(t, own)
 	other := e.createFullRole(t, &permissionV1.Role{
 		Name: trans.Ptr("别的角色"), Code: trans.Ptr("CEIL_OTHER"),
-		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TENANT.Enum(),
+		Status: permissionV1.Role_ON.Enum(), Type: permissionV1.Role_TEMPLATE.Enum(),
 		Permissions: []uint32{44},
 	})
 	op := opCtx(e.sys, roleGrantHolderID, false)
@@ -101,7 +101,7 @@ func TestRoleServiceSqlite_PrivilegeCeilingOnPermissions(t *testing.T) {
 	mk := func(code string, perms []uint32) *permissionV1.CreateRoleRequest {
 		return &permissionV1.CreateRoleRequest{Data: &permissionV1.Role{
 			Name: trans.Ptr(code), Code: trans.Ptr(code), Status: permissionV1.Role_ON.Enum(),
-			Type: permissionV1.Role_TENANT.Enum(), Permissions: perms,
+			Type: permissionV1.Role_TEMPLATE.Enum(), Permissions: perms,
 		}}
 	}
 	_, err := e.svc.Create(op, mk("CEIL_NEW_OK", []uint32{11}))

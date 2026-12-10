@@ -5,25 +5,21 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"go-wind-admin/third_party/go-utils/trans"
 	authz "go-wind-admin/third_party/kratos-authz/middleware"
 
 	authenticationV1 "go-wind-admin/api/gen/go/authentication/service/v1"
 )
 
-// TestProcessAuthz_NoProject 鉴权不分域：声明里不带 project，令牌载荷里残留的
-// tid（升级前签发）也不会带进去。引擎拿到空 project 时按通配符匹配。
+// TestProcessAuthz_NoProject 鉴权不分域：声明里不带 project。引擎拿到空 project 时按通配符匹配。
 func TestProcessAuthz_NoProject(t *testing.T) {
-	for _, tid := range []*uint32{nil, trans.Ptr(uint32(0)), trans.Ptr(uint32(5))} {
-		payload := &authenticationV1.UserTokenPayload{TenantId: tid, Roles: []string{"r1"}}
-		ctx, err := processAuthz(context.Background(), &fakeTransporter{hdr: fakeHeader{}, op: "/fake.Test/Op"}, payload)
-		require.NoError(t, err)
+	payload := &authenticationV1.UserTokenPayload{Roles: []string{"r1"}}
+	ctx, err := processAuthz(context.Background(), &fakeTransporter{hdr: fakeHeader{}, op: "/fake.Test/Op"}, payload)
+	require.NoError(t, err)
 
-		claims, ok := authz.FromContext(ctx)
-		require.True(t, ok)
-		require.Nil(t, claims.Project)
-		require.Equal(t, []string{"r1"}, *claims.Subjects)
-	}
+	claims, ok := authz.FromContext(ctx)
+	require.True(t, ok)
+	require.Nil(t, claims.Project)
+	require.Equal(t, []string{"r1"}, *claims.Subjects)
 }
 
 // 路由的路径模板保留 proto 的下划线（{user_id}），接口表来自 OpenAPI（{userId}）。

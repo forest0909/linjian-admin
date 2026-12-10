@@ -26,3 +26,5 @@
 - `entgo/rule/system.go` 整个删除：`OwnerOnlyRule`、`PermissionRule`、`SoftDeleteRule`、`DenyFieldsMutationRule`、`LimitFieldAccessRule`、`DenyIfNoViewer` 在本仓已无调用方。`rule/utils.go` 的 `GetClientFromMutation` 仍被 `mixin/tree_path.go` 使用，保留。
 - `audit.Entry` 去掉 `TenantID` 字段；`cache/support.go` 只改注释。
 - 测试夹具 `entgo/ent`：`User` 去掉 tenant 字段，按 `generate.go` 重新生成（去掉 `--feature privacy`，夹具已没有隐私策略）。生成物里原本手加的 `CheckColumn` 挪到手写文件 `entgo/ent/check_column.go`，重新生成不会再覆盖。生成出的 `hook/` 目录没有调用方，和收编时一样不保留。
+
+2026-12-11：`entgo/repository.go` 的 Create/Update 系列遇到掩码里有消息上不存在的字段时，返回 400（reason `BAD_REQUEST`），以前原样返回普通错误，HTTP 层落成 500。客户端在掩码里带已删除的字段（例如 `tenant_id`）就会走到这里。回归测试：`app/admin/service/internal/data/position_repo_sqlite_test.go` 的 `TestPositionRepoSqlite_Update_StaleTenantIDField`。

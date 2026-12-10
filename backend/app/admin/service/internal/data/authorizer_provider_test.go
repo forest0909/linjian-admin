@@ -17,7 +17,6 @@ import (
 	"go-wind-admin/pkg/constants"
 	"go-wind-admin/pkg/middleware/auth"
 	"go-wind-admin/third_party/go-utils/authorizer"
-	"go-wind-admin/third_party/go-utils/trans"
 	authzEngine "go-wind-admin/third_party/kratos-authz/engine"
 	authz "go-wind-admin/third_party/kratos-authz/middleware"
 	conf "go-wind-admin/third_party/kratos-bootstrap/api/gen/go/conf/v1"
@@ -52,8 +51,7 @@ func (p staticPolicyProvider) ProvidePolicies(context.Context) (authorizer.Permi
 
 // TestAuthorizerChain_RoleEnforcement 走完整链路：策略从库里装（AuthorizerProvider），
 // 请求经过认证中间件和 casbin 鉴权中间件。平台管理员放行全部接口；普通角色只放行绑定的
-// 接口（含路径参数模板）；没有角色的用户一律 403。升级前签发、带 tid 的令牌载荷结果和
-// 不带的完全一样。
+// 接口（含路径参数模板）；没有角色的用户一律 403。
 func TestAuthorizerChain_RoleEnforcement(t *testing.T) {
 	ec := enttest.NewEntClientForTest(t)
 	ctx := enttest.NewSystemContext(context.Background())
@@ -76,10 +74,9 @@ func TestAuthorizerChain_RoleEnforcement(t *testing.T) {
 	require.NoError(t, az.ResetPolicies(ctx))
 
 	payloads := map[string]*authenticationV1.UserTokenPayload{
-		"admin":         {UserId: 1, Roles: []string{constants.PlatformAdminRoleCode}},
-		"editor":        {UserId: 2, Roles: []string{"editor"}},
-		"legacy-editor": {UserId: 2, Roles: []string{"editor"}, TenantId: trans.Ptr(uint32(7))},
-		"norole":        {UserId: 3},
+		"admin":  {UserId: 1, Roles: []string{constants.PlatformAdminRoleCode}},
+		"editor": {UserId: 2, Roles: []string{"editor"}},
+		"norole": {UserId: 3},
 	}
 	checker := auth.NewAccessTokenCheckerFromFuncs(func(_ context.Context, token string, _ bool) (bool, *authenticationV1.UserTokenPayload) {
 		p, ok := payloads[token]
@@ -122,7 +119,6 @@ func TestAuthorizerChain_RoleEnforcement(t *testing.T) {
 	for _, c := range cases {
 		require.Equal(t, c.admin, do(c.method, c.path, "admin"), "platform admin %s %s", c.method, c.path)
 		require.Equal(t, c.editor, do(c.method, c.path, "editor"), "editor %s %s", c.method, c.path)
-		require.Equal(t, c.editor, do(c.method, c.path, "legacy-editor"), "editor with legacy tid %s %s", c.method, c.path)
 		require.Equal(t, c.norole, do(c.method, c.path, "norole"), "no role %s %s", c.method, c.path)
 	}
 }

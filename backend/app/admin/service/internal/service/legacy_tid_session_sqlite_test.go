@@ -59,7 +59,6 @@ func TestLegacyTidAccessTokenAccepted(t *testing.T) {
 	}
 
 	want := authenticate(mintAdminSession(t, e, "jti-plain", nil))
-	require.Nil(t, want.TenantId)
 	require.Equal(t, []string{"editor"}, want.GetRoles())
 	for i, tid := range []uint32{0, 7} {
 		got := authenticate(mintAdminSession(t, e, "jti-legacy-"+strconv.Itoa(i), trans.Ptr(tid)))

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	kerrors "github.com/go-kratos/kratos/v2/errors"
 	"github.com/redis/go-redis/v9"
 	"go-wind-admin/third_party/go-wind/log"
 
@@ -33,6 +34,12 @@ import (
 // errDtoNotProtoMessage 由写路径在 DTO 未实现 proto.Message 时返回：
 // 此前的未检查断言会直接 panic。
 var errDtoNotProtoMessage = errors.New("entgo: dto must implement proto.Message")
+
+// invalidFieldMaskError 掩码里有消息上不存在的字段（拼错或客户端还在用已删除的字段）是请求错误，
+// 返回 400，不能落成 500。reason 用 BAD_REQUEST，前端已有它的译文。
+func invalidFieldMaskError(err error) error {
+	return kerrors.BadRequest("BAD_REQUEST", err.Error())
+}
 
 // Repository Ent查询器
 type Repository[
@@ -729,7 +736,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), createMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", createMask, err.Error()))
-		return nil, err
+		return nil, invalidFieldMaskError(err)
 	}
 
 	if doCreateFieldFunc != nil {
@@ -775,7 +782,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), createMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", createMask, err.Error()))
-		return err
+		return invalidFieldMaskError(err)
 	}
 
 	if doCreateFieldFunc != nil {
@@ -847,7 +854,7 @@ func (r *Repository[
 
 		if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), createMask); err != nil {
 			log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", createMask, err.Error()))
-			return nil, err
+			return nil, invalidFieldMaskError(err)
 		}
 		// 将 DTO 映射为 ENTITY（依赖 mapper 提供 ToEntity）
 		ent := r.mapper.ToEntity(dto)
@@ -915,7 +922,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), updateMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", updateMask, err.Error()))
-		return nil, err
+		return nil, invalidFieldMaskError(err)
 	}
 
 	if doUpdateFieldFunc != nil {
@@ -1025,7 +1032,7 @@ func (r *Repository[
 	}
 	if err := fieldmaskutil.FilterByFieldMask(trans.Ptr(dtoProto), updateMask); err != nil {
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", updateMask, err.Error()))
-		return err
+		return invalidFieldMaskError(err)
 	}
 
 	if doUpdateFieldFunc != nil {

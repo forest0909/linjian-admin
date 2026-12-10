@@ -129,7 +129,7 @@ func newRoleRepoSqlite(t *testing.T) *RoleRepo {
 }
 
 // TestRoleRepoSqlite_CreateAndMetadataCascade 端到端验证 RoleRepo.Create：
-// 角色行落库（含枚举转换）且按类型联动创建角色元数据行（TENANT 类型 → TENANT 作用域、
+// 角色行落库（含枚举转换）且按类型联动创建角色元数据行（作用域 PLATFORM、
 // 非模板），并用 ent client 直查独立确认。
 func TestRoleRepoSqlite_CreateAndMetadataCascade(t *testing.T) {
 	repo := newRoleRepoSqlite(t)
@@ -137,10 +137,10 @@ func TestRoleRepoSqlite_CreateAndMetadataCascade(t *testing.T) {
 
 	err := repo.Create(ctx, &permissionV1.CreateRoleRequest{
 		Data: &permissionV1.Role{
-			Name:      trans.Ptr("sqlite测试租户角色"),
+			Name:      trans.Ptr("sqlite测试角色"),
 			Code:      trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 11001)),
 			Status:    permissionV1.Role_ON.Enum(),
-			Type:      permissionV1.Role_TENANT.Enum(),
+			Type:      permissionV1.Role_TEMPLATE.Enum(),
 			DataScope: identityV1.DataScope_ALL.Enum(),
 		},
 	})
@@ -150,24 +150,44 @@ func TestRoleRepoSqlite_CreateAndMetadataCascade(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, roles, 1, "sys_roles 应有 1 条角色记录")
 	roleRow := roles[0]
-	require.Equal(t, "sqlite测试租户角色", *roleRow.Name, "name 应按 Create 载荷落库")
+	require.Equal(t, "sqlite测试角色", *roleRow.Name, "name 应按 Create 载荷落库")
 	require.Equal(t, fmt.Sprintf("ROLE_SQLITE_%d", 11001), *roleRow.Code, "code 应按 Create 载荷落库")
 	require.NotNil(t, roleRow.Status, "status 枚举应经转换器落库")
 	require.Equal(t, entRole.StatusOn, *roleRow.Status, "proto Role_ON 应映射为 ent StatusOn")
 	require.NotNil(t, roleRow.Type, "type 枚举应经转换器落库")
-	require.Equal(t, entRole.TypeTenant, *roleRow.Type, "proto Role_TENANT 应映射为 ent TypeTenant")
+	require.Equal(t, entRole.TypeTemplate, *roleRow.Type, "proto Role_TEMPLATE 应映射为 ent TypeTemplate")
 	require.NotNil(t, roleRow.DataScope, "data_scope 枚举应经转换器落库")
 	require.Equal(t, entRole.DataScopeAll, *roleRow.DataScope, "proto DataScope_ALL 应映射为 ent DataScopeAll")
 
-	// Create 的级联：为该角色创建元数据行（单租户：作用域固定 PLATFORM、非模板）
+	// Create 的级联：为该角色创建元数据行（作用域固定 PLATFORM、非模板）
 	metas, err := repo.entClient.Client().RoleMetadata.Query().All(ctx)
 	require.NoError(t, err)
 	require.Len(t, metas, 1, "sys_role_metadata 应有 1 条联动创建的元数据记录")
 	require.Equal(t, roleRow.ID, *metas[0].RoleID, "元数据行应挂到新角色上")
 	require.NotNil(t, metas[0].Scope, "scope 枚举应经转换器落库")
-	require.Equal(t, entRoleMetadata.ScopePlatform, *metas[0].Scope, "单租户下角色元数据作用域固定为 PLATFORM")
+	require.Equal(t, entRoleMetadata.ScopePlatform, *metas[0].Scope, "角色元数据作用域固定为 PLATFORM")
 	require.NotNil(t, metas[0].IsTemplate)
 	require.False(t, *metas[0].IsTemplate, "非模板角色创建的元数据应为非模板")
+}
+
+// TestRoleRepoSqlite_CreateDefaultsToSystemType 管理页建角色不传 type，落库为 SYSTEM，
+// 这样建出来的角色能分配给用户（用户的角色校验只认 SYSTEM）。
+func TestRoleRepoSqlite_CreateDefaultsToSystemType(t *testing.T) {
+	repo := newRoleRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	require.NoError(t, repo.Create(ctx, &permissionV1.CreateRoleRequest{
+		Data: &permissionV1.Role{
+			Name:   trans.Ptr("不传类型"),
+			Code:   trans.Ptr("ROLE_NO_TYPE"),
+			Status: permissionV1.Role_ON.Enum(),
+		},
+	}))
+
+	row, err := repo.entClient.Client().Role.Query().Only(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, row.Type)
+	require.Equal(t, entRole.TypeSystem, *row.Type)
 }
 
 // TestRoleRepoSqlite_ListAndGet 验证 RoleRepo.List 的分页/contains 过滤与
@@ -181,7 +201,7 @@ func TestRoleRepoSqlite_ListAndGet(t *testing.T) {
 			Name:   trans.Ptr("MARKERALPHA 角色"),
 			Code:   trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 12001)),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	}))
 	require.NoError(t, repo.Create(ctx, &permissionV1.CreateRoleRequest{
@@ -189,7 +209,7 @@ func TestRoleRepoSqlite_ListAndGet(t *testing.T) {
 			Name:   trans.Ptr("MARKERBETA 角色"),
 			Code:   trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 12002)),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	}))
 
@@ -207,7 +227,7 @@ func TestRoleRepoSqlite_ListAndGet(t *testing.T) {
 	// 落库——三者均经 queryEnumsAndBackfill 如实回显。
 	for _, item := range all.Items {
 		require.Equal(t, permissionV1.Role_ON, item.GetStatus(), "列表读视图应回填 status")
-		require.Equal(t, permissionV1.Role_TENANT, item.GetType(), "列表读视图应回填 type")
+		require.Equal(t, permissionV1.Role_TEMPLATE, item.GetType(), "列表读视图应回填 type")
 		require.Equal(t, identityV1.DataScope_ALL, item.GetDataScope(), "列表读视图应回填列默认 data_scope")
 	}
 
@@ -231,7 +251,7 @@ func TestRoleRepoSqlite_ListAndGet(t *testing.T) {
 	// 读视图（Get 按主键）：status/type 为写入值，data_scope 为列默认（ALL），
 	// 均经 queryEnumsAndBackfill 如实回显。
 	require.Equal(t, permissionV1.Role_ON, gotByID.GetStatus(), "读视图应回填 status")
-	require.Equal(t, permissionV1.Role_TENANT, gotByID.GetType(), "读视图应回填 type")
+	require.Equal(t, permissionV1.Role_TEMPLATE, gotByID.GetType(), "读视图应回填 type")
 	require.Equal(t, identityV1.DataScope_ALL, gotByID.GetDataScope(), "读视图应回填列默认 data_scope")
 
 	// 未命中：不存在的主键
@@ -255,7 +275,7 @@ func TestRoleRepoSqlite_ListAndGet(t *testing.T) {
 	// 经 backfillEnumsFrom 如实回显。
 	for _, item := range byIDs {
 		require.Equal(t, permissionV1.Role_ON, item.GetStatus(), "按 ID 列表读视图应回填 status")
-		require.Equal(t, permissionV1.Role_TENANT, item.GetType(), "按 ID 列表读视图应回填 type")
+		require.Equal(t, permissionV1.Role_TEMPLATE, item.GetType(), "按 ID 列表读视图应回填 type")
 		require.Equal(t, identityV1.DataScope_ALL, item.GetDataScope(), "按 ID 列表读视图应回填列默认 data_scope")
 	}
 	codes, err := repo.ListRoleCodesByRoleIds(ctx, []uint32{roleAID, roleBID})
@@ -293,7 +313,7 @@ func TestRoleRepoSqlite_Update(t *testing.T) {
 			Name:   trans.Ptr("更新前角色名"),
 			Code:   trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 13001)),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	}))
 
@@ -326,7 +346,7 @@ func TestRoleRepoSqlite_Delete(t *testing.T) {
 			Name:   trans.Ptr("待删除角色"),
 			Code:   trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 14001)),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	}))
 
@@ -358,7 +378,7 @@ func TestRoleRepoSqlite_ProtectedDeleteRejected(t *testing.T) {
 			Name:        trans.Ptr("受保护角色"),
 			Code:        trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 14002)),
 			Status:      permissionV1.Role_ON.Enum(),
-			Type:        permissionV1.Role_TENANT.Enum(),
+			Type:        permissionV1.Role_TEMPLATE.Enum(),
 			IsProtected: trans.Ptr(true),
 		},
 	}))
@@ -389,7 +409,7 @@ func TestRoleRepoSqlite_CanAssignRole(t *testing.T) {
 			Name:   trans.Ptr("可分配角色"),
 			Code:   trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 15001)),
 			Status: permissionV1.Role_ON.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	}))
 	roles, err := repo.entClient.Client().Role.Query().All(ctx)
@@ -406,7 +426,7 @@ func TestRoleRepoSqlite_CanAssignRole(t *testing.T) {
 			Name:   trans.Ptr("停用角色"),
 			Code:   trans.Ptr(fmt.Sprintf("ROLE_SQLITE_%d", 15002)),
 			Status: permissionV1.Role_OFF.Enum(),
-			Type:   permissionV1.Role_TENANT.Enum(),
+			Type:   permissionV1.Role_TEMPLATE.Enum(),
 		},
 	}))
 	roles, err = repo.entClient.Client().Role.Query().All(ctx)

@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"testing"
 
+	kerrors "github.com/go-kratos/kratos/v2/errors"
+	"github.com/go-kratos/kratos/v2/encoding"
+	_ "github.com/go-kratos/kratos/v2/encoding/json"
 	"github.com/stretchr/testify/require"
 	paginationV1 "go-wind-admin/third_party/go-crud/api/gen/go/pagination/v1"
 	"go-wind-admin/third_party/go-utils/mapper"
@@ -195,6 +198,47 @@ func TestPositionRepoSqlite_Update(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "更新后职位名", *after.Name, "掩码内字段 name 应被更新")
 	require.Equal(t, fmt.Sprintf("POS_SQLITE_%d", 4001), *after.Code, "掩码外字段 code 应保持原值")
+}
+
+// TestPositionRepoSqlite_Update_StaleTenantIDField 旧客户端还在请求体里带 tenantId、
+// 在掩码里带 tenant_id。请求体经 HTTP 层同款 JSON 编解码器解析：未知的 tenantId 被丢弃；
+// 掩码里的 tenant_id 不是消息上的字段，Update 返回 400，表不变。
+func TestPositionRepoSqlite_Update_StaleTenantIDField(t *testing.T) {
+	repo := newPositionRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	require.NoError(t, repo.Create(ctx, &identityV1.CreatePositionRequest{
+		Data: &identityV1.Position{
+			Name:   trans.Ptr("旧名"),
+			Code:   trans.Ptr("POS_STALE_TENANT"),
+			Status: identityV1.Position_ON.Enum(),
+		},
+	}))
+	row, err := repo.entClient.Client().Position.Query().Only(ctx)
+	require.NoError(t, err)
+
+	codec := encoding.GetCodec("json")
+	decode := func(body string) *identityV1.UpdatePositionRequest {
+		req := &identityV1.UpdatePositionRequest{}
+		require.NoError(t, codec.Unmarshal([]byte(body), req), "请求体里多出的 tenantId 应被丢弃，不报错")
+		req.Id = row.ID
+		return req
+	}
+
+	// 只在请求体里带 tenantId：照常更新。
+	err = repo.Update(ctx, decode(`{"data":{"name":"新名","tenantId":7},"updateMask":"name"}`))
+	require.NoError(t, err)
+	got, err := repo.entClient.Client().Position.Get(ctx, row.ID)
+	require.NoError(t, err)
+	require.Equal(t, "新名", *got.Name)
+
+	// 掩码里带 tenant_id：400，不是 500。
+	err = repo.Update(ctx, decode(`{"data":{"name":"不该写入","tenantId":7},"updateMask":"name,tenantId"}`))
+	require.Error(t, err)
+	require.Equal(t, 400, kerrors.Code(err), "掩码里的未知字段应返回 400：%v", err)
+	got, err = repo.entClient.Client().Position.Get(ctx, row.ID)
+	require.NoError(t, err)
+	require.Equal(t, "新名", *got.Name, "被拒绝的请求不应改动数据")
 }
 
 // TestPositionRepoSqlite_TypeAllValuesLand 验证全部 6 个岗位类型枚举值

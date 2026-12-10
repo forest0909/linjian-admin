@@ -68,7 +68,6 @@ func TestServer_InjectsUserContextFromOperatorMetadata(t *testing.T) {
 			name: "aggregated ALL scope with unit ids ignored",
 			op: &authenticationV1.OperatorMetadata{
 				UserId:           42,
-				TenantId:         7, // 升级前的元数据可能带租户，中间件忽略它
 				OrgUnitId:        9,
 				DataScopes:       []identityV1.DataScope{identityV1.DataScope_ALL},
 				DataScopeUnitIds: []uint64{7, 8},
