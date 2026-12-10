@@ -60,15 +60,24 @@ func TestUpgradeDropTenantIDColumns_Postgres(t *testing.T) {
 		"DROP INDEX uix_sys_roles_code",
 		"CREATE UNIQUE INDEX uix_sys_roles_tenant_code ON sys_roles (tenant_id, code)",
 		"CREATE INDEX idx_sys_roles_tenant_id ON sys_roles (tenant_id)",
+		"ALTER TABLE sys_users ADD COLUMN tenant_id bigint DEFAULT 0",
 	} {
 		_, err = db.ExecContext(ctx, stmt)
 		require.NoError(t, err, stmt)
 	}
 	require.True(t, pgColumnExists(t, ctx, db, schema, "sys_positions", "tenant_id"))
 
-	// 旧库里的数据：一个属于已删除租户（tenant_id = 5）的角色；一个 tenant_id = 0、类型和作用域还是 TENANT 的角色。
-	_, err = db.ExecContext(ctx, "INSERT INTO sys_roles (name, code, type, tenant_id) VALUES ('遗留租户角色', 'PG_LEGACY_TENANT', 'SYSTEM', 5)")
-	require.NoError(t, err)
+	// 旧库里的数据：一个属于已删除租户（tenant_id = 5）的角色；一个 tenant_id = 0、类型和作用域还是 TENANT 的角色；
+	// tenant_id 为 NULL 的角色（不算遗留行）；sys_users 里 tenant_id = 7 和 tenant_id 为 NULL 的账号（都算遗留行）。
+	for _, stmt := range []string{
+		"INSERT INTO sys_roles (name, code, type, tenant_id) VALUES ('遗留租户角色', 'PG_LEGACY_TENANT', 'SYSTEM', 5)",
+		"INSERT INTO sys_roles (name, code, type, tenant_id) VALUES ('NULL 租户角色', 'PG_NULL_TENANT', 'SYSTEM', NULL)",
+		"INSERT INTO sys_users (username, tenant_id) VALUES ('pg_legacy_tenant_user', 7)",
+		"INSERT INTO sys_users (username, tenant_id) VALUES ('pg_null_tenant_user', NULL)",
+	} {
+		_, err = db.ExecContext(ctx, stmt)
+		require.NoError(t, err, stmt)
+	}
 	var tenantTypeRoleID uint32
 	require.NoError(t, db.QueryRowContext(ctx,
 		"INSERT INTO sys_roles (name, code, type, tenant_id) VALUES ('旧默认角色', 'PG_TENANT_TYPE', 'TENANT', 0) RETURNING id").Scan(&tenantTypeRoleID))
@@ -80,10 +89,11 @@ func TestUpgradeDropTenantIDColumns_Postgres(t *testing.T) {
 
 	// 有 tenant_id 非 0 的行：步骤失败，报出表名和行数，什么都不删、不改、不记录。
 	err = RunPreMigrateSchemaUpgrades(ctx, drv, helper)
-	require.ErrorContains(t, err, "sys_roles=1")
+	require.ErrorContains(t, err, "sys_roles=1", "sys_roles 只数 tenant_id = 5 那一行，NULL 不算")
+	require.ErrorContains(t, err, "sys_users=2", "sys_users 的 NULL 也算遗留行")
 	require.ErrorContains(t, err, "docs/tenant_isolation.md")
 	require.NotContains(t, err.Error(), "sys_positions", "没有遗留行的表不应列出")
-	for _, table := range []string{"sys_positions", "sys_roles"} {
+	for _, table := range []string{"sys_positions", "sys_roles", "sys_users"} {
 		require.True(t, pgColumnExists(t, ctx, db, schema, table, "tenant_id"), "%s.tenant_id 应保留", table)
 	}
 	require.Equal(t, "TENANT", pgString(t, ctx, db, "SELECT type FROM sys_roles WHERE id = $1", tenantTypeRoleID), "失败时不应转换角色类型")
@@ -93,14 +103,19 @@ func TestUpgradeDropTenantIDColumns_Postgres(t *testing.T) {
 	require.Zero(t, recordedBefore, "失败的 v4 不应记录")
 
 	// 人工删掉遗留行后再启动：步骤成功。
-	_, err = db.ExecContext(ctx, "DELETE FROM sys_roles WHERE tenant_id = 5")
-	require.NoError(t, err)
+	for _, stmt := range []string{
+		"DELETE FROM sys_roles WHERE tenant_id = 5",
+		"DELETE FROM sys_users WHERE tenant_id IS NULL OR tenant_id <> 0",
+	} {
+		_, err = db.ExecContext(ctx, stmt)
+		require.NoError(t, err, stmt)
+	}
 	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, helper))
 	require.NoError(t, client.Schema.Create(ctx))
 	// 再跑一次：已记录的步骤不会重复执行。
 	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, helper))
 
-	for _, table := range []string{"sys_positions", "sys_roles"} {
+	for _, table := range []string{"sys_positions", "sys_roles", "sys_users"} {
 		require.False(t, pgColumnExists(t, ctx, db, schema, table, "tenant_id"), "%s.tenant_id 应已删除", table)
 	}
 	for _, index := range []string{
@@ -130,6 +145,59 @@ func TestUpgradeDropTenantIDColumns_Postgres(t *testing.T) {
 	require.NoError(t, err)
 	_, err = db.ExecContext(ctx, insertPosition, "岗位B")
 	require.ErrorContains(t, err, "uix_sys_positions_code", "同 code 第二行应被新唯一索引拒绝")
+}
+
+// 连接的 search_path 第一个 schema 是空的、业务表在后一个 schema：探测、统计、删列都要解析到同一张表，
+// 后一个 schema 里的遗留行照样拦住升级步骤，列不删。
+func TestUpgradeDropTenantIDColumns_PostgresSearchPath(t *testing.T) {
+	dsn := os.Getenv("GWA_TEST_POSTGRES_DSN")
+	if dsn == "" {
+		t.Skip("GWA_TEST_POSTGRES_DSN not set")
+	}
+	ctx := enttest.NewSystemContext(context.Background())
+	emptySchema := fmt.Sprintf("gwa_upgrade_sp_empty_%d", os.Getpid())
+	tableSchema := fmt.Sprintf("gwa_upgrade_sp_tables_%d", os.Getpid())
+
+	admin, err := sql.Open("pgx", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = admin.Close() })
+	for _, schema := range []string{emptySchema, tableSchema} {
+		_, err = admin.ExecContext(ctx, "DROP SCHEMA IF EXISTS "+schema+" CASCADE")
+		require.NoError(t, err)
+		_, err = admin.ExecContext(ctx, "CREATE SCHEMA "+schema)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			if _, dropErr := admin.ExecContext(context.Background(), "DROP SCHEMA IF EXISTS "+schema+" CASCADE"); dropErr != nil {
+				t.Errorf("drop test schema %s: %v", schema, dropErr)
+			}
+		})
+	}
+
+	open := func(searchPath string) *sql.DB {
+		cfg, err := pgx.ParseConfig(dsn)
+		require.NoError(t, err)
+		cfg.RuntimeParams["search_path"] = searchPath
+		db := stdlib.OpenDB(*cfg)
+		t.Cleanup(func() { _ = db.Close() })
+		return db
+	}
+
+	// 在后一个 schema 里建出旧形状的表，放一条 tenant_id = 5 的角色
+	tablesDB := open(tableSchema)
+	require.NoError(t, ent.NewClient(ent.Driver(entsql.OpenDB(dialect.Postgres, tablesDB))).Schema.Create(ctx))
+	for _, stmt := range []string{
+		"ALTER TABLE sys_roles ADD COLUMN tenant_id bigint DEFAULT 0",
+		"INSERT INTO sys_roles (name, code, type, tenant_id) VALUES ('遗留租户角色', 'PG_SP_LEGACY', 'SYSTEM', 5)",
+	} {
+		_, err = tablesDB.ExecContext(ctx, stmt)
+		require.NoError(t, err, stmt)
+	}
+
+	db := open(emptySchema + ", " + tableSchema)
+	drv := entsql.OpenDB(dialect.Postgres, db)
+	err = RunPreMigrateSchemaUpgrades(ctx, drv, nopUpgradeLogger())
+	require.ErrorContains(t, err, "sys_roles=1", "后一个 schema 里的遗留行也要拦住")
+	require.True(t, pgColumnExists(t, ctx, db, tableSchema, "sys_roles", "tenant_id"), "失败时不应删列")
 }
 
 func pgColumnExists(t *testing.T, ctx context.Context, db *sql.DB, schema, table, column string) bool {

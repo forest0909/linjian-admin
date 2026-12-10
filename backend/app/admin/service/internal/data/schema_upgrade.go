@@ -263,6 +263,11 @@ var tenantIDTables = []string{
 // PostgreSQL 和 MySQL 上删列之前先做两件事：
 //   - 还有 tenant_id 非 0 的行就报错退出，什么都不删、不记录，下次启动再查。这些行属于已删除的租户
 //     （登录不了的账号、它们的角色和数据），列一删就会悄悄变成有效数据，必须先人工处理。
+//     sys_users、sys_user_credentials 里 tenant_id 为 NULL 的行也算：旧版登录按 tenant_id = 0 查，
+//     这些账号以前同样登录不了。
+//
+// PostgreSQL 上每张表只按 search_path 解析一次（to_regclass），探测、统计、转换、删列都用解析出的
+// 带 schema 的限定名，不会出现探测看的是一个 schema、ALTER 落到另一个 schema 的情况。
 //   - 角色类型 TENANT 改成 SYSTEM、角色元数据作用域 TENANT 改成 PLATFORM。放在自动迁移之前，
 //     MySQL 收窄 ENUM 时才不会碰到旧值。
 func upgradeDropTenantIDColumns(ctx context.Context, _ *ent.Client, drv dialect.Driver, l *bLogger.Helper) error {
@@ -279,8 +284,15 @@ func upgradeDropTenantIDColumns(ctx context.Context, _ *ent.Client, drv dialect.
 	case isPostgresDriver(name):
 		// PostgreSQL 删列时一并删掉含该列的索引和约束。
 		for _, table := range tenantIDTables {
-			if err := drv.Exec(ctx, "ALTER TABLE IF EXISTS "+table+" DROP COLUMN IF EXISTS tenant_id", []any{}, nil); err != nil {
-				return fmt.Errorf("drop %s.tenant_id: %w", table, err)
+			ref, _, exists, err := resolveUpgradeTable(ctx, drv, table)
+			if err != nil {
+				return fmt.Errorf("resolve table %s: %w", table, err)
+			}
+			if !exists {
+				continue
+			}
+			if err = drv.Exec(ctx, "ALTER TABLE "+ref+" DROP COLUMN IF EXISTS tenant_id", []any{}, nil); err != nil {
+				return fmt.Errorf("drop %s.tenant_id: %w", ref, err)
 			}
 		}
 	case name == dialect.MySQL:
@@ -325,18 +337,36 @@ func upgradeDropTenantIDColumns(ctx context.Context, _ *ent.Client, drv dialect.
 	return nil
 }
 
-// checkLegacyTenantRows 统计每张还带 tenant_id 列的表里 tenant_id 非空且非 0 的行，有就返回一个列出全部表和行数的错误。
+// tenantNullIsLegacyTables 这些表里 tenant_id 为 NULL 的行也算遗留行：旧版密码登录按 tenant_id = 0
+// 查凭据和用户，NULL 的账号以前登录不了，删列后不能悄悄变成能登录。其他表 NULL 照旧不算。
+var tenantNullIsLegacyTables = map[string]bool{
+	"sys_users":            true,
+	"sys_user_credentials": true,
+}
+
+// checkLegacyTenantRows 统计每张还带 tenant_id 列的表里的遗留行（tenant_id 非空且非 0；
+// tenantNullIsLegacyTables 里的表 NULL 也算），有就返回一个列出全部表和行数的错误。
 func checkLegacyTenantRows(ctx context.Context, drv dialect.Driver) error {
 	var found []string
 	for _, table := range tenantIDTables {
-		exists, err := upgradeColumnExists(ctx, drv, table, "tenant_id")
+		ref, schema, exists, err := resolveUpgradeTable(ctx, drv, table)
 		if err != nil {
-			return fmt.Errorf("check %s.tenant_id: %w", table, err)
+			return fmt.Errorf("resolve table %s: %w", table, err)
+		}
+		if exists {
+			exists, err = upgradeColumnExists(ctx, drv, schema, table, "tenant_id")
+			if err != nil {
+				return fmt.Errorf("check %s.tenant_id: %w", table, err)
+			}
 		}
 		if !exists {
 			continue
 		}
-		n, err := queryUpgradeCount(ctx, drv, "SELECT COUNT(*) FROM "+upgradeQuoteTable(drv, table)+" WHERE tenant_id IS NOT NULL AND tenant_id <> 0")
+		where := "tenant_id IS NOT NULL AND tenant_id <> 0"
+		if tenantNullIsLegacyTables[table] {
+			where = "tenant_id IS NULL OR tenant_id <> 0"
+		}
+		n, err := queryUpgradeCount(ctx, drv, "SELECT COUNT(*) FROM "+ref+" WHERE "+where)
 		if err != nil {
 			return fmt.Errorf("count legacy tenant rows of %s: %w", table, err)
 		}
@@ -345,7 +375,7 @@ func checkLegacyTenantRows(ctx context.Context, drv dialect.Driver) error {
 		}
 	}
 	if len(found) > 0 {
-		return fmt.Errorf("rows of removed tenants (tenant_id not 0) still exist: %s; "+
+		return fmt.Errorf("rows of removed tenants (tenant_id not 0, or NULL in sys_users / sys_user_credentials) still exist: %s; "+
 			"nothing was changed, remove or keep them by hand as described in docs/tenant_isolation.md, then restart",
 			strings.Join(found, ", "))
 	}
@@ -358,9 +388,15 @@ func convertTenantRoleValues(ctx context.Context, drv dialect.Driver, l *bLogger
 		{"sys_roles", "type", "SYSTEM"},
 		{"sys_role_metadata", "scope", "PLATFORM"},
 	} {
-		exists, err := upgradeColumnExists(ctx, drv, c.table, c.column)
+		ref, schema, exists, err := resolveUpgradeTable(ctx, drv, c.table)
 		if err != nil {
-			return fmt.Errorf("check %s.%s: %w", c.table, c.column, err)
+			return fmt.Errorf("resolve table %s: %w", c.table, err)
+		}
+		if exists {
+			exists, err = upgradeColumnExists(ctx, drv, schema, c.table, c.column)
+			if err != nil {
+				return fmt.Errorf("check %s.%s: %w", c.table, c.column, err)
+			}
 		}
 		if !exists {
 			continue
@@ -370,7 +406,7 @@ func convertTenantRoleValues(ctx context.Context, drv dialect.Driver, l *bLogger
 			column = "`" + column + "`"
 		}
 		var res sql.Result
-		query := "UPDATE " + upgradeQuoteTable(drv, c.table) + " SET " + column + " = '" + c.to + "' WHERE " + column + " = 'TENANT'"
+		query := "UPDATE " + ref + " SET " + column + " = '" + c.to + "' WHERE " + column + " = 'TENANT'"
 		if err = drv.Exec(ctx, query, []any{}, &res); err != nil {
 			return fmt.Errorf("convert %s.%s TENANT to %s: %w", c.table, c.column, c.to, err)
 		}
@@ -383,21 +419,39 @@ func convertTenantRoleValues(ctx context.Context, drv dialect.Driver, l *bLogger
 	return nil
 }
 
-// upgradeColumnExists 查当前库（PostgreSQL 为当前 schema）里某表有没有某列；表不存在时返回 false。
-func upgradeColumnExists(ctx context.Context, drv dialect.Driver, table, column string) (bool, error) {
-	query := "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?"
-	if isPostgresDriver(drv.Dialect()) {
-		query = "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2"
+// resolveUpgradeTable 解析表名，返回之后所有语句都要用的引用 ref 和所在 schema。
+// PostgreSQL：按连接的 search_path 用 to_regclass 解析（和不带 schema 的 ALTER/UPDATE 解析到同一张表），
+// ref 是带引号的 "schema"."table"；表不存在时 exists=false。
+// MySQL：当前库（DATABASE()），ref 是 `table`，表是否存在交给随后的列探测判断（列探测同样限定 DATABASE()）。
+func resolveUpgradeTable(ctx context.Context, drv dialect.Driver, table string) (ref, schema string, exists bool, err error) {
+	if !isPostgresDriver(drv.Dialect()) {
+		return "`" + table + "`", "", true, nil
 	}
-	columns, err := queryUpgradeStrings(ctx, drv, query, table, column)
-	return len(columns) > 0, err
+	schemas, err := queryUpgradeStrings(ctx, drv,
+		"SELECT n.nspname FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE c.oid = to_regclass($1)", table)
+	if err != nil || len(schemas) == 0 {
+		return "", "", false, err
+	}
+	schema = schemas[0]
+	return pgQuoteIdent(schema) + "." + pgQuoteIdent(table), schema, true, nil
 }
 
-func upgradeQuoteTable(drv dialect.Driver, table string) string {
-	if drv.Dialect() == dialect.MySQL {
-		return "`" + table + "`"
+func pgQuoteIdent(s string) string {
+	return `"` + strings.ReplaceAll(s, `"`, `""`) + `"`
+}
+
+// upgradeColumnExists 查某表有没有某列。PostgreSQL 限定 resolveUpgradeTable 解析出的 schema；MySQL 限定当前库。
+func upgradeColumnExists(ctx context.Context, drv dialect.Driver, schema, table, column string) (bool, error) {
+	if isPostgresDriver(drv.Dialect()) {
+		columns, err := queryUpgradeStrings(ctx, drv,
+			"SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = $2 AND column_name = $3",
+			schema, table, column)
+		return len(columns) > 0, err
 	}
-	return table
+	columns, err := queryUpgradeStrings(ctx, drv,
+		"SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+		table, column)
+	return len(columns) > 0, err
 }
 
 // queryUpgradeCount 执行只返回一个整数的查询。
