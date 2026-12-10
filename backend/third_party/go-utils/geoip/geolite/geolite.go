@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net"
 
-	"github.com/go-kratos/kratos/v2/log"
 	"github.com/oschwald/geoip2-golang"
 
 	"go-wind-admin/third_party/go-utils/geoip"
@@ -62,7 +61,6 @@ func (g *Client) Query(rawIP string) (ret geoip.Result, err error) {
 
 	record, err := g.query(ip)
 	if err != nil {
-		log.Fatal(err)
 		return ret, err
 	}
 
