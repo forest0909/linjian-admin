@@ -3,9 +3,10 @@
 package menu
 
 import (
+	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
+
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
-	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
 )
 
 // ID filters vertices based on their ID field.

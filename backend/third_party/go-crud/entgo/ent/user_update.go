@@ -6,12 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
+	"go-wind-admin/third_party/go-crud/entgo/ent/user"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
-	"go-wind-admin/third_party/go-crud/entgo/ent/user"
 )
 
 // UserUpdate is the builder for updating User entities.
@@ -122,9 +122,6 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 				ps[i](selector)
 			}
 		}
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(user.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(user.FieldName, field.TypeString, value)
@@ -281,9 +278,6 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 				ps[i](selector)
 			}
 		}
-	}
-	if _u.mutation.TenantIDCleared() {
-		_spec.ClearField(user.FieldTenantID, field.TypeUint32)
 	}
 	if value, ok := _u.mutation.Name(); ok {
 		_spec.SetField(user.FieldName, field.TypeString, value)

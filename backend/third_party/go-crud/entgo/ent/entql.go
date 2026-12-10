@@ -43,9 +43,8 @@ var schemaGraph = func() *sqlgraph.Schema {
 		},
 		Type: "User",
 		Fields: map[string]*sqlgraph.FieldSpec{
-			user.FieldTenantID: {Type: field.TypeUint32, Column: user.FieldTenantID},
-			user.FieldName:     {Type: field.TypeString, Column: user.FieldName},
-			user.FieldAge:      {Type: field.TypeUint32, Column: user.FieldAge},
+			user.FieldName: {Type: field.TypeString, Column: user.FieldName},
+			user.FieldAge:  {Type: field.TypeUint32, Column: user.FieldAge},
 		},
 	}
 	graph.MustAddE(
@@ -202,11 +201,6 @@ func (f *UserFilter) Where(p entql.P) {
 // WhereID applies the entql uint32 predicate on the id field.
 func (f *UserFilter) WhereID(p entql.Uint32P) {
 	f.Where(p.Field(user.FieldID))
-}
-
-// WhereTenantID applies the entql uint32 predicate on the tenant_id field.
-func (f *UserFilter) WhereTenantID(p entql.Uint32P) {
-	f.Where(p.Field(user.FieldTenantID))
 }
 
 // WhereName applies the entql string predicate on the name field.

@@ -6,14 +6,14 @@ import (
 	"context"
 	"database/sql/driver"
 	"fmt"
+	"go-wind-admin/third_party/go-crud/entgo/ent/menu"
+	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
 	"math"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"go-wind-admin/third_party/go-crud/entgo/ent/menu"
-	"go-wind-admin/third_party/go-crud/entgo/ent/predicate"
 )
 
 // MenuQuery is the builder for querying Menu entities.

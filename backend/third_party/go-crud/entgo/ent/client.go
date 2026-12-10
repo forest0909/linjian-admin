@@ -11,12 +11,13 @@ import (
 
 	"go-wind-admin/third_party/go-crud/entgo/ent/migrate"
 
+	"go-wind-admin/third_party/go-crud/entgo/ent/menu"
+	"go-wind-admin/third_party/go-crud/entgo/ent/user"
+
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
-	"go-wind-admin/third_party/go-crud/entgo/ent/menu"
-	"go-wind-admin/third_party/go-crud/entgo/ent/user"
 )
 
 // Client is the client that holds all ent builders.
@@ -482,8 +483,7 @@ func (c *UserClient) GetX(ctx context.Context, id uint32) *User {
 
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
-	hooks := c.hooks.User
-	return append(hooks[:len(hooks):len(hooks)], user.Hooks[:]...)
+	return c.hooks.User
 }
 
 // Interceptors returns the client interceptors.
