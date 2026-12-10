@@ -18,6 +18,7 @@ import (
 	"go-wind-admin/third_party/go-utils/trans"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	paginationV1 "go-wind-admin/third_party/go-crud/api/gen/go/pagination/v1"
@@ -43,25 +44,37 @@ func invalidFieldMaskError(err error) error {
 	return kerrors.BadRequest("BAD_REQUEST", err.Error())
 }
 
-// ValidateUpdateMask 按 UpdateOne/UpdateX 同一套规则（规范化后逐条校验）检查更新掩码，
-// 掩码里有消息上不存在的字段时返回 400。不改 dto，也不改调用方的掩码。
+// ValidateUpdateMask 检查更新掩码里的每条原始路径：取第一个点之前的顶层段，对照消息上的字段
+// （proto 名、JSON 名，或按 UpdateOne/UpdateX 的规则转成 snake_case 后的名字，任一命中即可），
+// 有不存在的顶层字段时返回 400。嵌套段（第一个点之后）不校验。逐条看原始路径，不先做
+// FieldMask.Normalize：那一步会把 meta,meta.typo 这类父子路径合并掉，未知子路径就看不到了；
+// 也不把 meta.title 整串转成 snake_case 再校验，那样会误拒合法的子路径。
+// 不改 dto，也不改调用方的掩码。
 // 仓储在选 allow_missing 的创建分支之前调用它：创建分支不经过 UpdateOne/UpdateX，
 // 而且有的仓储会把 UpdateOne 的错误重新包成 500。
 // skipPaths 是仓储在调用 UpdateOne/UpdateX 之前自己从掩码里剔掉、另行处理的路径（不区分大小写），
-// 例如字典项的 i18n（规范化会把它改写成 i18_n）、用户的 password（不在 User 消息上）。
+// 例如用户的 password（不在 User 消息上）。
 func ValidateUpdateMask(dto proto.Message, updateMask *fieldmaskpb.FieldMask, skipPaths ...string) error {
 	if dto == nil || updateMask == nil {
 		return nil
 	}
-	mask := &fieldmaskpb.FieldMask{}
+	fields := dto.ProtoReflect().Descriptor().Fields()
+	var unknown []string
 	for _, p := range updateMask.GetPaths() {
-		if !slices.ContainsFunc(skipPaths, func(s string) bool { return strings.EqualFold(s, p) }) {
-			mask.Paths = append(mask.Paths, p)
+		if slices.ContainsFunc(skipPaths, func(s string) bool { return strings.EqualFold(s, p) }) {
+			continue
 		}
+		top, _, _ := strings.Cut(p, ".")
+		if fields.ByName(protoreflect.Name(top)) != nil || fields.ByJSONName(top) != nil {
+			continue
+		}
+		if snake := field.NormalizePaths([]string{top}); len(snake) == 1 && fields.ByName(protoreflect.Name(snake[0])) != nil {
+			continue
+		}
+		unknown = append(unknown, p)
 	}
-	field.NormalizeFieldMaskPaths(mask)
-	fieldmaskutil.NormalizeFieldMaskPaths(mask)
-	if err := fieldmaskutil.ValidateFieldMask(dto, mask); err != nil {
+	if len(unknown) > 0 {
+		err := fmt.Errorf("invalid field mask: paths %v are not valid for message type %T", unknown, dto)
 		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", updateMask, err.Error()))
 		return invalidFieldMaskError(err)
 	}
