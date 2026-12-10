@@ -21,9 +21,10 @@ RUN GOPROXY=https://goproxy.cn,direct GOSUMDB=off go mod download
 
 # 编译可执行文件（使用WORKDIR和相对路径，而不是cd）
 # 不写死 GOARCH：跟随构建机架构（x86 服务器出 amd64，ARM 服务器出 arm64）
+# -trimpath 去掉本机路径，-s -w 去掉符号表和调试信息（约 40MB）
 RUN CGO_ENABLED=0 \
     GOOS=linux \
-    go build -ldflags "-X main.version=$APP_VERSION" \
+    go build -trimpath -ldflags "-s -w -X main.version=$APP_VERSION" \
     -o /src/bin/${SERVICE_NAME}-server ./app/${SERVICE_NAME}/service/cmd/server/
 
 # 复制配置文件到统一目录（local/ 是开发者本机覆盖层，.dockerignore 已排除，这里再删一次兜底）
@@ -56,9 +57,10 @@ COPY --from=builder /src/bin/${SERVICE_NAME}-server /app/bin/server
 COPY --from=builder /src/bin/configs/ /app/configs/
 
 # 创建一个名为 appuser 的非 root 用户；
-# 预建 /app/data 交给 appuser，审计归档默认写 /app/data/audit-archive（Compose 把它挂到持久卷）
+# 预建 /app/data 交给 appuser，审计归档默认写 /app/data/audit-archive（Compose 把它挂到持久卷）；
+# 镜像不带 GeoIP 数据库，要审计日志的 IP 归属地就把 GeoLite2-City.mmdb 放进卷里的 /app/data/geoip/
 RUN adduser -D appuser && \
-    mkdir -p /app/data/audit-archive && \
+    mkdir -p /app/data/audit-archive /app/data/geoip && \
     chown -R appuser:appuser /app/data
 
 # 切换到非特权用户

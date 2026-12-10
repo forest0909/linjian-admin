@@ -48,3 +48,9 @@
 2026-12-11：`auditutil.SignLogContent` 去掉 `tenantID` 参数（租户已删除）。签名内容里的 `tenant_id` 字段保留并恒为 0，删除前写入的日志行（当时 tenant_id 都是 0）签名字节不变，仍能验签。`TestSignLogContent` 加了按旧字节验签的断言。
 
 2026-12-11：`authorizer.PermissionData` 去掉 `Domain` 字段。生成 casbin 策略时第四列（域）固定写通配符 `*`：请求不带域时引擎也按 `*` 匹配，casbin 模型里的域条件恒为真，鉴权只看角色、路径、方法。`id.GenerateOrderIdWithTenantId` 是通用订单号工具，本仓没有调用方，未动。
+
+2026-12-11：`geoip/geolite` 不再用 `//go:embed` 把 GeoLite2-City.mmdb（约 60MB）编进二进制，`assets` 包删除。`NewClient(dbPath)` 改为从文件打开数据库（`geoip2.Open`）；数据库文件移到 `backend/app/admin/service/data/geoip/`，由调用方决定路径（admin 读 `GEOIP_DB_PATH`）。测试改为打开仓库里的文件，并加了文件缺失时返回错误的用例 `TestNewClientMissingFile`。
+
+2026-12-11：`geoip/geolite` 的 `Query` 查库出错时不再 `log.Fatal` 退出进程，只把错误返回给调用方：一次查询失败不该让服务退出。
+
+2026-12-11：`geoip/geolite` 的 `NewClient` 改为 `os.ReadFile` + `geoip2.FromBytes`，把整个数据库读进内存，不再用 `geoip2.Open` 的 mmap。mmap 下原地覆盖文件（先截断）会让正在运行的进程在下一次查询时收到 SIGBUS 退出；读进内存后换文件要重启进程才生效。同时 `NewClient` 只接受库类型含 `City` 的数据库，放错成 ASN 等其他库时直接报错。测试：`TestQueryAfterFileTruncated`、`TestNewClientRejectsNonCityDatabase`。
