@@ -108,25 +108,15 @@ func (File) Mixin() []ent.Mixin {
 		mixin.TimeAt{},
 		mixin.OperatorID{},
 		mixin.Remark{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
 func (File) Indexes() []ent.Index {
 	return []ent.Index{
-		// 支持按租户快速筛选
-		index.Fields("tenant_id").
-			StorageKey("idx_files_tenant_id"),
 
-		// 租户维度唯一：文件 GUID 在同一租户内唯一
-		index.Fields("tenant_id", "file_guid").
+		index.Fields("file_guid").
 			Unique().
-			StorageKey("uix_files_tenant_file_guid"),
-
-		// 租户维度的 content_hash 用于去重/定位（非强制唯一，视业务决定是否改为 Unique）
-		index.Fields("tenant_id", "content_hash").
-			StorageKey("idx_files_tenant_content_hash"),
-		// 全局 content_hash 索引（模糊/跨租户场景）
+			StorageKey("uix_files_file_guid"),
 		index.Fields("content_hash").
 			StorageKey("idx_files_content_hash"),
 
@@ -144,11 +134,4 @@ func (File) Indexes() []ent.Index {
 		index.Fields("created_at").
 			StorageKey("idx_files_created_at"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (File) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

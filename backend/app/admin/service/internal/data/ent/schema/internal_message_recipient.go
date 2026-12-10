@@ -69,29 +69,23 @@ func (InternalMessageRecipient) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
 func (InternalMessageRecipient) Indexes() []ent.Index {
 	return []ent.Index{
-		// 按租户 + 创建时间，用于租户范围内的时间区间查询与分页
-		index.Fields("tenant_id", "created_at").
-			StorageKey("idx_internal_msg_recipient_tenant_created_at"),
+		index.Fields("created_at").
+			StorageKey("idx_internal_msg_recipient_created_at"),
 
-		// 按租户 + 消息ID，用于检索某消息的所有接收者（租户隔离）
-		index.Fields("tenant_id", "message_id").
-			StorageKey("idx_internal_msg_recipient_tenant_message"),
+		index.Fields("message_id").
+			StorageKey("idx_internal_msg_recipient_message"),
 
-		// 按租户 + 接收者 + 创建时间，用于按用户查看收件记录（按时间范围）
-		index.Fields("tenant_id", "recipient_user_id", "created_at").
-			StorageKey("idx_internal_msg_recipient_tenant_recipient_created_at"),
+		index.Fields("recipient_user_id", "created_at").
+			StorageKey("idx_internal_msg_recipient_recipient_created_at"),
 
-		// 按租户 + 状态 + 创建时间，用于状态过滤与统计
-		index.Fields("tenant_id", "status", "created_at").
-			StorageKey("idx_internal_msg_recipient_tenant_status_created_at"),
+		index.Fields("status", "created_at").
+			StorageKey("idx_internal_msg_recipient_status_created_at"),
 
-		// 按接收者 + 状态 + 创建时间，用于单用户的状态过滤（跨租户场景若需，仍可按前缀添加 tenant_id）
 		index.Fields("recipient_user_id", "status", "created_at").
 			StorageKey("idx_internal_msg_recipient_recipient_status_created_at"),
 
@@ -101,11 +95,4 @@ func (InternalMessageRecipient) Indexes() []ent.Index {
 			Unique().
 			StorageKey("uq_internal_msg_recipient_message_recipient"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (InternalMessageRecipient) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

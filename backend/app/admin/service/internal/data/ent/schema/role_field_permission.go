@@ -55,27 +55,17 @@ func (RoleFieldPermission) Mixin() []ent.Mixin {
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
 		mixin.OperatorID{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
 // Indexes of the RoleFieldPermission.
 func (RoleFieldPermission) Indexes() []ent.Index {
 	return []ent.Index{
-		// 租户维度唯一：同一租户内 role + resource + field 唯一
-		index.Fields("tenant_id", "role_id", "resource", "field_name").
+		index.Fields("role_id", "resource", "field_name").
 			Unique().
-			StorageKey("uix_rfp_tenant_role_resource_field"),
+			StorageKey("uix_rfp_role_resource_field"),
 
-		// 常用查询：按租户+角色取隐藏字段集
-		index.Fields("tenant_id", "role_id").
-			StorageKey("idx_rfp_tenant_role"),
+		index.Fields("role_id").
+			StorageKey("idx_rfp_role"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (RoleFieldPermission) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

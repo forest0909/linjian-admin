@@ -152,7 +152,6 @@ func (LoginAuditLog) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		mixin.AutoIncrementId{},
 		mixin.CreatedAt{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
@@ -174,17 +173,6 @@ func (LoginAuditLog) Indexes() []ent.Index {
 		// 事件类型与状态常用于过滤
 		index.Fields("action_type"),
 		index.Fields("status"),
-
-		// 多租户与时间范围查询
-		index.Fields("tenant_id"),
 		index.Fields("created_at"),
-		index.Fields("tenant_id", "created_at"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (LoginAuditLog) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

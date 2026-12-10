@@ -84,7 +84,6 @@ func (PermissionPolicy) Mixin() []ent.Mixin {
 // Indexes of the PermissionPolicy.
 func (PermissionPolicy) Indexes() []ent.Index {
 	return []ent.Index{
-		// 常用查询：在租户内按权限+版本查找（用于灰度/回滚场景）
 		index.Fields("permission_id", "version").
 			StorageKey("idx_perm_policy_perm_version"),
 

@@ -91,30 +91,20 @@ func (UserOrgUnit) Mixin() []ent.Mixin {
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
 		mixin.OperatorID{},
-		mixin.TenantID[uint32]{},
 		mixin.Remark{},
 	}
 }
 
 func (UserOrgUnit) Indexes() []ent.Index {
 	return []ent.Index{
-		// 在租户范围内保证 (user_id, org_unit_id, position_id) 组合唯一，避免重复分配记录
-		index.Fields("tenant_id", "user_id", "org_unit_id", "position_id").
+		index.Fields("user_id", "org_unit_id", "position_id").
 			Unique().
-			StorageKey("uix_uou_tenant_user_org_pos"),
+			StorageKey("uix_uou_user_org_pos"),
 
 		// 注意：如果希望只允许 is_primary = true 唯一（Postgres），需在迁移脚本使用 partial unique index（例如 WHERE is_primary = true）
-		index.Fields("tenant_id", "user_id", "is_primary").
+		index.Fields("user_id", "is_primary").
 			Unique().
-			StorageKey("uix_uou_tenant_user_primary"),
-
-		// 常用复合索引：按租户 + user 快速定位该会员所有关联
-		index.Fields("tenant_id", "user_id").
-			StorageKey("idx_uou_tenant_user"),
-
-		// 常用复合索引：按租户 + org_unit 快速定位某组织下的成员关联
-		index.Fields("tenant_id", "org_unit_id").
-			StorageKey("idx_uou_tenant_org_unit"),
+			StorageKey("uix_uou_user_primary"),
 
 		// 单列索引，便于按 user/org_unit/position/role 快速过滤
 		index.Fields("user_id").
@@ -145,16 +135,7 @@ func (UserOrgUnit) Indexes() []ent.Index {
 		// 审计与分页索引（时间列放末尾便于范围扫描）
 		index.Fields("created_by", "created_at").
 			StorageKey("idx_uou_created_by_created_at"),
-		index.Fields("tenant_id", "created_at").
-			StorageKey("idx_uou_tenant_created_at"),
 		index.Fields("created_at").
 			StorageKey("idx_uou_created_at"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (UserOrgUnit) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

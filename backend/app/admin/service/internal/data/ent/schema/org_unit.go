@@ -151,7 +151,6 @@ func (OrgUnit) Mixin() []ent.Mixin {
 		mixin.OperatorID{},
 		mixin.SwitchStatus{},
 		mixin.SortOrder{},
-		mixin.TenantID[uint32]{},
 		mixin.Remark{},
 		mixin.Description{},
 		mixin.Tree[OrgUnit]{},
@@ -161,22 +160,18 @@ func (OrgUnit) Mixin() []ent.Mixin {
 
 func (OrgUnit) Indexes() []ent.Index {
 	return []ent.Index{
-		// 租户索引
-		index.Fields("tenant_id").StorageKey("idx_org_tenant_id"),
 
-		// 在租户 + 父节点范围内保证 name 唯一（避免同级重复名称）
-		index.Fields("tenant_id", "parent_id", "name").
+		index.Fields("parent_id", "name").
 			Unique().
-			StorageKey("uix_org_tenant_parent_name"),
+			StorageKey("uix_org_parent_name"),
 
-		// 在租户 + 父节点范围内保证 path 唯一（避免同级重复路径）
-		index.Fields("tenant_id", "parent_id", "path").
+		index.Fields("parent_id", "path").
 			Unique().
-			StorageKey("uix_org_tenant_parent_path"),
+			StorageKey("uix_org_parent_path"),
 
 		// 全局路径索引（便于按路径定位）
-		index.Fields("tenant_id", "path").
-			StorageKey("idx_org_tenant_path"),
+		index.Fields("path").
+			StorageKey("idx_org_path"),
 
 		// 父节点索引，用于树结构查询及子节点检索
 		index.Fields("parent_id").
@@ -202,24 +197,14 @@ func (OrgUnit) Indexes() []ent.Index {
 		index.Fields("end_at").
 			StorageKey("idx_org_end_at"),
 
-		// tenant + code 唯一，便于按业务租户内查找（保留原有约束）
-		index.Fields("tenant_id", "code").
+		index.Fields("code").
 			Unique().
-			StorageKey("uix_org_tenant_code"),
+			StorageKey("uix_org_code"),
 
 		// 审计与分页索引（时间列放末尾便于范围扫描）
 		index.Fields("created_by", "created_at").
 			StorageKey("idx_org_created_by_created_at"),
-		index.Fields("tenant_id", "created_at").
-			StorageKey("idx_org_tenant_created_at"),
 		index.Fields("created_at").
 			StorageKey("idx_org_created_at"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (OrgUnit) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

@@ -56,7 +56,6 @@ func (Permission) Mixin() []ent.Mixin {
 
 func (Permission) Indexes() []ent.Index {
 	return []ent.Index{
-		// 唯一约束：同一租户下 code 唯一
 		index.Fields("code").
 			Unique().
 			StorageKey("uix_perm_code"),

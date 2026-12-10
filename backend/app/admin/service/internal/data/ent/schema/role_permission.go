@@ -63,7 +63,6 @@ func (RolePermission) Mixin() []ent.Mixin {
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
 		mixin.OperatorID{},
-		mixin.TenantID[uint32]{},
 		mixin.SwitchStatus{},
 	}
 }
@@ -71,27 +70,14 @@ func (RolePermission) Mixin() []ent.Mixin {
 // Indexes of the RolePermission.
 func (RolePermission) Indexes() []ent.Index {
 	return []ent.Index{
-		// 租户维度唯一：同一租户内 role + permission 唯一
-		index.Fields("tenant_id", "role_id", "permission_id").
-			Unique().
-			StorageKey("uix_rp_tenant_role_permission"),
 
-		// 全局 role + permission 唯一（可选，防止跨租户重复）
 		index.Fields("role_id", "permission_id").
 			Unique().
 			StorageKey("uix_rp_role_permission"),
-
-		// 常用组合/单列索引，优化按租户/角色/权限的查询
-		index.Fields("tenant_id", "role_id").
-			StorageKey("idx_rp_tenant_role"),
-		index.Fields("tenant_id", "permission_id").
-			StorageKey("idx_rp_tenant_permission"),
 		index.Fields("role_id").
 			StorageKey("idx_rp_role_id"),
 		index.Fields("permission_id").
 			StorageKey("idx_rp_permission_id"),
-		index.Fields("tenant_id").
-			StorageKey("idx_rp_tenant_id"),
 
 		// 审计/时间相关索引
 		index.Fields("created_at").
@@ -99,11 +85,4 @@ func (RolePermission) Indexes() []ent.Index {
 		index.Fields("created_by").
 			StorageKey("idx_rp_created_by"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (RolePermission) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

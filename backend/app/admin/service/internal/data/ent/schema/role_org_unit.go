@@ -12,8 +12,7 @@ import (
 
 // RoleOrgUnit 角色与组织单元多对多关联表。
 // 仅承载 Role.data_scope = SELECTED_UNITS 档位下的自定义授权单元集
-// （对应若依 sys_role_dept）。写入侧由 RoleOrgUnitRepo 校验目标单元
-// 与角色同租户，拒绝跨租户注入。
+// （对应若依 sys_role_dept）。
 type RoleOrgUnit struct {
 	ent.Schema
 }
@@ -50,27 +49,17 @@ func (RoleOrgUnit) Mixin() []ent.Mixin {
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
 		mixin.OperatorID{},
-		mixin.TenantID[uint32]{},
 	}
 }
 
 // Indexes of the RoleOrgUnit.
 func (RoleOrgUnit) Indexes() []ent.Index {
 	return []ent.Index{
-		// 租户维度唯一：同一租户内 role + org_unit 唯一
-		index.Fields("tenant_id", "role_id", "org_unit_id").
+		index.Fields("role_id", "org_unit_id").
 			Unique().
-			StorageKey("uix_rou_tenant_role_org_unit"),
+			StorageKey("uix_rou_role_org_unit"),
 
-		// 常用查询：按租户+角色取授权单元集
-		index.Fields("tenant_id", "role_id").
-			StorageKey("idx_rou_tenant_role"),
+		index.Fields("role_id").
+			StorageKey("idx_rou_role"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (RoleOrgUnit) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }

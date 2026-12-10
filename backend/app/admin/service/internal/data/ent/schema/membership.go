@@ -10,9 +10,6 @@ import (
 	"go-wind-admin/third_party/go-crud/entgo/mixin"
 )
 
-// tenant_id 为 NULL 或者 0 时代表全局或个人系统成员。
-// 建议使用 0 代表全局/平台，避免 NULL 带来的三值逻辑复杂性。
-
 // Membership holds the schema definition for the Membership entity.
 type Membership struct {
 	ent.Schema
@@ -102,7 +99,6 @@ func (Membership) Mixin() []ent.Mixin {
 		mixin.AutoIncrementId{},
 		mixin.TimeAt{},
 		mixin.OperatorID{},
-		mixin.TenantID[uint32]{},
 		mixin.Remark{},
 	}
 }
@@ -110,27 +106,18 @@ func (Membership) Mixin() []ent.Mixin {
 // Indexes of the Membership.
 func (Membership) Indexes() []ent.Index {
 	return []ent.Index{
-		// 在租户范围内保证 (user_id, org_unit_id, role_id, position_id) 组合唯一
 		// 若任一列可为 NULL，Postgres 需在迁移中使用 partial unique index
-		index.Fields("tenant_id", "user_id").
-			Unique().
-			StorageKey("uix_sys_membership_tenant_user"),
-
-		// 在租户范围内保证每个用户只有一个主身份（is_primary）
-		// 若 is_primary 可为 NULL/false，Postgres 需在迁移中使用 partial unique index（例如 WHERE is_primary = true）
-		index.Fields("tenant_id", "user_id", "is_primary").
-			Unique().
-			StorageKey("uix_sys_membership_tenant_user_primary"),
-
-		// 按租户 + 用户 + 状态 + 生效时间（时间列放末尾便于范围扫描）
-		index.Fields("tenant_id", "user_id", "status", "start_at").
-			StorageKey("idx_sys_membership_tenant_user_status_start_at"),
-
-		// 单列索引，便于按用户/租户/组织/角色/职位快速过滤
 		index.Fields("user_id").
-			StorageKey("idx_sys_membership_user_id"),
-		index.Fields("tenant_id").
-			StorageKey("idx_sys_membership_tenant_id"),
+			Unique().
+			StorageKey("uix_sys_membership_user"),
+
+		// 若 is_primary 可为 NULL/false，Postgres 需在迁移中使用 partial unique index（例如 WHERE is_primary = true）
+		index.Fields("user_id", "is_primary").
+			Unique().
+			StorageKey("uix_sys_membership_user_primary"),
+
+		index.Fields("user_id", "status", "start_at").
+			StorageKey("idx_sys_membership_user_status_start_at"),
 		index.Fields("org_unit_id").
 			StorageKey("idx_sys_membership_org_unit_id"),
 		index.Fields("role_id").
@@ -156,11 +143,4 @@ func (Membership) Indexes() []ent.Index {
 		index.Fields("created_at").
 			StorageKey("idx_sys_membership_created_at"),
 	}
-}
-
-// Policy 追加租户变更防护：go-crud TenantPrivacy 只覆盖 Query/Create，
-// 本规则为 Update/UpdateOne/Delete/DeleteOne 注入 tenant_id 过滤，
-// 防止知道 ID 的跨租户篡改与删除（平台/系统上下文放行）。
-func (Membership) Policy() ent.Policy {
-	return &TenantMutationGuardPolicy{}
 }
