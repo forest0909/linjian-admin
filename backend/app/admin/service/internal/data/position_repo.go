@@ -173,6 +173,9 @@ func (r *PositionRepo) Get(ctx context.Context, req *identityV1.GetPositionReque
 
 	dto, err := r.repository.Get(ctx, builder, req.GetViewMask(), whereCond...)
 	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, identityV1.ErrorNotFound("position not found")
+		}
 		return nil, err
 	}
 

@@ -77,7 +77,7 @@ UNIT 类目标集（本部门 / 及以下 / 自定义，及以下在登录时已
 | 用户 `sys_users` | 列表、计数、详情、修改、删除、重置密码 | 至少属于单元集中一个单元的用户（按 `sys_user_org_units`） | 只有本人 | 仓储层 |
 | 组织单元 `sys_org_units` | 列表（树）、计数、详情、修改、删除 | 单元集内的单元 | 本人所属单元 | 仓储层 |
 | 登录日志、操作日志 | 列表、详情 | 操作人 `user_id` 属于上面的"可见用户" | 只有本人的日志 | 仓储层 |
-| 岗位 `sys_positions` | 列表、计数、详情 | `org_unit_id` 在单元集内 | `created_by` = 本人 | 仓储层 |
+| 岗位 `sys_positions` | 列表、计数、详情、修改、删除；用户列表和详情里回填的岗位名称 | `org_unit_id` 在单元集内 | `created_by` = 本人 | 仓储层 |
 
 细节：
 
@@ -102,7 +102,7 @@ UNIT 类目标集（本部门 / 及以下 / 自定义，及以下在登录时已
 ### 4.2 仓储层谓词
 
 过滤放在仓储层，不放在 ent schema 上：登录、刷新令牌、站内信广播（遍历全部用户）、组织子树
-路径维护和级联删除、关联名称回填都要读全量，挂在 schema 上会把这些内部流程一起收窄。
+路径维护和级联删除、大部分关联名称回填都要读全量，挂在 schema 上会把这些内部流程一起收窄。
 
 做法（`internal/data/data_scope_filter.go`）：
 
@@ -117,16 +117,18 @@ UNIT 类目标集（本部门 / 及以下 / 自定义，及以下在登录时已
 
 子查询走既有索引 `idx_uou_org_unit_id` / `idx_uou_user_id`，日志表 `user_id` 也有索引，没有改表结构。
 
-岗位只过滤读：`PositionService` 的 List、Count、Get 包 `WithDataScope`。修改和删除按 id 直接写，
-不检查数据范围。用户列表回填岗位名、删除组织单元前统计子树下的岗位数，都读全量。
+岗位和用户、组织单元一样：`PositionService` 的 List、Count、Get 包 `WithDataScope`；修改、删除
+先用带范围的 ctx 读一次目标，越界即 404（`allow_missing` 规则同上）。用户列表和详情回填岗位名称时
+`ListPositionByIds` 也包 `WithDataScope`，范围外的岗位名称留空。删除组织单元前检查子树下有没有岗位
+读全量（不能因为看不见就留下悬挂引用），拒绝时的提示不带岗位数量。
 
 新表接入：实体要有 `org_unit_id`（加索引）和 `created_by` 两列；在 `data_scope_filter.go` 加一个
 谓词函数，仓储的读方法调用它；service 在对外接口入口包 `WithDataScope`。
 
 测试：`data/data_scope_filter_sqlite_test.go`（单元 × 用户 × 创建人矩阵），
 `data/position_data_scope_sqlite_test.go`（岗位），
-`service/data_scope_byid_sqlite_test.go`（用户、组织单元按 id 越界 404，子树含越界后代删除 403，
-`allow_missing` 创建与越界 404，日志接口过滤）。
+`service/data_scope_byid_sqlite_test.go`（用户、组织单元、岗位按 id 越界 404，子树含越界后代删除 403，
+`allow_missing` 创建与越界 404，日志接口过滤，用户响应里的岗位名称按范围回填）。
 
 ## 5. 组织单元物化路径（path 列）约定
 
@@ -201,5 +203,4 @@ from sys_org_units p where c.parent_id = p.id and c.path <> p.path || c.id || '/
   为遗留字段，无存储无链路，已注释标记，接入前需完整设计）；
 - 字段级权限与数据范围联动；authz 引擎联动；令牌内容对前端透出；
 - 新建时的范围校验：新建用户/组织单元时不检查所选单元或父单元是否在范围内；
-- 岗位修改、删除的数据范围检查；
 - 未接入的其余表（角色、菜单、字典等）不受数据范围限制。

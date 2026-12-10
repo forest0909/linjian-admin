@@ -163,6 +163,22 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 		return nil, err
 	}
 
+	// 数据范围外的岗位按不存在处理（404）。allow_missing 且目标确实不存在时照旧进入仓储创建。
+	createMissing := false
+	if req.GetAllowMissing() {
+		exist, eerr := s.positionRepo.IsExist(ctx, req.GetId())
+		if eerr != nil {
+			s.log.Errorf(ctx, "check position exists failed: %v", eerr)
+			return nil, eerr
+		}
+		createMissing = !exist
+	}
+	if !createMissing {
+		if err = s.requirePositionInScope(ctx, req.GetId()); err != nil {
+			return nil, err
+		}
+	}
+
 	req.Data.Id = trans.Ptr(req.GetId())
 
 	req.Data.UpdatedBy = trans.Ptr(operator.UserId)
@@ -170,15 +186,25 @@ func (s *PositionService) Update(ctx context.Context, req *identityV1.UpdatePosi
 		req.UpdateMask.Paths = append(req.UpdateMask.Paths, "updated_by")
 	}
 
-	// 带范围的 ctx 只影响 allow_missing 时的存在性预读；写入本身不按数据范围过滤（与改造前一致）。
-	if err = s.positionRepo.Update(data.WithDataScope(ctx), req); err != nil {
+	if err = s.positionRepo.Update(ctx, req); err != nil {
 		return nil, err
 	}
 
 	return &emptypb.Empty{}, nil
 }
 
+// requirePositionInScope 按调用者数据范围确认岗位可见，越界与不存在同样回 404。
+func (s *PositionService) requirePositionInScope(ctx context.Context, id uint32) error {
+	_, err := s.positionRepo.Get(data.WithDataScope(ctx), &identityV1.GetPositionRequest{
+		QueryBy: &identityV1.GetPositionRequest_Id{Id: id},
+	})
+	return err
+}
+
 func (s *PositionService) Delete(ctx context.Context, req *identityV1.DeletePositionRequest) (*emptypb.Empty, error) {
+	if err := s.requirePositionInScope(ctx, req.GetId()); err != nil {
+		return nil, err
+	}
 	if err := s.positionRepo.Delete(ctx, req); err != nil {
 		return nil, err
 	}
