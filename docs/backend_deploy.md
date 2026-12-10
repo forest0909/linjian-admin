@@ -473,6 +473,22 @@ trace:
 
 审计归档任务每天把超过保留期的审计日志导出到 `AUDIT_ARCHIVE_DIR`（默认 `./data/audit-archive`）后从库里删除。镜像里预建了 `/app/data` 并交给运行用户 `appuser`；完整 Compose 设置 `AUDIT_ARCHIVE_DIR=/app/data/audit-archive` 并把 `/app/data` 挂到 `admin-data` 卷。某张表查询、写文件或删除失败时，其他表照常处理，任务最后返回错误，asynq 会记为失败并重试。
 
+## 审计日志的 IP 归属地（可选）
+
+登录日志和操作日志里的 IP 归属地查的是 MaxMind 的 `GeoLite2-City.mmdb`（约 60MB）。这个文件在仓库的 `backend/app/admin/service/data/geoip/` 下，不编进二进制，默认镜像里也没有。服务从 `GEOIP_DB_PATH` 读它，默认 `./data/geoip/GeoLite2-City.mmdb`（按进程工作目录解析，本地 `make run` 时正好是仓库里那份）。
+
+文件不存在或读不了时服务照常启动，第一次写审计日志时打一条 warn（带路径和原始错误），之后归属地字段留空，内网 IP 也不再标「局域网」。
+
+容器部署要开启：把文件放进 `admin-data` 卷的 `geoip/` 目录（容器里是 `/app/data/geoip/GeoLite2-City.mmdb`，正好是默认路径），或者设 `GEOIP_DB_PATH` 指到别处。例如：
+
+```bash
+docker compose exec admin-service mkdir -p /app/data/geoip   # 卷是旧版镜像建的才需要
+docker compose cp app/admin/service/data/geoip/GeoLite2-City.mmdb admin-service:/app/data/geoip/
+docker compose restart admin-service
+```
+
+数据库在进程第一次用到时整个读进内存（约 60MB），放好或换掉文件后要重启服务才生效；运行中覆盖文件不影响正在跑的进程。只认城市库（GeoLite2-City / GeoIP2-City），放成别的库会当作加载失败处理。物理机（PM2）部署同理：放到服务工作目录下的 `data/geoip/`，或设 `GEOIP_DB_PATH`。
+
 ## 多实例部署
 
 多个 admin 实例共享同一个数据库和同一个 Redis 时，下面这些跨实例协调都经 Redis 完成，不需要额外配置：

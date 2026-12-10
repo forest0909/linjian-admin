@@ -1,7 +1,11 @@
 package logging
 
 import (
+	"os"
+	"sync"
+
 	"github.com/go-kratos/kratos/v2/errors"
+	"github.com/go-kratos/kratos/v2/log"
 	"github.com/go-kratos/kratos/v2/transport/http"
 	"go-wind-admin/third_party/go-utils/auditutil"
 	"go-wind-admin/third_party/go-utils/geoip"
@@ -14,7 +18,28 @@ import (
 	authenticationV1 "go-wind-admin/api/gen/go/authentication/service/v1"
 )
 
-var ipClient, _ = geolite.NewClient()
+// GeoIP 数据库路径：GEOIP_DB_PATH（默认 ./data/geoip/GeoLite2-City.mmdb，按进程 CWD 解析）。
+// 第一次用到时打开一次；文件缺失或打不开只告警一次，之后审计日志的归属地留空。
+var (
+	ipClientOnce sync.Once
+	ipClient     *geolite.Client
+)
+
+func getIPClient() *geolite.Client {
+	ipClientOnce.Do(func() {
+		path := os.Getenv("GEOIP_DB_PATH")
+		if path == "" {
+			path = "./data/geoip/GeoLite2-City.mmdb"
+		}
+		c, err := geolite.NewClient(path)
+		if err != nil {
+			log.Warnf("geoip database %q not loaded, audit log IP location will be empty: %v", path, err)
+			return
+		}
+		ipClient = c
+	})
+	return ipClient
+}
 
 // getClientID 获取客户端ID
 func getClientID(request *http.Request, userToken *authenticationV1.UserTokenPayload) string {
@@ -52,7 +77,11 @@ func getStatusCode(err error) (uint32, string, bool) {
 
 // clientIpToLocation 获取客户端IP的地理位置
 func clientIpToLocation(ip string) *geoip.Result {
-	res, err := ipClient.Query(ip)
+	client := getIPClient()
+	if client == nil {
+		return nil
+	}
+	res, err := client.Query(ip)
 	if err != nil {
 		return nil
 	}
