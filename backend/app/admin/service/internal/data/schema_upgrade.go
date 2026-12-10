@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -258,8 +259,22 @@ var tenantIDTables = []string{
 // 在 Schema.Create 之前执行：去掉 tenant_id 后的新索引（如唯一的 code）要建在新表形上，
 // 旧索引也不能和新索引撞名。表或列不存在时什么都不做（全新库）。
 // 只差 tenant_id 的重复行会让随后的 Schema.Create 建唯一索引失败，那是要人工处理的数据问题。
+//
+// PostgreSQL 和 MySQL 上删列之前先做两件事：
+//   - 还有 tenant_id 非 0 的行就报错退出，什么都不删、不记录，下次启动再查。这些行属于已删除的租户
+//     （登录不了的账号、它们的角色和数据），列一删就会悄悄变成有效数据，必须先人工处理。
+//   - 角色类型 TENANT 改成 SYSTEM、角色元数据作用域 TENANT 改成 PLATFORM。放在自动迁移之前，
+//     MySQL 收窄 ENUM 时才不会碰到旧值。
 func upgradeDropTenantIDColumns(ctx context.Context, _ *ent.Client, drv dialect.Driver, l *bLogger.Helper) error {
 	name := drv.Dialect()
+	if isPostgresDriver(name) || name == dialect.MySQL {
+		if err := checkLegacyTenantRows(ctx, drv); err != nil {
+			return err
+		}
+		if err := convertTenantRoleValues(ctx, drv, l); err != nil {
+			return err
+		}
+	}
 	switch {
 	case isPostgresDriver(name):
 		// PostgreSQL 删列时一并删掉含该列的索引和约束。
@@ -308,6 +323,97 @@ func upgradeDropTenantIDColumns(ctx context.Context, _ *ent.Client, drv dialect.
 	}
 	l.Infof(ctx, "[UPGRADE] dropped tenant_id columns and their indexes where present")
 	return nil
+}
+
+// checkLegacyTenantRows 统计每张还带 tenant_id 列的表里 tenant_id 非空且非 0 的行，有就返回一个列出全部表和行数的错误。
+func checkLegacyTenantRows(ctx context.Context, drv dialect.Driver) error {
+	var found []string
+	for _, table := range tenantIDTables {
+		exists, err := upgradeColumnExists(ctx, drv, table, "tenant_id")
+		if err != nil {
+			return fmt.Errorf("check %s.tenant_id: %w", table, err)
+		}
+		if !exists {
+			continue
+		}
+		n, err := queryUpgradeCount(ctx, drv, "SELECT COUNT(*) FROM "+upgradeQuoteTable(drv, table)+" WHERE tenant_id IS NOT NULL AND tenant_id <> 0")
+		if err != nil {
+			return fmt.Errorf("count legacy tenant rows of %s: %w", table, err)
+		}
+		if n > 0 {
+			found = append(found, fmt.Sprintf("%s=%d", table, n))
+		}
+	}
+	if len(found) > 0 {
+		return fmt.Errorf("rows of removed tenants (tenant_id not 0) still exist: %s; "+
+			"nothing was changed, remove or keep them by hand as described in docs/tenant_isolation.md, then restart",
+			strings.Join(found, ", "))
+	}
+	return nil
+}
+
+// convertTenantRoleValues 把已删除的角色类型 TENANT 改成 SYSTEM、角色元数据作用域 TENANT 改成 PLATFORM。表或列不存在时跳过。
+func convertTenantRoleValues(ctx context.Context, drv dialect.Driver, l *bLogger.Helper) error {
+	for _, c := range []struct{ table, column, to string }{
+		{"sys_roles", "type", "SYSTEM"},
+		{"sys_role_metadata", "scope", "PLATFORM"},
+	} {
+		exists, err := upgradeColumnExists(ctx, drv, c.table, c.column)
+		if err != nil {
+			return fmt.Errorf("check %s.%s: %w", c.table, c.column, err)
+		}
+		if !exists {
+			continue
+		}
+		column := c.column
+		if drv.Dialect() == dialect.MySQL {
+			column = "`" + column + "`"
+		}
+		var res sql.Result
+		query := "UPDATE " + upgradeQuoteTable(drv, c.table) + " SET " + column + " = '" + c.to + "' WHERE " + column + " = 'TENANT'"
+		if err = drv.Exec(ctx, query, []any{}, &res); err != nil {
+			return fmt.Errorf("convert %s.%s TENANT to %s: %w", c.table, c.column, c.to, err)
+		}
+		if n, raErr := res.RowsAffected(); raErr != nil {
+			l.Warnf(ctx, "[UPGRADE] rows affected of %s.%s conversion unknown: %v", c.table, c.column, raErr)
+		} else if n > 0 {
+			l.Infof(ctx, "[UPGRADE] converted %d rows of %s.%s from TENANT to %s", n, c.table, c.column, c.to)
+		}
+	}
+	return nil
+}
+
+// upgradeColumnExists 查当前库（PostgreSQL 为当前 schema）里某表有没有某列；表不存在时返回 false。
+func upgradeColumnExists(ctx context.Context, drv dialect.Driver, table, column string) (bool, error) {
+	query := "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?"
+	if isPostgresDriver(drv.Dialect()) {
+		query = "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2"
+	}
+	columns, err := queryUpgradeStrings(ctx, drv, query, table, column)
+	return len(columns) > 0, err
+}
+
+func upgradeQuoteTable(drv dialect.Driver, table string) string {
+	if drv.Dialect() == dialect.MySQL {
+		return "`" + table + "`"
+	}
+	return table
+}
+
+// queryUpgradeCount 执行只返回一个整数的查询。
+func queryUpgradeCount(ctx context.Context, drv dialect.Driver, query string) (int64, error) {
+	var rows entsql.Rows
+	if err := drv.Query(ctx, query, []any{}, &rows); err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	var n int64
+	if rows.Next() {
+		if err := rows.Scan(&n); err != nil {
+			return 0, err
+		}
+	}
+	return n, rows.Err()
 }
 
 // queryUpgradeStrings 执行只返回一列字符串的查询。

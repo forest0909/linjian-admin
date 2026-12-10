@@ -66,7 +66,35 @@ func TestUpgradeDropTenantIDColumns_Postgres(t *testing.T) {
 	}
 	require.True(t, pgColumnExists(t, ctx, db, schema, "sys_positions", "tenant_id"))
 
+	// 旧库里的数据：一个属于已删除租户（tenant_id = 5）的角色；一个 tenant_id = 0、类型和作用域还是 TENANT 的角色。
+	_, err = db.ExecContext(ctx, "INSERT INTO sys_roles (name, code, type, tenant_id) VALUES ('遗留租户角色', 'PG_LEGACY_TENANT', 'SYSTEM', 5)")
+	require.NoError(t, err)
+	var tenantTypeRoleID uint32
+	require.NoError(t, db.QueryRowContext(ctx,
+		"INSERT INTO sys_roles (name, code, type, tenant_id) VALUES ('旧默认角色', 'PG_TENANT_TYPE', 'TENANT', 0) RETURNING id").Scan(&tenantTypeRoleID))
+	_, err = db.ExecContext(ctx,
+		"INSERT INTO sys_role_metadata (role_id, scope, custom_overrides) VALUES ($1, 'TENANT', '{}')", tenantTypeRoleID)
+	require.NoError(t, err)
+
 	helper := nopUpgradeLogger()
+
+	// 有 tenant_id 非 0 的行：步骤失败，报出表名和行数，什么都不删、不改、不记录。
+	err = RunPreMigrateSchemaUpgrades(ctx, drv, helper)
+	require.ErrorContains(t, err, "sys_roles=1")
+	require.ErrorContains(t, err, "docs/tenant_isolation.md")
+	require.NotContains(t, err.Error(), "sys_positions", "没有遗留行的表不应列出")
+	for _, table := range []string{"sys_positions", "sys_roles"} {
+		require.True(t, pgColumnExists(t, ctx, db, schema, table, "tenant_id"), "%s.tenant_id 应保留", table)
+	}
+	require.Equal(t, "TENANT", pgString(t, ctx, db, "SELECT type FROM sys_roles WHERE id = $1", tenantTypeRoleID), "失败时不应转换角色类型")
+	var recordedBefore int
+	require.NoError(t, db.QueryRowContext(ctx,
+		"SELECT COUNT(*) FROM sys_schema_upgrades WHERE version = 4").Scan(&recordedBefore))
+	require.Zero(t, recordedBefore, "失败的 v4 不应记录")
+
+	// 人工删掉遗留行后再启动：步骤成功。
+	_, err = db.ExecContext(ctx, "DELETE FROM sys_roles WHERE tenant_id = 5")
+	require.NoError(t, err)
 	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, helper))
 	require.NoError(t, client.Schema.Create(ctx))
 	// 再跑一次：已记录的步骤不会重复执行。
@@ -88,6 +116,10 @@ func TestUpgradeDropTenantIDColumns_Postgres(t *testing.T) {
 	require.NoError(t, db.QueryRowContext(ctx,
 		"SELECT COUNT(*) FROM sys_schema_upgrades WHERE version = 4").Scan(&recorded))
 	require.Equal(t, 1, recorded, "v4 只记录一次")
+
+	// TENANT 类型的角色转成 SYSTEM，元数据作用域转成 PLATFORM。
+	require.Equal(t, "SYSTEM", pgString(t, ctx, db, "SELECT type FROM sys_roles WHERE id = $1", tenantTypeRoleID))
+	require.Equal(t, "PLATFORM", pgString(t, ctx, db, "SELECT scope FROM sys_role_metadata WHERE role_id = $1", tenantTypeRoleID))
 
 	// 新唯一索引按 code 生效。
 	// 直接写行：只验证唯一索引，不依赖外键指向的组织单元是否存在。
@@ -119,4 +151,11 @@ func pgIndexDef(t *testing.T, ctx context.Context, db *sql.DB, schema, index str
 	}
 	require.NoError(t, err)
 	return def
+}
+
+func pgString(t *testing.T, ctx context.Context, db *sql.DB, query string, args ...any) string {
+	t.Helper()
+	var v string
+	require.NoError(t, db.QueryRowContext(ctx, query, args...).Scan(&v), query)
+	return v
 }
