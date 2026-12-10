@@ -570,6 +570,12 @@ func (r *userRepo) UpdateGuarded(ctx context.Context, req *identityV1.UpdateUser
 		return outcome, identityV1.ErrorBadRequest("id is required")
 	}
 
+	// 掩码在选分支之前校验，否则 allow_missing 的创建分支会静默忽略不存在的字段，更新分支的
+	// 校验错误又会被 mapUserWriteError 包成 500。password 不是 User 的字段，下面照旧从掩码里剔掉，这里不算它。
+	if err = entCrud.ValidateUpdateMask(req.Data, req.GetUpdateMask(), "password"); err != nil {
+		return outcome, err
+	}
+
 	// 如果不存在则创建
 	if req.GetAllowMissing() {
 		var existResp *identityV1.UserExistsResponse

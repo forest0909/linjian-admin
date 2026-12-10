@@ -4,11 +4,13 @@ import (
 	"context"
 	"testing"
 
+	kerrors "github.com/go-kratos/kratos/v2/errors"
 	"github.com/stretchr/testify/require"
 	paginationV1 "go-wind-admin/third_party/go-crud/api/gen/go/pagination/v1"
 	"go-wind-admin/third_party/go-utils/mapper"
 	"go-wind-admin/third_party/go-utils/trans"
 	bLogger "go-wind-admin/third_party/kratos-bootstrap/logger"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	identityV1 "go-wind-admin/api/gen/go/identity/service/v1"
 	permissionV1 "go-wind-admin/api/gen/go/permission/service/v1"
@@ -150,4 +152,35 @@ func TestUserRepoSqlite_List(t *testing.T) {
 			t.Fatalf("意外的 username: %q", item.GetUsername())
 		}
 	}
+}
+
+// TestUserRepoSqlite_Update_UnknownMaskField 掩码里有 User 上不存在的字段（旧客户端的 tenant_id）：返回 400，
+// 不改数据（以前被 mapUserWriteError 包成 500）；password 照旧由仓储自己剔掉，不算未知字段。
+func TestUserRepoSqlite_Update_UnknownMaskField(t *testing.T) {
+	repo := newUserRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	created, err := repo.Create(ctx, &identityV1.CreateUserRequest{
+		Data: &identityV1.User{Username: trans.Ptr("sqlite_badmask_user"), Nickname: trans.Ptr("原昵称")},
+	})
+	require.NoError(t, err)
+
+	err = repo.Update(ctx, &identityV1.UpdateUserRequest{
+		Id:         created.GetId(),
+		Data:       &identityV1.User{Nickname: trans.Ptr("不该写入")},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"nickname", "tenant_id"}},
+	})
+	require.Equal(t, 400, kerrors.Code(err), "掩码里的未知字段应返回 400：%v", err)
+	row, err := repo.entClient.Client().User.Get(ctx, created.GetId())
+	require.NoError(t, err)
+	require.Equal(t, "原昵称", *row.Nickname)
+
+	require.NoError(t, repo.Update(ctx, &identityV1.UpdateUserRequest{
+		Id:         created.GetId(),
+		Data:       &identityV1.User{Nickname: trans.Ptr("新昵称")},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"nickname", "password"}},
+	}), "password 在掩码里不应被当成未知字段")
+	row, err = repo.entClient.Client().User.Get(ctx, created.GetId())
+	require.NoError(t, err)
+	require.Equal(t, "新昵称", *row.Nickname)
 }

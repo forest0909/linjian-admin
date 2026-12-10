@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	kerrors "github.com/go-kratos/kratos/v2/errors"
 	"github.com/stretchr/testify/require"
 	paginationV1 "go-wind-admin/third_party/go-crud/api/gen/go/pagination/v1"
 	"go-wind-admin/third_party/go-utils/mapper"
@@ -333,6 +334,47 @@ func TestRoleRepoSqlite_Update(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "更新后角色名", *after.Name, "掩码内字段 name 应被更新")
 	require.Equal(t, fmt.Sprintf("ROLE_SQLITE_%d", 13001), *after.Code, "掩码外字段 code 应保持原值")
+}
+
+// TestRoleRepoSqlite_Update_UnknownMaskField 掩码里有 Role 上不存在的字段（旧客户端的 tenant_id）：
+// 更新已有角色和 allow_missing 的创建分支都返回 400，不改名、不换权限、不新建角色。
+func TestRoleRepoSqlite_Update_UnknownMaskField(t *testing.T) {
+	repo := newRoleRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	require.NoError(t, repo.Create(ctx, &permissionV1.CreateRoleRequest{
+		Data: &permissionV1.Role{
+			Name:   trans.Ptr("原角色名"),
+			Code:   trans.Ptr("ROLE_SQLITE_BADMASK"),
+			Status: permissionV1.Role_ON.Enum(),
+		},
+	}))
+	row, err := repo.entClient.Client().Role.Query().Only(ctx)
+	require.NoError(t, err)
+
+	err = repo.Update(ctx, &permissionV1.UpdateRoleRequest{
+		Id:         row.ID,
+		Data:       &permissionV1.Role{Name: trans.Ptr("不该写入"), Permissions: []uint32{1}},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"name", "permissions", "tenant_id"}},
+	})
+	require.Equal(t, 400, kerrors.Code(err), "已有角色：掩码里的未知字段应返回 400：%v", err)
+	after, err := repo.entClient.Client().Role.Get(ctx, row.ID)
+	require.NoError(t, err)
+	require.Equal(t, "原角色名", *after.Name, "被拒绝的请求不应改名")
+	n, err := repo.entClient.Client().RolePermission.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Zero(t, n, "被拒绝的请求不应写权限关联")
+
+	err = repo.Update(ctx, &permissionV1.UpdateRoleRequest{
+		Id:           row.ID + 100,
+		Data:         &permissionV1.Role{Name: trans.Ptr("新角色"), Code: trans.Ptr("ROLE_SQLITE_BADMASK_NEW")},
+		UpdateMask:   &fieldmaskpb.FieldMask{Paths: []string{"name", "tenantId"}},
+		AllowMissing: trans.Ptr(true),
+	})
+	require.Equal(t, 400, kerrors.Code(err), "allow_missing 创建分支：掩码里的未知字段应返回 400：%v", err)
+	n, err = repo.entClient.Client().Role.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n, "被拒绝的请求不应新建角色")
 }
 
 // TestRoleRepoSqlite_Delete 验证 RoleRepo.Delete 删除非保护角色后

@@ -28,3 +28,5 @@
 - 测试夹具 `entgo/ent`：`User` 去掉 tenant 字段，按 `generate.go` 重新生成（去掉 `--feature privacy`，夹具已没有隐私策略）。生成物里原本手加的 `CheckColumn` 挪到手写文件 `entgo/ent/check_column.go`，重新生成不会再覆盖。生成出的 `hook/` 目录没有调用方，和收编时一样不保留。
 
 2026-12-11：`entgo/repository.go` 的 Create/Update 系列遇到掩码里有消息上不存在的字段时，返回 400（reason `BAD_REQUEST`），以前原样返回普通错误，HTTP 层落成 500。客户端在掩码里带已删除的字段（例如 `tenant_id`）就会走到这里。回归测试：`app/admin/service/internal/data/position_repo_sqlite_test.go` 的 `TestPositionRepoSqlite_Update_StaleTenantIDField`。`viewer/system_context.go` 同日只改注释。
+
+2026-12-11：`entgo/repository.go` 新增 `ValidateUpdateMask(dto, mask, skipPaths...)`：按 UpdateOne/UpdateX 同一套规则检查更新掩码，有未知字段返回 400，不改 dto 和调用方的掩码。仓储在选 `allow_missing` 的创建分支之前调用它（创建分支不经过 UpdateOne/UpdateX；有的仓储还会把 UpdateOne 的错误包成 500）。`skipPaths` 留给仓储自己剔掉另行处理的路径（字典项 `i18n`、用户 `password`）。回归测试：`app/admin/service/internal/data` 的 `TestRoleRepoSqlite_Update_UnknownMaskField`、`TestDictEntryRepoSqlite_Update_UnknownMaskField`、`TestPositionRepoSqlite_Update_AllowMissingUnknownMaskField`、`TestUserRepoSqlite_Update_UnknownMaskField`。

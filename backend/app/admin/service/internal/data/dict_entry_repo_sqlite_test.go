@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	kerrors "github.com/go-kratos/kratos/v2/errors"
 	"github.com/stretchr/testify/require"
 	"go-wind-admin/third_party/go-utils/mapper"
 	"go-wind-admin/third_party/go-utils/trans"
@@ -411,4 +412,54 @@ func TestDictEntryRepoSqlite_ListByTypeCode(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Empty(t, resNone.Items, "不存在的类型编码应返回空列表")
+}
+
+// TestDictEntryRepoSqlite_Update_UnknownMaskField 掩码里有 DictEntry 上不存在的字段：更新已有字典项和
+// allow_missing 的创建分支都返回 400，表不变；i18n 这个虚拟字段照旧可用（见 TestDictEntryRepoSqlite_UpdateI18nReplace）。
+func TestDictEntryRepoSqlite_Update_UnknownMaskField(t *testing.T) {
+	entClient := enttest.NewEntClientForTest(t)
+	repo := newDictEntryRepoSqlite(t, entClient)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	parent, err := entClient.Client().DictType.Create().
+		SetNillableTypeCode(trans.Ptr("sqlite_de_badmask_type")).
+		SetNillableTypeName(trans.Ptr("父类型-坏掩码")).
+		Save(ctx)
+	require.NoError(t, err)
+	require.NoError(t, repo.Create(ctx, &dictV1.CreateDictEntryRequest{
+		Data: &dictV1.DictEntry{
+			TypeId:       &parent.ID,
+			EntryValue:   trans.Ptr("sqlite_de_badmask_value"),
+			NumericValue: trans.Ptr(int32(1)),
+		},
+	}))
+	row, err := entClient.Client().DictEntry.Query().Only(ctx)
+	require.NoError(t, err)
+
+	err = repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+		Id:         row.ID,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"numeric_value", "i18n", "tenant_id"}},
+		Data: &dictV1.DictEntry{
+			NumericValue: trans.Ptr(int32(99)),
+			I18N:         map[string]*dictV1.DictEntryI18N{"en-US": {EntryLabel: "不该写入"}},
+		},
+	})
+	require.Equal(t, 400, kerrors.Code(err), "已有字典项：掩码里的未知字段应返回 400：%v", err)
+	after, err := entClient.Client().DictEntry.Get(ctx, row.ID)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, *after.NumericValue, "被拒绝的请求不应改数据")
+	n, err := entClient.Client().DictEntryI18n.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Zero(t, n, "被拒绝的请求不应写翻译")
+
+	err = repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+		Id:           row.ID + 100,
+		UpdateMask:   &fieldmaskpb.FieldMask{Paths: []string{"entry_value", "tenantId"}},
+		AllowMissing: trans.Ptr(true),
+		Data:         &dictV1.DictEntry{TypeId: &parent.ID, EntryValue: trans.Ptr("sqlite_de_badmask_new")},
+	})
+	require.Equal(t, 400, kerrors.Code(err), "allow_missing 创建分支：掩码里的未知字段应返回 400：%v", err)
+	n, err = entClient.Client().DictEntry.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, n, "被拒绝的请求不应新建字典项")
 }

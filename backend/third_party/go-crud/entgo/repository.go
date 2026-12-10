@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -39,6 +41,31 @@ var errDtoNotProtoMessage = errors.New("entgo: dto must implement proto.Message"
 // 返回 400，不能落成 500。reason 用 BAD_REQUEST，前端已有它的译文。
 func invalidFieldMaskError(err error) error {
 	return kerrors.BadRequest("BAD_REQUEST", err.Error())
+}
+
+// ValidateUpdateMask 按 UpdateOne/UpdateX 同一套规则（规范化后逐条校验）检查更新掩码，
+// 掩码里有消息上不存在的字段时返回 400。不改 dto，也不改调用方的掩码。
+// 仓储在选 allow_missing 的创建分支之前调用它：创建分支不经过 UpdateOne/UpdateX，
+// 而且有的仓储会把 UpdateOne 的错误重新包成 500。
+// skipPaths 是仓储在调用 UpdateOne/UpdateX 之前自己从掩码里剔掉、另行处理的路径（不区分大小写），
+// 例如字典项的 i18n（规范化会把它改写成 i18_n）、用户的 password（不在 User 消息上）。
+func ValidateUpdateMask(dto proto.Message, updateMask *fieldmaskpb.FieldMask, skipPaths ...string) error {
+	if dto == nil || updateMask == nil {
+		return nil
+	}
+	mask := &fieldmaskpb.FieldMask{}
+	for _, p := range updateMask.GetPaths() {
+		if !slices.ContainsFunc(skipPaths, func(s string) bool { return strings.EqualFold(s, p) }) {
+			mask.Paths = append(mask.Paths, p)
+		}
+	}
+	field.NormalizeFieldMaskPaths(mask)
+	fieldmaskutil.NormalizeFieldMaskPaths(mask)
+	if err := fieldmaskutil.ValidateFieldMask(dto, mask); err != nil {
+		log.Error(context.Background(), fmt.Sprintf("invalid field mask [%v], error: %s", updateMask, err.Error()))
+		return invalidFieldMaskError(err)
+	}
+	return nil
 }
 
 // Repository Ent查询器

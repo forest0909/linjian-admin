@@ -241,6 +241,34 @@ func TestPositionRepoSqlite_Update_StaleTenantIDField(t *testing.T) {
 	require.Equal(t, "新名", *got.Name, "被拒绝的请求不应改动数据")
 }
 
+// TestPositionRepoSqlite_Update_AllowMissingUnknownMaskField allow_missing 的创建分支同样校验掩码：
+// 目标不存在、掩码里带已删除的 tenant_id 时返回 400，不新建岗位；掩码合法时照旧创建。
+func TestPositionRepoSqlite_Update_AllowMissingUnknownMaskField(t *testing.T) {
+	repo := newPositionRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	err := repo.Update(ctx, &identityV1.UpdatePositionRequest{
+		Id:           77,
+		Data:         &identityV1.Position{Name: trans.Ptr("不该新建"), Code: trans.Ptr("POS_AM_BADMASK")},
+		UpdateMask:   &fieldmaskpb.FieldMask{Paths: []string{"name", "tenant_id"}},
+		AllowMissing: trans.Ptr(true),
+	})
+	require.Equal(t, 400, kerrors.Code(err), "掩码里的未知字段应返回 400：%v", err)
+	n, err := repo.entClient.Client().Position.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Zero(t, n, "被拒绝的请求不应新建岗位")
+
+	require.NoError(t, repo.Update(ctx, &identityV1.UpdatePositionRequest{
+		Id:           77,
+		Data:         &identityV1.Position{Id: trans.Ptr(uint32(77)), Name: trans.Ptr("新建"), Code: trans.Ptr("POS_AM_OK")},
+		UpdateMask:   &fieldmaskpb.FieldMask{Paths: []string{"name", "code"}},
+		AllowMissing: trans.Ptr(true),
+	}))
+	got, err := repo.entClient.Client().Position.Get(ctx, 77)
+	require.NoError(t, err)
+	require.Equal(t, "新建", *got.Name)
+}
+
 // TestPositionRepoSqlite_TypeAllValuesLand 验证全部 6 个岗位类型枚举值
 // 经 typeConverter 的 ToEntity 转换后如实落库，并在读路径（Get）经
 // queryEnumsAndBackfill 如实回填。

@@ -185,6 +185,11 @@ func (r *DictTypeRepo) Update(ctx context.Context, req *dictV1.UpdateDictTypeReq
 		return dictV1.ErrorBadRequest("id is required")
 	}
 
+	// 掩码在选分支之前校验：allow_missing 的创建分支不用掩码，否则不存在的字段会被静默忽略。
+	if err := entCrud.ValidateUpdateMask(req.Data, req.GetUpdateMask()); err != nil {
+		return err
+	}
+
 	// 如果不存在则创建
 	if req.GetAllowMissing() {
 		var exist bool
