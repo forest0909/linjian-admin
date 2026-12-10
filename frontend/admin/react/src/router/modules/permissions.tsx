@@ -15,7 +15,7 @@ export const permissionRoutes: AppRouteObject[] = [
       icon: 'lucide:shield-check', // Iconify 格式
       order: 2002,
       keepAlive: true, // 保持组件状态
-      // permission: 'sys:platform_admin', // 平台管理员或租户管理员权限（开发阶段暂时注释）
+      // permission: 'sys:platform_admin', // 平台管理员权限（开发阶段暂时注释）
     },
     children: [
       {
@@ -62,7 +62,7 @@ export const permissionRoutes: AppRouteObject[] = [
           title: 'routes:roles',
           icon: 'lucide:shield-user', // Iconify 格式
           order: 4,
-          // permission: 'sys:platform_admin', // 平台管理员或租户管理员权限（开发阶段暂时注释）
+          // permission: 'sys:platform_admin', // 平台管理员权限（开发阶段暂时注释）
         },
       },
     ],

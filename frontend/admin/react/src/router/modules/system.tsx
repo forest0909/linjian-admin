@@ -14,7 +14,7 @@ export const systemRoutes: AppRouteObject[] = [
       icon: 'lucide:settings', // Iconify 格式
       order: 2005,
       keepAlive: true, // 保持组件状态
-      // permission: 'sys:platform_admin', // 平台管理员或租户管理员权限（开发阶段暂时注释）
+      // permission: 'sys:platform_admin', // 平台管理员权限（开发阶段暂时注释）
     },
     children: [
       {
@@ -36,7 +36,7 @@ export const systemRoutes: AppRouteObject[] = [
           title: 'routes:files',
           icon: 'lucide:file-search', // Iconify 格式
           order: 2,
-          // permission: 'sys:platform_admin', // 平台管理员或租户管理员权限（开发阶段暂时注释）
+          // permission: 'sys:platform_admin', // 平台管理员权限（开发阶段暂时注释）
         },
       },
       {
@@ -47,7 +47,7 @@ export const systemRoutes: AppRouteObject[] = [
           title: 'routes:tasks',
           icon: 'lucide:list-todo', // Iconify 格式
           order: 3,
-          // permission: 'sys:platform_admin', // 平台管理员或租户管理员权限（开发阶段暂时注释）
+          // permission: 'sys:platform_admin', // 平台管理员权限（开发阶段暂时注释）
         },
       },
       {

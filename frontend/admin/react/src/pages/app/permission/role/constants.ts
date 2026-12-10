@@ -126,7 +126,7 @@ export function buildPermissionTree(
 ): TreeNode[] {
   if (!groups || groups.length === 0) return [];
 
-  // 没有任何可选权限点的组不显示：租户只拿到自己能授的权限点，平台专属的组（如租户管理）会是空的
+  // 没有任何可选权限点的组不显示：操作人只拿到自己能授的权限点，其余组会是空的
   return groups.flatMap((group) => {
     // 子权限组（递归）
     const subGroups = buildPermissionTree(group.children || [], permissions, { translate, actionLabel });

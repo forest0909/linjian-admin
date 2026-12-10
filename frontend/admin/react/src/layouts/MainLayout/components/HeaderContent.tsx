@@ -461,7 +461,7 @@ export const HeaderContent = ({
     queryFn: async () => {
       const query = new PaginationQuery({
         paging: { page: 1, pageSize: 1 },
-        // recipient_user_id 必传：不传只靠租户过滤，会查到同租户其他用户的收件记录
+        // recipient_user_id 必传：不传会查到其他用户的收件记录
         formValues: { recipient_user_id: String(userInfo?.id), status: 'RECEIVED' },
       });
       return await fetchListUserInbox(query);

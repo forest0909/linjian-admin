@@ -35,7 +35,7 @@ const LIST_ROUTES = [
   '/permission/apis', '/permission/codes', '/permission/menus', '/permission/roles',
   '/system/access-keys', '/system/configs', '/system/dict', '/system/external-demo-contacts', '/system/files', '/system/languages',
   '/system/login-policies', '/system/monitor-alerts', '/system/online-sessions', '/system/scripts',
-  '/system/tasks', '/tenant/members', '/tenant/plans',
+  '/system/tasks',
 ];
 
 const redis = (args) =>

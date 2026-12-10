@@ -252,7 +252,7 @@ const InboxList = () => {
           columns={columns}
           params={{ userId }}
           request={async (params) => {
-            // 收件箱只看自己的：不传 recipient_user_id 会按租户过滤，列出其他用户的收件记录。
+            // 收件箱只看自己的：不传 recipient_user_id 会列出其他用户的收件记录。
             // userId 未就绪（静默恢复期 profile 拉取失败等半残会话）时绝不能发请求——
             // String(undefined) 会把字面量 "undefined" 当用户 ID 发出去，后端解析直接 500；
             // 先回空数据，等 userId 就位后由上方 params 变更自动触发重查。
@@ -299,7 +299,7 @@ const InboxList = () => {
           }}
           toolBarRender={() => [
             // 导出走 TableExportButton 自己的聚合查询，不经过表格 request 闭包，
-            // recipient_user_id 必须在这里再注一次，否则导出会拉到同租户其他用户的收件记录
+            // recipient_user_id 必须在这里再注一次，否则导出会拉到其他用户的收件记录
             ...(userId
               ? [
                   <TableExportButton
