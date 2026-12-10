@@ -88,7 +88,6 @@ func (s *PermissionService) init() {
 	if err := s.permissionRepo.AlignLinkSequences(ctx); err != nil {
 		s.log.Errorf(ctx, "权限关联表 id 序列对齐失败: %v", err)
 	}
-	// 旧库遗留的租户 / 套餐配置已由升级步骤 v1 在此之前清掉（data/schema_upgrade.go），同步不会再从遗留菜单派生权限点。
 	apiCount, _ := s.apiRepo.Count(ctx, nil)
 	menusCount, _ := s.menuRepo.Count(ctx, []func(s *sql.Selector){})
 	if apiCount.Count > 0 && menusCount > 0 {
