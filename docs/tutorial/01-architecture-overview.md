@@ -52,10 +52,10 @@ Service 层（internal/service/）
   │  业务逻辑薄层：从认证上下文取 operator、注入审计字段、委托 repo
   ▼
 Repo 层（internal/data/）
-  │  DTO↔entity 映射（CopierMapper + 字段转换器）；Update 走 FilterByFieldMask
+  │  DTO↔entity 映射（CopierMapper + 字段转换器）；Update 走 FilterByFieldMask；
+  │  数据范围谓词（用户、组织单元、日志、岗位）
   ▼
-ent 隐私层（internal/data/ent/，代码生成）
-  │  数据范围谓词（tenant_id 遗留谓词固定为 0）
+ent（internal/data/ent/，代码生成）
   ▼
 PostgreSQL / MySQL
   │
@@ -65,7 +65,7 @@ PostgreSQL / MySQL
 关键认知：
 
 - **service/repo 的 CRUD 骨架高度模式化**——第 4 章你会照着样例亲手写一遍；
-- **横切关注点不在业务代码里**：认证在中间件、行级隔离在 ent 隐私层、审计在中间件与 driver 包装器——业务代码"看不见"它们，但每条路径都在其覆盖下；
+- **横切关注点不在业务代码里**：认证在中间件、数据范围在 repo 层的统一谓词、审计在中间件与 driver 包装器——业务代码"看不见"它们，但每条路径都在其覆盖下；
 - **DTO 与 entity 是两套类型**：proto 生成的 DTO 只在 service/repo 边界出现，库里存的是 ent entity，映射靠显式注册的转换器（时间、枚举），漏注册就是静默零值。
 
 另有两条独立通道：
@@ -81,7 +81,7 @@ PostgreSQL / MySQL
 |---|---|---|---|
 | 认证 | JWT（access 内存 + refresh HttpOnly Cookie），登录口令应用层 AES 加密传输 | `pkg/middleware/auth`、`internal/service` 认证服务 | 第 5 章 |
 | 授权（接口级） | authz 引擎判定"该用户能否调该接口"，策略存 DB 可热更新 | `pkg/middleware/auth` 引擎接入 | 第 5 章 |
-| 数据范围 | 角色级行过滤（五档），令牌承载聚合结果 | ent 隐私层（逐表 opt-in） | [data_scope_design.md](../data_scope_design.md) |
+| 数据范围 | 角色级行过滤（五档），令牌承载聚合结果 | repo 层谓词（`data_scope_filter.go`） | [data_scope_design.md](../data_scope_design.md) |
 | 字段级权限 | 角色黑名单字段，服务端响应裁剪 + 前端隐藏 | service 层切面（当前仅 `user`）+ 三端 access store | [frontend_authority.md](../frontend_authority.md) |
 | 审计日志 | 登录日志与操作日志 | `pkg/middleware/logging` | [audit-log-producer-design.md](../audit-log-producer-design.md) |
 | 异步任务 | asynq 调度（cron/周期），Redis 队列 | `internal/service` 任务服务 | [task_system.md](../task_system.md) |
@@ -107,7 +107,7 @@ PostgreSQL / MySQL
 ## 5. 本章小结
 
 - 三前端共用一套 proto 契约生成的客户端，后端是唯一事实源；
-- 请求路径：前端代理 → transport 中间件（认证/审计）→ service → repo → ent 隐私层 → DB；
+- 请求路径：前端代理 → transport 中间件（认证/审计）→ service → repo → ent → DB；
 - 横切系统与业务代码解耦，但每一层都有明确职责，动对应层前读对应参考文档；
 - 先分清生成物与手写物，再动手改代码。
 

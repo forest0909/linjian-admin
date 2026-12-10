@@ -67,7 +67,7 @@ Demo 用的数据源名固定是 `demo`。没配 `demo` 时页面的每个接口
 
 - **外部资源的 id 在 proto 里一律用 `string`**：外部主键是什么类型由客户决定（整数、UUID、编码）。Demo 的 id 由应用生成 UUID，列类型 `VARCHAR(36)` 三种库通用。
 - **金额等定点数用 `string`**，不用 `double`。读写都是十进制字符串原样过，不经过 float。
-- 没有 `created_by` 这类审计字段，也不要 `tenant_id`：外部表里有什么列，proto 就映射什么列。
+- 没有 `created_by` 这类审计字段：外部表里有什么列，proto 就映射什么列。
 - 请求体仍按本仓 CRUD 规范：`Create` / `Update` 包 `{ data: {...} }`，`Update` 带 `update_mask`，`List` 收 `pagination.PagingRequest`。Demo 的删除是单条 `DELETE /{id}`。
 - 错误 reason 复用 `external.service.v1.ExternalErrorReason`，不用再写新的错误 proto。
 - 新领域目录要在 `api/buf.gen.yaml` 加 `go_package` 覆盖（Demo 是 `external/service/v1` → `externalpb`）。之后 `make api && make openapi && make ts`。
@@ -198,7 +198,7 @@ MySQL 的 `TIMESTAMP` 列会按会话时区换算，接这种列时让客户确�
 
 ## 数据权限与审计
 
-- **数据权限范围不适用于外部数据**：角色上的「本部门 / 仅本人」等数据范围只过滤主库里挂了 `TenantAndDataScopePolicy` 的 ent 表。外部表没有本系统的组织和创建人概念，能看到某个外部模块的用户看到的是全部数据，只靠菜单 / 接口权限控制能不能进。确实要按行限制时，在 repo 里按业务列自己加条件，并在模块文档写明。
+- **数据权限范围不适用于外部数据**：角色上的「本部门 / 仅本人」等数据范围只过滤主库里接了数据范围谓词的几张表（见 `docs/data_scope_design.md` 第 4 节）。外部表没有本系统的组织和创建人概念，能看到某个外部模块的用户看到的是全部数据，只靠菜单 / 接口权限控制能不能进。确实要按行限制时，在 repo 里按业务列自己加条件，并在模块文档写明。
 - **操作审计照常**：API 层的审计中间件按接口记录所有非 GET 请求，外部源的增改删也进操作日志。路径里的 UUID 会记成资源 ID（纯数字和 UUID 才识别，客户自定的编码形态的 ID 不进资源 ID 字段）。
 
 ## 错误

@@ -27,6 +27,29 @@
   避免"骨架→真卡"切换时跳形；圆角阶梯保持外 > 内（卡片 12 > 输入 8 > 按钮 6 > 表格面 6）。
 - 侧栏折叠动效收成一条 240ms 时钟（react）：原先四项参与属性各自时长不同，图标位移 100ms 就
   走完、面板还在动 300ms，读起来"生硬"。路由切换入场过渡与点击波纹同时接回。
+- 在管理页新建角色不传类型时，角色类型默认为 `SYSTEM`（以前是 `TENANT`，这样建出的角色不能分配给用户）；
+  角色元数据的作用域默认为 `PLATFORM`。
+- 更新掩码里写了消息上不存在的字段时返回 400（reason `BAD_REQUEST`），以前是 500。
+
+### 移除
+
+- 租户层整体删除（后端、接口、管理端）：
+  - 数据层：26 张表删除 `tenant_id` 列，联合唯一索引 `(tenant_id, …)` 改为不含租户的唯一索引；ent 不再有
+    租户隐私规则。岗位的数据范围改为和用户、组织单元一样在仓储层过滤：范围不合法时返回 403（以前 500），
+    UNIT 类单元集为空且没有 SELF 时返回空列表。
+  - 身份链路：令牌不再写 `tid` 声明，viewer 不再携带租户；Casbin 不分域；收编的 go-crud 删除租户 mixin、
+    隐私规则、拦截器和 `EnforceTenant` 等设施。
+  - 接口：27 个 proto 消息删除 `tenant_id` 字段（编号和名称保留为 `reserved`）；角色类型和角色作用域删除
+    `TENANT` 取值。重新生成 Go、OpenAPI、React 客户端。
+  - 演示数据 SQL 去掉 `tenant_id` 列。
+- 升级已有数据库（详见 `docs/tenant_isolation.md`）：
+  - 启动时新增的升级步骤 v4 `drop_tenant_id_columns` 在自动迁移之前删除 `tenant_id` 列和含它的索引；
+    原来的 v1、v2 两个租户清理步骤删除，版本号不再使用。
+  - 只靠 `tenant_id` 区分的重复行会让新唯一索引建不起来，服务启动失败。升级前先清理。
+  - `TENANT` 类型的角色升级前执行 `UPDATE sys_roles SET type = 'SYSTEM' WHERE type = 'TENANT'` 和
+    `UPDATE sys_role_metadata SET scope = 'PLATFORM' WHERE scope = 'TENANT'`。MySQL 不改会让自动迁移失败。
+  - 升级前签发、带 `tid` 的令牌照常可用，`tid` 被忽略；Redis 里的令牌和会话原样可用，用户不需要重新登录。
+  - 还在请求体里带 `tenantId` 的客户端：字段被忽略；更新掩码里写 `tenant_id` 返回 400。
 
 ### 修复
 

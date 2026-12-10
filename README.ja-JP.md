@@ -30,9 +30,9 @@
 - **ファイルストレージを選択**：MinIO またはローカルディスク。デプロイごとに設定で選ぶ
 ### このツリーの位置づけ
 
-**単一テナントの管理端：Go バックエンド + React フロントエンド。**
+**管理端：Go バックエンド + React フロントエンド。**
 
-各テーブルの `tenant_id` 列は常に 0 で、新しいモジュールは扱わなくてよい。API 認可は Casbin。
+顧客ごとに 1 セットずつデプロイする。API 認可は Casbin。
 
 依存は `backend/third_party/`。ライセンスは [THIRD_PARTY_LICENSES](./THIRD_PARTY_LICENSES)。コマンドは [AGENTS.md](./AGENTS.md)。
 

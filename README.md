@@ -30,9 +30,9 @@
 - **文件存储二选一**：MinIO 或本地磁盘，每个部署按配置选择
 ### 本仓库的定位
 
-**单租户管理端：Go 后端 + React 前端。**
+**管理端：Go 后端 + React 前端。**
 
-各表的 `tenant_id` 列值固定为 0，新模块不用管它。接口鉴权是 Casbin。
+每个客户单独部署一套。接口鉴权是 Casbin。
 
 依赖在 `backend/third_party/`，许可证见 [THIRD_PARTY_LICENSES](./THIRD_PARTY_LICENSES)。命令见 [AGENTS.md](./AGENTS.md)。
 

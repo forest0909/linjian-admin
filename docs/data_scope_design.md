@@ -1,6 +1,6 @@
 # 数据权限范围（角色级 Data Scope）设计文档
 
-> V1 已落地并完成端到端验证（2026-09-11）；2026-11 起覆盖用户、组织单元、登录/操作日志。
+> V1 已落地并完成端到端验证（2026-09-11）；覆盖用户、组织单元、登录/操作日志、岗位。
 > 本文档是数据权限的唯一权威说明：五档语义、多角色聚合、执行层接入、运维注意与边界。
 
 ## 1. 概述
@@ -14,9 +14,9 @@
 | 机制 | 管什么 | 层 |
 | --- | --- | --- |
 | authz 引擎（casbin/opa） | 用户能否调用某个**接口/操作** | HTTP 中间件 + 策略引擎 |
-| **数据范围（本文）** | 能看到哪些**业务行** | 仓储层谓词（用户/组织/日志）+ ent 查询隐私规则（业务表逐表 opt-in） |
+| **数据范围（本文）** | 能看到哪些**业务行** | 仓储层谓词（用户/组织单元/日志/岗位） |
 
-两者正交叠加：先过 authz（接口级），再过数据范围（行级组织/个人）。`tenant_id` 列是遗留设施，值固定为 0，见 [tenant_isolation.md](./tenant_isolation.md)。
+两者正交叠加：先过 authz（接口级），再过数据范围（行级组织/个人）。
 
 ## 2. 五档语义
 
@@ -34,22 +34,22 @@
 存储：
 
 - `sys_roles.data_scope` 枚举列，默认 `ALL`（存量行迁移时回填 ALL，上线零行为变化）；
-- `sys_role_org_units`（role_id + org_unit_id，租户内唯一）承载 SELECTED_UNITS 的自定义单元集，
-  由 `RoleOrgUnitRepo` 维护（写入时校验单元与本角色同租户，跨租户注入 400 拒绝）。
+- `sys_role_org_units`（role_id + org_unit_id 唯一）承载 SELECTED_UNITS 的自定义单元集，
+  由 `RoleOrgUnitRepo` 维护（写入时校验单元都存在，有不存在的单元返回 400）。
 
 ## 3. 登录聚合与令牌承载
 
 登录/刷新令牌时（`AuthenticationService.aggregateDataScopes`）把用户全部角色的档位聚合：
 
-1. **平台管理员**：令牌 `is_platform_admin` 为真时整体 `[ALL]`。该标志由 `fillAdminFlags` 在聚合之前按角色码 `platform:admin` 置位。`tenant_id == 0` 不再短路。单租户下普通用户的租户也是 0，按自己角色的 `data_scope` 聚合。
+1. **平台管理员**：令牌 `is_platform_admin` 为真时整体 `[ALL]`。该标志由 `fillAdminFlags` 在聚合之前按角色码 `platform:admin` 置位。普通用户按自己角色的 `data_scope` 聚合。
 2. 任一角色 `ALL` → 整体 `[ALL]`（主导）。
 3. 其余取**活动类型并集**：`SELF` 与 `UNIT_*` 可共存；`UNIT_ONLY`/`UNIT_AND_CHILD`/`SELECTED_UNITS`
    的单元目标集为各角色贡献的**并集**（本部门取用户所属单元；及以下再做 path 前缀展开；
-   自定义取各角色配置集，全部按令牌租户过滤——登录上下文绕过租户隐私层，显式租户谓词是唯一防线）。
+   自定义取各角色配置集）。
 4. **退化**（fail-closed，宁可拒绝不可放行）：
    - 单元目标集超过 256（`maxDataScopeUnitIds`，防令牌膨胀）→ 整体 `[UNSPECIFIED]` + error 日志；
    - 无任何有效活动类型（含 UNIT 类目标集为空）→ `[UNSPECIFIED]` + error 日志；
-   - `[UNSPECIFIED]` 在 viewer 构建侧剔除为空集，库规则按 "no data scope defined" 拒绝。
+   - `[UNSPECIFIED]` 在 viewer 构建侧剔除为空集，仓储层按 403 拒绝。
 
 令牌承载（`UserTokenPayload` / `OperatorMetadata` 同构）：
 
@@ -77,7 +77,7 @@ UNIT 类目标集（本部门 / 及以下 / 自定义，及以下在登录时已
 | 用户 `sys_users` | 列表、计数、详情、修改、删除、重置密码 | 至少属于单元集中一个单元的用户（按 `sys_user_org_units`） | 只有本人 | 仓储层 |
 | 组织单元 `sys_org_units` | 列表（树）、计数、详情、修改、删除 | 单元集内的单元 | 本人所属单元 | 仓储层 |
 | 登录日志、操作日志 | 列表、详情 | 操作人 `user_id` 属于上面的"可见用户" | 只有本人的日志 | 仓储层 |
-| 岗位 `sys_positions` | 全部查询 | `org_unit_id` 在单元集内 | `created_by` = 本人 | ent 查询策略 |
+| 岗位 `sys_positions` | 列表、计数、详情 | `org_unit_id` 在单元集内 | `created_by` = 本人 | 仓储层 |
 
 细节：
 
@@ -99,9 +99,9 @@ UNIT 类目标集（本部门 / 及以下 / 自定义，及以下在登录时已
 - 缺 viewer、无档位（含 `[UNSPECIFIED]` 剔空）、显式 NONE：403 拒绝（fail-closed）。
 - 日志导出只对平台管理员开放，平台管理员恒为 ALL，所以导出不需要另做过滤。
 
-### 4.2 用户、组织单元、日志：仓储层谓词
+### 4.2 仓储层谓词
 
-这几张表**不挂** ent 隐私策略：登录、刷新令牌、站内信广播（遍历全部用户）、组织子树
+过滤放在仓储层，不放在 ent schema 上：登录、刷新令牌、站内信广播（遍历全部用户）、组织子树
 路径维护和级联删除、关联名称回填都要读全量，挂在 schema 上会把这些内部流程一起收窄。
 
 做法（`internal/data/data_scope_filter.go`）：
@@ -111,32 +111,22 @@ UNIT 类目标集（本部门 / 及以下 / 自定义，及以下在登录时已
   - 用户：`id = uid`（仅 SELF）`OR id IN (SELECT user_id FROM sys_user_org_units WHERE org_unit_id IN 单元集)`；
   - 组织单元：`id IN 单元集 OR id IN (SELECT org_unit_id FROM sys_user_org_units WHERE user_id = uid)`（后者仅 SELF）；
   - 日志：`user_id = uid`（仅 SELF）`OR user_id IN (SELECT user_id FROM sys_user_org_units WHERE org_unit_id IN 单元集)`；
-  - 三者都没有候选谓词时注入恒假条件；
+  - 岗位：`org_unit_id IN 单元集 OR created_by = uid`（后者仅 SELF）；
+  - 都没有候选谓词时注入恒假条件；
 - 没标记的 ctx、系统上下文、ALL 都不加谓词。
 
 子查询走既有索引 `idx_uou_org_unit_id` / `idx_uou_user_id`，日志表 `user_id` 也有索引，没有改表结构。
 
-测试：`data/data_scope_filter_sqlite_test.go`（单元 × 用户 × 创建人矩阵，三张表），
+岗位只过滤读：`PositionService` 的 List、Count、Get 包 `WithDataScope`。修改和删除按 id 直接写，
+不检查数据范围。用户列表回填岗位名、删除组织单元前统计子树下的岗位数，都读全量。
+
+新表接入：实体要有 `org_unit_id`（加索引）和 `created_by` 两列；在 `data_scope_filter.go` 加一个
+谓词函数，仓储的读方法调用它；service 在对外接口入口包 `WithDataScope`。
+
+测试：`data/data_scope_filter_sqlite_test.go`（单元 × 用户 × 创建人矩阵），
+`data/position_data_scope_sqlite_test.go`（岗位），
 `service/data_scope_byid_sqlite_test.go`（用户、组织单元按 id 越界 404，子树含越界后代删除 403，
 `allow_missing` 创建与越界 404，日志接口过滤）。
-
-### 4.3 业务表：ent 查询策略（逐表 opt-in）
-
-- 核心规则：go-crud `rule.PermissionRule` —— 系统上下文放行；缺 Viewer 拒绝；
-  无 scope / 显式 None 拒绝；ALL 放行；SELF 注入 `created_by = uid`；UNIT 注入
-  `org_unit_id IN (targets)`；多 scope 以 OR 并集。`tenant_id == 0` 不再跳过这条规则。
-- 挂载方式：`schema/data_scope_guard.go` 提供 `DataScopeQueryPolicy`（仅查询侧）
-  与组合策略 `TenantAndDataScopePolicy`（租户变更防护 + 数据范围查询过滤）。
-- 现有接入：`sys_positions`（岗位），守卫矩阵单测见 `ent/data_scope_guard_test.go`。
-- 和 4.2 不同，策略对**该表的所有查询**生效，不需要 ctx 标记。
-
-新表接入步骤：
-
-1. 实体同时具备 `created_by`（`mixin.OperatorID{}`）与 `org_unit_id` 两列，`org_unit_id` 加索引——
-   缺列会在谓词注入时报运行时错误，`make ent` 不会提示；
-2. 实体 `Policy()` 返回 `&TenantAndDataScopePolicy{}`（参照 `schema/position.go`）；
-3. `make ent` 重新生成，补守卫单测（参照 `data_scope_guard_test.go` 的 (单元×创建人) 矩阵）；
-4. 策略只过滤查询。按 id 修改/删除要在 service 里先 `Get` 一次（`Get` 受策略过滤，越界 404）。
 
 ## 5. 组织单元物化路径（path 列）约定
 
@@ -211,5 +201,5 @@ from sys_org_units p where c.parent_id = p.id and c.path <> p.path || c.id || '/
   为遗留字段，无存储无链路，已注释标记，接入前需完整设计）；
 - 字段级权限与数据范围联动；authz 引擎联动；令牌内容对前端透出；
 - 新建时的范围校验：新建用户/组织单元时不检查所选单元或父单元是否在范围内；
-- 业务表 opt-in 策略的变更侧过滤（见 4.3 第 4 步，靠 service 先 Get）；
+- 岗位修改、删除的数据范围检查；
 - 未接入的其余表（角色、菜单、字典等）不受数据范围限制。

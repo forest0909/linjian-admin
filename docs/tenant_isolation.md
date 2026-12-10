@@ -1,54 +1,57 @@
-# tenant_id：遗留的底层列（固定为 0）
+# 租户层删除说明和旧库升级
 
-本仓库是单租户管理端。租户、套餐、配额、用量、租户闸门、租户管理员授权、模板角色、
-登录租户编号都已删除（2026-11）。**新模块不需要做任何租户处理。**
+2026-12 起，本仓库没有租户概念：表上没有 `tenant_id` 列，ent 没有租户隐私规则，令牌没有 `tid` 声明，
+Casbin 不分域，接口里没有 `tenantId` 字段，角色类型和角色作用域也没有 `TENANT` 取值。新模块照常写，
+不需要考虑租户。
 
-## 还留着什么
+这一页只给已有数据库升级用。全新的库不用看。
 
-下面这些是底层设施，值恒为 0，不要在业务代码里读写或分支：
+## 启动时自动做的事
 
-| 位置 | 说明 |
+服务启动时，在 `Schema.Create`（ent 自动迁移）之前执行升级步骤 v4 `drop_tenant_id_columns`
+（`backend/app/admin/service/internal/data/schema_upgrade.go`）。它和其他升级步骤一样在启动锁里运行，
+执行记录写进 `sys_schema_upgrades`，只执行一次。
+
+| 数据库 | 做法 |
 |---|---|
-| 业务表的 `tenant_id` 列 | `mixin.TenantID[uint32]{}` 注入，默认 0。新表照抄现有 schema 即可，不用写任何租户逻辑 |
-| ent 租户隐私规则 | go-crud `rule.TenantPrivacy` 与仓内 `schema/tenant_mutation_guard.go`。viewer 租户为 0 时就是平台上下文，不加租户谓词 |
-| viewer 的租户字段、JWT `tid` 声明、Casbin 域 | 都是 0。角色策略按角色所属租户装进 Casbin 域，域固定为 `"0"` |
-| 登录 | 凭证和用户行都按 `tenant_id = 0` 查，旧库里 `tenant_id > 0` 的账号登录不了 |
+| PostgreSQL | 对每张原来带租户列的表执行 `ALTER TABLE IF EXISTS … DROP COLUMN IF EXISTS tenant_id`。含这一列的索引和约束由 PostgreSQL 一并删除 |
+| MySQL | 先从 `information_schema.STATISTICS` 找出所有含 `tenant_id` 的索引并删除，再在列存在时删列 |
+| SQLite | 只用于全新的测试库。列不存在时什么都不做；列存在就报错，提示重建库 |
 
-`third_party/go-crud` 里的租户设施没有改动。
+删完列以后，`Schema.Create` 按新 schema 建索引。原来的 `(tenant_id, code)` 这类联合唯一索引变成单列
+唯一索引，例如 `sys_positions.code`、`sys_roles.code`、`sys_users.email`。
 
-## 旧库升级
+## 升级前要手工处理的数据
 
-升级步骤 v1 `purge_legacy_tenant_config`（`backend/app/admin/service/internal/data/schema_upgrade.go`，
-实现在同目录 `legacy_tenant_cleanup.go`）在启动期权限点同步之前执行一次，删掉这些配置行：
-
-- `/tenant` 菜单整棵子树，以及组件在 `app/tenant/` 下的页面，连同它们的权限点-菜单关联；
-- 租户和套餐的权限点：`sys:tenant_manager`、`sys:manage_tenants`，以及资源段为
-  `tenant`、`member`、`plan`、`plan-quota`、`plan-module`、`my-tenant-usage`、`tenant-branding`
-  的权限点，连同角色授权、接口关联、菜单关联；
-- 租户管理员模板角色 `template:tenant:manager`；
-- 「租户管理」权限组（组下还有别的权限点时保留）。
-
-已删除接口在 `sys_apis` 里的行由启动期接口同步自动删除。`sys_tenants`、`sys_plans`、
-`sys_plan_modules`、`sys_plan_quotas` 四张表由升级步骤 v2 `drop_legacy_tenant_tables` 删除（删除前日志里打出表名）。
-`sys_apis.business_module`、`sys_menus.module` 两列不再被程序读写，留在库里无害。
-
-### tenant_id > 0 的业务数据（不自动删除）
-
-旧库里各租户的用户、角色、组织、日志等行不会自动删除。它们登录不了，但平台管理员在列表页
-仍能看到。确认不再需要后，按下面的方式手工清理（先备份；PostgreSQL 写法，MySQL 同理）：
+**只靠 tenant_id 区分的重复行。** 如果旧库里有两行除了 `tenant_id` 其他唯一键都相同（例如两个租户下
+code 相同的岗位或角色），建新唯一索引会失败，服务启动报数据库自己的唯一约束错误。升级前先查出这类行，
+删掉或改掉其中一行。可以用这样的语句检查每个带唯一索引的表：
 
 ```sql
--- 先看有哪些
-SELECT tenant_id, count(*) FROM sys_users WHERE tenant_id > 0 GROUP BY tenant_id;
-
--- 每张带 tenant_id 的业务表各删一次，例如：
-DELETE FROM sys_user_credentials WHERE tenant_id > 0;
-DELETE FROM sys_user_roles WHERE tenant_id > 0;
-DELETE FROM sys_users WHERE tenant_id > 0;
-DELETE FROM sys_role_permissions WHERE tenant_id > 0;
-DELETE FROM sys_role_metadata WHERE tenant_id > 0;
-DELETE FROM sys_roles WHERE tenant_id > 0;
--- 其余带 tenant_id 的表：sys_org_units、sys_positions、sys_memberships*、sys_user_org_units、
--- sys_user_positions、sys_role_org_units、sys_role_field_permissions、sys_dict_*、files、
--- internal_message*、sys_login_audit_logs、sys_operation_audit_logs、sys_tasks
+SELECT code, COUNT(*) FROM sys_roles GROUP BY code HAVING COUNT(*) > 1;
 ```
+
+**`TENANT` 类型的角色。** 以前在管理页新建角色不传类型，落库为 `TENANT`；现在默认是 `SYSTEM`，
+只有 `SYSTEM` 角色能分配给用户。旧行不会自动改：
+
+- PostgreSQL 上这些行还在，接口读出来 `type` 为空，分配给用户时被拒绝。
+- MySQL 上 `type` 和 `scope` 是 ENUM 列，自动迁移收窄取值时会因为这些行失败。
+
+升级前执行：
+
+```sql
+UPDATE sys_roles SET type = 'SYSTEM' WHERE type = 'TENANT';
+UPDATE sys_role_metadata SET scope = 'PLATFORM' WHERE scope = 'TENANT';
+```
+
+## 升级前签发的令牌和缓存
+
+- 升级前签发、带 `tid` 声明的 access token 照常可用，`tid` 被忽略。用户不需要重新登录。
+- Redis 里的令牌、吊销版本、在线会话索引的 key 里没有租户段，原样可用。会话元数据里多出的 `tenantId`
+  解码时忽略。
+- 升级前入队、payload 带 `tenant_id` 的广播任务照常执行，多出的字段被忽略。
+
+## 还在发 tenantId 的客户端
+
+- 请求体里的 `tenantId` 被丢弃（HTTP 层的 JSON 解码忽略未知字段），请求照常处理。
+- 更新掩码里写了 `tenant_id` 的请求返回 400（reason `BAD_REQUEST`），不改数据。

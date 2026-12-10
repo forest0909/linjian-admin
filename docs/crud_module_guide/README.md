@@ -25,7 +25,7 @@ Before writing anything, ask the requester (batch all of them into one round) fo
 1. **Entity name** in three forms: PascalCase (`Product`), snake_case (`product`), and Chinese label (`商品`).
 2. **Core fields** — a list of `{name, type, enum?, required?}`. Distinguish business fields from the audit fields (created_by/updated_by/deleted_by + timestamps) which are added automatically by Ent mixins and need not be listed.
 3. **Functional domain** — does it belong to an existing domain (`permission`, `dict`, `identity`, `opm`, `system`, `log`, …) or is it a brand-new domain? This decides whether you edit an existing proto package / route file or create a new one.
-4. **Module shape** — plain CRUD, tree (parent_id), or master-detail (two linked tables like dict_type+dict_entry). Modules need no tenant handling: `tenant_id` is a legacy column fixed at 0. Plain CRUD is the default; the other shapes extend the chapter templates.
+4. **Module shape** — plain CRUD, tree (parent_id), or master-detail (two linked tables like dict_type+dict_entry). Plain CRUD is the default; the other shapes extend the chapter templates.
 
 Only proceed once you have these answers.
 

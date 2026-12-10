@@ -49,7 +49,7 @@
 | `task_payload` | JSON 字符串载荷，装载时 `json.Unmarshal` 到 handler 注册的载荷结构（nil 兜底为空对象，asynq 拒绝 nil message） |
 | `task_options` | JSON，映射 asynq 选项：`max_retry`→MaxRetry、`timeout`/`deadline`/`process_in`/`process_at`→对应 asynq 同名项、`unique_ttl`→Unique、`retention`→Retention、`group`/`task_id`→Group/TaskID |
 | `enable` | 启停位：false 的任务只落库不进调度器；Create/Update 后按当前值决定是否装载 |
-| `tenant_id` / 审计列 | mixin 装配（`tenant_id` 为遗留列，固定 0，见 [tenant_isolation.md](./tenant_isolation.md)） |
+| 审计列 | mixin 装配 |
 
 ## 4. 调度生命周期（TaskService）
 
