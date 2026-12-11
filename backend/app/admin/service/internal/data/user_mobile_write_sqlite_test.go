@@ -46,7 +46,7 @@ func newMobileWriteEnv(t *testing.T) *mobileWriteEnv {
 		client:    entClient.Client(),
 		entClient: entClient,
 		users: NewUserRepo(boot, entClient,
-			NewUserRoleRepo(boot, entClient), NewUserOrgUnitRepo(boot, entClient), NewUserPositionRepo(boot, entClient), nil),
+			NewUserRoleRepo(boot, entClient), NewUserOrgUnitRepo(boot, entClient), NewUserPositionRepo(boot, entClient)),
 		creds: NewUserCredentialRepoForTest(entClient, password.NewBCryptCrypto(), NewConfigRepoForTest(entClient, rdb)),
 	}
 }

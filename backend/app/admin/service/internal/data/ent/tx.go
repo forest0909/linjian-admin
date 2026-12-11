@@ -34,14 +34,6 @@ type Tx struct {
 	Language *LanguageClient
 	// LoginAuditLog is the client for interacting with the LoginAuditLog builders.
 	LoginAuditLog *LoginAuditLogClient
-	// Membership is the client for interacting with the Membership builders.
-	Membership *MembershipClient
-	// MembershipOrgUnit is the client for interacting with the MembershipOrgUnit builders.
-	MembershipOrgUnit *MembershipOrgUnitClient
-	// MembershipPosition is the client for interacting with the MembershipPosition builders.
-	MembershipPosition *MembershipPositionClient
-	// MembershipRole is the client for interacting with the MembershipRole builders.
-	MembershipRole *MembershipRoleClient
 	// Menu is the client for interacting with the Menu builders.
 	Menu *MenuClient
 	// OperationAuditLog is the client for interacting with the OperationAuditLog builders.
@@ -225,10 +217,6 @@ func (tx *Tx) init() {
 	tx.InternalMessageRecipient = NewInternalMessageRecipientClient(tx.config)
 	tx.Language = NewLanguageClient(tx.config)
 	tx.LoginAuditLog = NewLoginAuditLogClient(tx.config)
-	tx.Membership = NewMembershipClient(tx.config)
-	tx.MembershipOrgUnit = NewMembershipOrgUnitClient(tx.config)
-	tx.MembershipPosition = NewMembershipPositionClient(tx.config)
-	tx.MembershipRole = NewMembershipRoleClient(tx.config)
 	tx.Menu = NewMenuClient(tx.config)
 	tx.OperationAuditLog = NewOperationAuditLogClient(tx.config)
 	tx.OrgUnit = NewOrgUnitClient(tx.config)

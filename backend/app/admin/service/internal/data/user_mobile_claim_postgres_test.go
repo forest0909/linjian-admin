@@ -49,7 +49,7 @@ func TestClaimMobile_ConcurrentUsersOnPostgres(t *testing.T) {
 
 	boot := bootstrap.NewContextWithParam(context.Background(), nil, nil, bLogger.NopLogger())
 	users := NewUserRepo(boot, entClient,
-		NewUserRoleRepo(boot, entClient), NewUserOrgUnitRepo(boot, entClient), NewUserPositionRepo(boot, entClient), nil)
+		NewUserRoleRepo(boot, entClient), NewUserOrgUnitRepo(boot, entClient), NewUserPositionRepo(boot, entClient))
 	creds := NewUserCredentialRepoForTest(entClient, password.NewBCryptCrypto(), nil)
 
 	const rounds = 30

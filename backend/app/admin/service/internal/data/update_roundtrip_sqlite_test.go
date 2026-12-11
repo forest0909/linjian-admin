@@ -284,7 +284,7 @@ func TestRepoUpdateRoundTrip(t *testing.T) {
 	recipientRepo := NewInternalMessageRecipientRepoForTest(entClient)
 	credentialRepo := NewUserCredentialRepoForTest(entClient, password.NewBCryptCrypto(), configRepo)
 	userRepo := NewUserRepo(boot, entClient,
-		NewUserRoleRepo(boot, entClient), NewUserOrgUnitRepo(boot, entClient), NewUserPositionRepo(boot, entClient), nil)
+		NewUserRoleRepo(boot, entClient), NewUserOrgUnitRepo(boot, entClient), NewUserPositionRepo(boot, entClient))
 
 	menuParent := cli.Menu.Create().SetName("rt_parent").SetPath("/rt_parent").SaveX(ctx).ID
 	groupParent := cli.PermissionGroup.Create().SetName("rt_parent").SetModule("rt_parent").SaveX(ctx).ID

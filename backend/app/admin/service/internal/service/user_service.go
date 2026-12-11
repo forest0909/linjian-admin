@@ -42,8 +42,6 @@ type UserService struct {
 	positionRepo *data.PositionRepo
 	orgUnitRepo  *data.OrgUnitRepo
 
-	membershipRepo *data.MembershipRepo
-
 	authenticator *data.Authenticator
 }
 
@@ -54,7 +52,6 @@ func NewUserService(
 	userCredentialRepo *data.UserCredentialRepo,
 	positionRepo *data.PositionRepo,
 	orgUnitRepo *data.OrgUnitRepo,
-	membershipRepo *data.MembershipRepo,
 	authenticator *data.Authenticator,
 ) *UserService {
 	svc := &UserService{
@@ -64,7 +61,6 @@ func NewUserService(
 		userCredentialRepo: userCredentialRepo,
 		positionRepo:       positionRepo,
 		orgUnitRepo:        orgUnitRepo,
-		membershipRepo:     membershipRepo,
 		authenticator:      authenticator,
 	}
 

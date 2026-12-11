@@ -29,7 +29,6 @@ func TestInternalMessageServiceSqlite_BroadcastReachesAllUsers(t *testing.T) {
 		data.NewUserRoleRepo(boot, entClient),
 		data.NewUserOrgUnitRepo(boot, entClient),
 		data.NewUserPositionRepo(boot, entClient),
-		nil,
 	)
 	const userCount = 250
 	for i := 0; i < userCount; i++ {

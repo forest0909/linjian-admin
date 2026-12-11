@@ -27,8 +27,7 @@ import (
 // NopLogger、entClient 换为 SQLite 内存库测试 client。
 // Get/List 途经的 ListUserRelationIDs 会触达三个关系子仓
 // （userRoleRepo/userOrgUnitRepo/userPositionRepo），在同一 entclient 上
-// 内联白盒构造（逐字段复刻各自 New* 构造器）；默认关联模式为 OneToOne，
-// membershipRepo 在该模式下不被触及、保持 nil。
+// 内联白盒构造（逐字段复刻各自 New* 构造器）。
 func newUserRepoSqlite(t *testing.T) *userRepo {
 	t.Helper()
 	entClient := enttest.NewEntClientForTest(t)

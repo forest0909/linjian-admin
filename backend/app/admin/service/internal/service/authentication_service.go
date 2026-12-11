@@ -166,7 +166,6 @@ type AuthenticationService struct {
 	userCredentialRepo *data.UserCredentialRepo
 
 	roleRepo                *data.RoleRepo
-	membershipRepo          *data.MembershipRepo
 	orgUnitRepo             *data.OrgUnitRepo
 	roleOrgUnitRepo         *data.RoleOrgUnitRepo
 	roleFieldPermissionRepo *data.RoleFieldPermissionRepo
@@ -187,7 +186,6 @@ func NewAuthenticationService(
 	userRepo data.UserRepo,
 	userCredentialRepo *data.UserCredentialRepo,
 	roleRepo *data.RoleRepo,
-	membershipRepo *data.MembershipRepo,
 	orgUnitRepo *data.OrgUnitRepo,
 	roleOrgUnitRepo *data.RoleOrgUnitRepo,
 	roleFieldPermissionRepo *data.RoleFieldPermissionRepo,
@@ -203,7 +201,6 @@ func NewAuthenticationService(
 		userRepo:                userRepo,
 		userCredentialRepo:      userCredentialRepo,
 		roleRepo:                roleRepo,
-		membershipRepo:          membershipRepo,
 		orgUnitRepo:             orgUnitRepo,
 		roleOrgUnitRepo:         roleOrgUnitRepo,
 		roleFieldPermissionRepo: roleFieldPermissionRepo,
