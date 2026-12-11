@@ -198,9 +198,9 @@ const (
 	TypeProject    Type = "PROJECT"
 	TypeCommittee  Type = "COMMITTEE"
 	TypeRegion     Type = "REGION"
+	TypeOther      Type = "OTHER"
 	TypeSubsidiary Type = "SUBSIDIARY"
 	TypeBranch     Type = "BRANCH"
-	TypeOther      Type = "OTHER"
 )
 
 func (_type Type) String() string {
@@ -210,7 +210,7 @@ func (_type Type) String() string {
 // TypeValidator is a validator for the "type" field enum values. It is called by the builders before save.
 func TypeValidator(_type Type) error {
 	switch _type {
-	case TypeCompany, TypeDivision, TypeDepartment, TypeTeam, TypeProject, TypeCommittee, TypeRegion, TypeSubsidiary, TypeBranch, TypeOther:
+	case TypeCompany, TypeDivision, TypeDepartment, TypeTeam, TypeProject, TypeCommittee, TypeRegion, TypeOther, TypeSubsidiary, TypeBranch:
 		return nil
 	default:
 		return fmt.Errorf("orgunit: invalid enum value for type field: %q", _type)

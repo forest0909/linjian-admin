@@ -330,17 +330,23 @@ func TestUpgradeDropMembershipTables_Postgres(t *testing.T) {
 
 	cfg, err := pgx.ParseConfig(dsn)
 	require.NoError(t, err)
-	cfg.RuntimeParams["search_path"] = schema
+	// other 排在 search_path 后面：v6 只能删当前 schema（排第一的那个）里的表，不能顺着 search_path 删到别的 schema。
+	cfg.RuntimeParams["search_path"] = schema + "," + other
 	db := stdlib.OpenDB(*cfg)
 	t.Cleanup(func() { _ = db.Close() })
 	drv := entsql.OpenDB(dialect.Postgres, db)
 	client := ent.NewClient(ent.Driver(drv))
 	helper := nopUpgradeLogger()
 
-	// 空 schema：表不存在，v6 不做事、照常记录。
+	// search_path 里排在后面的 schema 有同名表：当前 schema 没有这张表时也不能删它。
+	_, err = admin.ExecContext(ctx, "CREATE TABLE "+other+".sys_memberships (id serial PRIMARY KEY)")
+	require.NoError(t, err)
+
+	// 当前 schema 为空：表不存在，v6 不做事、照常记录。
 	require.NoError(t, runSchemaUpgrades(ctx, drv, []schemaUpgradeStep{
 		{Version: 6, Name: "drop_membership_tables", Run: upgradeDropMembershipTables},
 	}, helper))
+	require.NotEmpty(t, pgString(t, ctx, db, "SELECT COALESCE(to_regclass($1)::text, '')", other+".sys_memberships"), "其他 schema 的同名表不动")
 	_, err = db.ExecContext(ctx, "DELETE FROM sys_schema_upgrades")
 	require.NoError(t, err)
 
@@ -360,10 +366,6 @@ func TestUpgradeDropMembershipTables_Postgres(t *testing.T) {
 		_, err = db.ExecContext(ctx, stmt)
 		require.NoError(t, err, stmt)
 	}
-	// search_path 之外的同名表不应被删。
-	_, err = admin.ExecContext(ctx, "CREATE TABLE "+other+".sys_memberships (id serial PRIMARY KEY)")
-	require.NoError(t, err)
-
 	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, helper))
 	require.NoError(t, client.Schema.Create(ctx))
 	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", helper))

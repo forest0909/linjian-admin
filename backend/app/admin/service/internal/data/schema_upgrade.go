@@ -504,15 +504,25 @@ var membershipTables = []string{
 // 不查数据、不备份（没有生产库）。表不存在（全新库）时什么都不做。
 // 在自动迁移之后执行，排在 v4 之后：旧库上 v4 先删掉这几张表的 tenant_id 列，v6 再整表删除。
 func upgradeDropMembershipTables(ctx context.Context, _ *ent.Client, drv dialect.Driver, l *bLogger.Helper) error {
-	for _, table := range membershipTables {
-		ref, _, exists, err := resolveUpgradeTable(ctx, drv, table)
+	// PostgreSQL 只删当前 schema（自动迁移建表的那个）里的表，不用 resolveUpgradeTable：
+	// 它按 search_path 解析，当前 schema 没有这张表时会找到排在后面的 schema 里的同名表，删错地方。
+	prefix := ""
+	if isPostgresDriver(drv.Dialect()) {
+		schemas, err := queryUpgradeStrings(ctx, drv, "SELECT current_schema()")
 		if err != nil {
-			return fmt.Errorf("resolve table %s: %w", table, err)
+			return fmt.Errorf("query current schema: %w", err)
 		}
-		if !exists {
-			continue
+		if len(schemas) == 0 || schemas[0] == "" {
+			return fmt.Errorf("query current schema: no current schema")
 		}
-		if err = drv.Exec(ctx, "DROP TABLE IF EXISTS "+ref, []any{}, nil); err != nil {
+		prefix = pgQuoteIdent(schemas[0]) + "."
+	}
+	for _, table := range membershipTables {
+		ref := "`" + table + "`"
+		if prefix != "" {
+			ref = prefix + pgQuoteIdent(table)
+		}
+		if err := drv.Exec(ctx, "DROP TABLE IF EXISTS "+ref, []any{}, nil); err != nil {
 			return fmt.Errorf("drop table %s: %w", table, err)
 		}
 	}
