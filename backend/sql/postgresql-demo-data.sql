@@ -16,7 +16,6 @@ RESTART IDENTITY CASCADE;
 -- 组织架构单元
 -- path 与仓储一致：根节点 "/ID/"，下级 "/父路径/ID/"（带结尾斜杠，否则 UNIT_AND_CHILD 按前缀展开会把 /16/ 这类根误算成 /1 的下级）。
 -- leader_id 只保留服务首次启动后真实存在的用户：只有播种的 admin（id 1），其余留空。
--- 广州分公司、深圳子公司按理是子公司（SUBSIDIARY），但 ent schema 里 type 的枚举没有这个值（proto 和前端有），先记为 COMPANY。
 INSERT INTO public.sys_org_units (id, parent_id, type, name, code, description, path, sort_order, leader_id, status, created_at)
 VALUES
     (1, NULL, 'COMPANY', 'XX集团总部', 'HEADQUARTERS', '集团核心管理机构，统筹全集团战略规划、业务管控及资源调配', '/1/', 1, 1, 'ON', now()),
