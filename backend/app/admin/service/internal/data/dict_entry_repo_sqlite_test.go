@@ -571,3 +571,71 @@ func TestDictEntryRepoSqlite_ValueUniqueIndexMapped(t *testing.T) {
 	require.True(t, ent.IsConstraintError(err), "测试库开了外键，挂到不存在的类型上应报约束错误：%v", err)
 	require.False(t, isDictEntryValueConflict(err), "外键错误不应被当成重复值：%v", err)
 }
+
+// TestDictEntryRepoSqlite_TrimEntryValue entry_value 首尾空白在查重和写入前去掉，各数据库行为一致：
+// 新建 "  X  " 存成 "X"；已有 MALE 时新建 "MALE " 是 409；改值同样修剪；只有空白的值是 400。
+func TestDictEntryRepoSqlite_TrimEntryValue(t *testing.T) {
+	entClient := enttest.NewEntClientForTest(t)
+	repo := newDictEntryRepoSqlite(t, entClient)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	dt, err := entClient.Client().DictType.Create().
+		SetNillableTypeCode(trans.Ptr("sqlite_de_trim")).
+		SetNillableTypeName(trans.Ptr("修剪")).
+		Save(ctx)
+	require.NoError(t, err)
+	create := func(value string) error {
+		return repo.Create(ctx, &dictV1.CreateDictEntryRequest{
+			Data: &dictV1.DictEntry{TypeId: &dt.ID, EntryValue: trans.Ptr(value)},
+		})
+	}
+	stored := func() []string {
+		rows, qerr := entClient.Client().DictEntry.Query().Order(ent.Asc(dictentry.FieldID)).All(ctx)
+		require.NoError(t, qerr)
+		out := make([]string, 0, len(rows))
+		for _, r := range rows {
+			out = append(out, *r.EntryValue)
+		}
+		return out
+	}
+
+	require.NoError(t, create("  X  "))
+	require.NoError(t, create("MALE"))
+	require.Equal(t, []string{"X", "MALE"}, stored(), "首尾空白应去掉后再存")
+
+	err = create("MALE ")
+	require.Equal(t, 409, kerrors.Code(err), "修剪后与已有值相同应 409：%v", err)
+	require.True(t, dictV1.IsDictEntryValueDuplicate(err))
+	err = create("\tX\n")
+	require.Equal(t, 409, kerrors.Code(err), "%v", err)
+
+	err = create("   ")
+	require.Equal(t, 400, kerrors.Code(err), "只有空白的值应 400：%v", err)
+	require.Equal(t, 400, kerrors.Code(repo.Create(ctx, &dictV1.CreateDictEntryRequest{
+		Data: &dictV1.DictEntry{TypeId: &dt.ID},
+	})), "没有值应 400")
+	require.Len(t, stored(), 2, "被拒绝的新建不应落库")
+
+	rows, err := entClient.Client().DictEntry.Query().Where(dictentry.EntryValueEQ("X")).Only(ctx)
+	require.NoError(t, err)
+	update := func(value string) error {
+		return repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+			Id:         rows.ID,
+			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"entry_value"}},
+			Data:       &dictV1.DictEntry{EntryValue: trans.Ptr(value)},
+		})
+	}
+	err = update(" MALE")
+	require.Equal(t, 409, kerrors.Code(err), "改值修剪后撞已有值应 409：%v", err)
+	require.Equal(t, 400, kerrors.Code(update(" ")), "改成只有空白应 400")
+	require.NoError(t, update(" Y "))
+	require.Equal(t, []string{"Y", "MALE"}, stored(), "改值同样修剪后写入")
+
+	// 掩码里没有 entry_value：请求体里的空白值不写入，也不校验
+	require.NoError(t, repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+		Id:         rows.ID,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"numeric_value"}},
+		Data:       &dictV1.DictEntry{EntryValue: trans.Ptr("  "), NumericValue: trans.Ptr(int32(3))},
+	}))
+	require.Equal(t, []string{"Y", "MALE"}, stored())
+}

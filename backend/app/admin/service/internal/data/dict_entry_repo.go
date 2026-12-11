@@ -178,6 +178,12 @@ func (r *DictEntryRepo) Create(ctx context.Context, req *dictV1.CreateDictEntryR
 	if req == nil || req.Data == nil {
 		return dictV1.ErrorBadRequest("invalid parameter")
 	}
+	if req.Data.EntryValue == nil {
+		return dictV1.ErrorBadRequest("entry value is required")
+	}
+	if err = trimEntryValue(req.Data); err != nil {
+		return err
+	}
 
 	var tx *ent.Tx
 	tx, err = r.entClient.Client().Tx(ctx)
@@ -251,6 +257,12 @@ func (r *DictEntryRepo) Update(ctx context.Context, req *dictV1.UpdateDictEntryR
 	}
 	if req.GetId() == 0 {
 		return dictV1.ErrorBadRequest("id is required")
+	}
+	// 只在这次会写 entry_value 时修剪和校验（掩码里没有它时，请求体里的值不会写入）。
+	if req.Data.EntryValue != nil && maskHasPath(req.GetUpdateMask(), dictentry.FieldEntryValue) {
+		if err = trimEntryValue(req.Data); err != nil {
+			return err
+		}
 	}
 
 	// 掩码在选分支之前校验：allow_missing 的创建分支不用掩码，否则不存在的字段会被静默忽略。
@@ -372,6 +384,18 @@ func isDictEntryValueConflict(err error) bool {
 	msg := err.Error()
 	return strings.Contains(msg, dictEntryValueIndex) ||
 		strings.Contains(msg, dictentry.Table+"."+dictentry.FieldEntryValue)
+}
+
+// trimEntryValue 去掉 entry_value 首尾空白，去掉后为空返回 400。首尾空白的值总是录入错误；而且 MySQL 的
+// utf8mb4_bin 比较时忽略结尾空格（PAD SPACE），PostgreSQL / SQLite 不忽略，不修剪的话 "MALE" 和 "MALE "
+// 在不同数据库上一个算重复、一个不算。查重和写入都用修剪后的值。
+func trimEntryValue(data *dictV1.DictEntry) error {
+	v := strings.TrimSpace(data.GetEntryValue())
+	if v == "" {
+		return dictV1.ErrorBadRequest("entry value is empty")
+	}
+	data.EntryValue = &v
+	return nil
 }
 
 // checkValueUnique 在 sameType 圈定的字典项（同一类型、排除自己）里找值相同的，找到就返回 409。
