@@ -21,10 +21,6 @@ import (
 	"go-wind-admin/app/admin/service/internal/data/ent/internalmessagerecipient"
 	"go-wind-admin/app/admin/service/internal/data/ent/language"
 	"go-wind-admin/app/admin/service/internal/data/ent/loginauditlog"
-	"go-wind-admin/app/admin/service/internal/data/ent/membership"
-	"go-wind-admin/app/admin/service/internal/data/ent/membershiporgunit"
-	"go-wind-admin/app/admin/service/internal/data/ent/membershipposition"
-	"go-wind-admin/app/admin/service/internal/data/ent/membershiprole"
 	"go-wind-admin/app/admin/service/internal/data/ent/menu"
 	"go-wind-admin/app/admin/service/internal/data/ent/operationauditlog"
 	"go-wind-admin/app/admin/service/internal/data/ent/orgunit"
@@ -80,14 +76,6 @@ type Client struct {
 	Language *LanguageClient
 	// LoginAuditLog is the client for interacting with the LoginAuditLog builders.
 	LoginAuditLog *LoginAuditLogClient
-	// Membership is the client for interacting with the Membership builders.
-	Membership *MembershipClient
-	// MembershipOrgUnit is the client for interacting with the MembershipOrgUnit builders.
-	MembershipOrgUnit *MembershipOrgUnitClient
-	// MembershipPosition is the client for interacting with the MembershipPosition builders.
-	MembershipPosition *MembershipPositionClient
-	// MembershipRole is the client for interacting with the MembershipRole builders.
-	MembershipRole *MembershipRoleClient
 	// Menu is the client for interacting with the Menu builders.
 	Menu *MenuClient
 	// OperationAuditLog is the client for interacting with the OperationAuditLog builders.
@@ -151,10 +139,6 @@ func (c *Client) init() {
 	c.InternalMessageRecipient = NewInternalMessageRecipientClient(c.config)
 	c.Language = NewLanguageClient(c.config)
 	c.LoginAuditLog = NewLoginAuditLogClient(c.config)
-	c.Membership = NewMembershipClient(c.config)
-	c.MembershipOrgUnit = NewMembershipOrgUnitClient(c.config)
-	c.MembershipPosition = NewMembershipPositionClient(c.config)
-	c.MembershipRole = NewMembershipRoleClient(c.config)
 	c.Menu = NewMenuClient(c.config)
 	c.OperationAuditLog = NewOperationAuditLogClient(c.config)
 	c.OrgUnit = NewOrgUnitClient(c.config)
@@ -278,10 +262,6 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		InternalMessageRecipient: NewInternalMessageRecipientClient(cfg),
 		Language:                 NewLanguageClient(cfg),
 		LoginAuditLog:            NewLoginAuditLogClient(cfg),
-		Membership:               NewMembershipClient(cfg),
-		MembershipOrgUnit:        NewMembershipOrgUnitClient(cfg),
-		MembershipPosition:       NewMembershipPositionClient(cfg),
-		MembershipRole:           NewMembershipRoleClient(cfg),
 		Menu:                     NewMenuClient(cfg),
 		OperationAuditLog:        NewOperationAuditLogClient(cfg),
 		OrgUnit:                  NewOrgUnitClient(cfg),
@@ -332,10 +312,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		InternalMessageRecipient: NewInternalMessageRecipientClient(cfg),
 		Language:                 NewLanguageClient(cfg),
 		LoginAuditLog:            NewLoginAuditLogClient(cfg),
-		Membership:               NewMembershipClient(cfg),
-		MembershipOrgUnit:        NewMembershipOrgUnitClient(cfg),
-		MembershipPosition:       NewMembershipPositionClient(cfg),
-		MembershipRole:           NewMembershipRoleClient(cfg),
 		Menu:                     NewMenuClient(cfg),
 		OperationAuditLog:        NewOperationAuditLogClient(cfg),
 		OrgUnit:                  NewOrgUnitClient(cfg),
@@ -388,8 +364,7 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Api, c.DictEntry, c.DictEntryI18n, c.DictType, c.File, c.InternalMessage,
 		c.InternalMessageCategory, c.InternalMessageRecipient, c.Language,
-		c.LoginAuditLog, c.Membership, c.MembershipOrgUnit, c.MembershipPosition,
-		c.MembershipRole, c.Menu, c.OperationAuditLog, c.OrgUnit, c.Permission,
+		c.LoginAuditLog, c.Menu, c.OperationAuditLog, c.OrgUnit, c.Permission,
 		c.PermissionApi, c.PermissionGroup, c.PermissionMenu, c.PermissionPolicy,
 		c.Position, c.Role, c.RoleFieldPermission, c.RoleMetadata, c.RoleOrgUnit,
 		c.RolePermission, c.SysConfig, c.Task, c.User, c.UserCredential, c.UserOrgUnit,
@@ -405,8 +380,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Api, c.DictEntry, c.DictEntryI18n, c.DictType, c.File, c.InternalMessage,
 		c.InternalMessageCategory, c.InternalMessageRecipient, c.Language,
-		c.LoginAuditLog, c.Membership, c.MembershipOrgUnit, c.MembershipPosition,
-		c.MembershipRole, c.Menu, c.OperationAuditLog, c.OrgUnit, c.Permission,
+		c.LoginAuditLog, c.Menu, c.OperationAuditLog, c.OrgUnit, c.Permission,
 		c.PermissionApi, c.PermissionGroup, c.PermissionMenu, c.PermissionPolicy,
 		c.Position, c.Role, c.RoleFieldPermission, c.RoleMetadata, c.RoleOrgUnit,
 		c.RolePermission, c.SysConfig, c.Task, c.User, c.UserCredential, c.UserOrgUnit,
@@ -439,14 +413,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Language.mutate(ctx, m)
 	case *LoginAuditLogMutation:
 		return c.LoginAuditLog.mutate(ctx, m)
-	case *MembershipMutation:
-		return c.Membership.mutate(ctx, m)
-	case *MembershipOrgUnitMutation:
-		return c.MembershipOrgUnit.mutate(ctx, m)
-	case *MembershipPositionMutation:
-		return c.MembershipPosition.mutate(ctx, m)
-	case *MembershipRoleMutation:
-		return c.MembershipRole.mutate(ctx, m)
 	case *MenuMutation:
 		return c.Menu.mutate(ctx, m)
 	case *OperationAuditLogMutation:
@@ -1885,538 +1851,6 @@ func (c *LoginAuditLogClient) mutate(ctx context.Context, m *LoginAuditLogMutati
 		return (&LoginAuditLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown LoginAuditLog mutation op: %q", m.Op())
-	}
-}
-
-// MembershipClient is a client for the Membership schema.
-type MembershipClient struct {
-	config
-}
-
-// NewMembershipClient returns a client for the Membership from the given config.
-func NewMembershipClient(c config) *MembershipClient {
-	return &MembershipClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `membership.Hooks(f(g(h())))`.
-func (c *MembershipClient) Use(hooks ...Hook) {
-	c.hooks.Membership = append(c.hooks.Membership, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `membership.Intercept(f(g(h())))`.
-func (c *MembershipClient) Intercept(interceptors ...Interceptor) {
-	c.inters.Membership = append(c.inters.Membership, interceptors...)
-}
-
-// Create returns a builder for creating a Membership entity.
-func (c *MembershipClient) Create() *MembershipCreate {
-	mutation := newMembershipMutation(c.config, OpCreate)
-	return &MembershipCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of Membership entities.
-func (c *MembershipClient) CreateBulk(builders ...*MembershipCreate) *MembershipCreateBulk {
-	return &MembershipCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *MembershipClient) MapCreateBulk(slice any, setFunc func(*MembershipCreate, int)) *MembershipCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &MembershipCreateBulk{err: fmt.Errorf("calling to MembershipClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*MembershipCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &MembershipCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for Membership.
-func (c *MembershipClient) Update() *MembershipUpdate {
-	mutation := newMembershipMutation(c.config, OpUpdate)
-	return &MembershipUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *MembershipClient) UpdateOne(_m *Membership) *MembershipUpdateOne {
-	mutation := newMembershipMutation(c.config, OpUpdateOne, withMembership(_m))
-	return &MembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *MembershipClient) UpdateOneID(id uint32) *MembershipUpdateOne {
-	mutation := newMembershipMutation(c.config, OpUpdateOne, withMembershipID(id))
-	return &MembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for Membership.
-func (c *MembershipClient) Delete() *MembershipDelete {
-	mutation := newMembershipMutation(c.config, OpDelete)
-	return &MembershipDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *MembershipClient) DeleteOne(_m *Membership) *MembershipDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MembershipClient) DeleteOneID(id uint32) *MembershipDeleteOne {
-	builder := c.Delete().Where(membership.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &MembershipDeleteOne{builder}
-}
-
-// Query returns a query builder for Membership.
-func (c *MembershipClient) Query() *MembershipQuery {
-	return &MembershipQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMembership},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a Membership entity by its id.
-func (c *MembershipClient) Get(ctx context.Context, id uint32) (*Membership, error) {
-	return c.Query().Where(membership.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *MembershipClient) GetX(ctx context.Context, id uint32) *Membership {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *MembershipClient) Hooks() []Hook {
-	return c.hooks.Membership
-}
-
-// Interceptors returns the client interceptors.
-func (c *MembershipClient) Interceptors() []Interceptor {
-	return c.inters.Membership
-}
-
-func (c *MembershipClient) mutate(ctx context.Context, m *MembershipMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&MembershipCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&MembershipUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&MembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&MembershipDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown Membership mutation op: %q", m.Op())
-	}
-}
-
-// MembershipOrgUnitClient is a client for the MembershipOrgUnit schema.
-type MembershipOrgUnitClient struct {
-	config
-}
-
-// NewMembershipOrgUnitClient returns a client for the MembershipOrgUnit from the given config.
-func NewMembershipOrgUnitClient(c config) *MembershipOrgUnitClient {
-	return &MembershipOrgUnitClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `membershiporgunit.Hooks(f(g(h())))`.
-func (c *MembershipOrgUnitClient) Use(hooks ...Hook) {
-	c.hooks.MembershipOrgUnit = append(c.hooks.MembershipOrgUnit, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `membershiporgunit.Intercept(f(g(h())))`.
-func (c *MembershipOrgUnitClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MembershipOrgUnit = append(c.inters.MembershipOrgUnit, interceptors...)
-}
-
-// Create returns a builder for creating a MembershipOrgUnit entity.
-func (c *MembershipOrgUnitClient) Create() *MembershipOrgUnitCreate {
-	mutation := newMembershipOrgUnitMutation(c.config, OpCreate)
-	return &MembershipOrgUnitCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of MembershipOrgUnit entities.
-func (c *MembershipOrgUnitClient) CreateBulk(builders ...*MembershipOrgUnitCreate) *MembershipOrgUnitCreateBulk {
-	return &MembershipOrgUnitCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *MembershipOrgUnitClient) MapCreateBulk(slice any, setFunc func(*MembershipOrgUnitCreate, int)) *MembershipOrgUnitCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &MembershipOrgUnitCreateBulk{err: fmt.Errorf("calling to MembershipOrgUnitClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*MembershipOrgUnitCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &MembershipOrgUnitCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for MembershipOrgUnit.
-func (c *MembershipOrgUnitClient) Update() *MembershipOrgUnitUpdate {
-	mutation := newMembershipOrgUnitMutation(c.config, OpUpdate)
-	return &MembershipOrgUnitUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *MembershipOrgUnitClient) UpdateOne(_m *MembershipOrgUnit) *MembershipOrgUnitUpdateOne {
-	mutation := newMembershipOrgUnitMutation(c.config, OpUpdateOne, withMembershipOrgUnit(_m))
-	return &MembershipOrgUnitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *MembershipOrgUnitClient) UpdateOneID(id uint32) *MembershipOrgUnitUpdateOne {
-	mutation := newMembershipOrgUnitMutation(c.config, OpUpdateOne, withMembershipOrgUnitID(id))
-	return &MembershipOrgUnitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for MembershipOrgUnit.
-func (c *MembershipOrgUnitClient) Delete() *MembershipOrgUnitDelete {
-	mutation := newMembershipOrgUnitMutation(c.config, OpDelete)
-	return &MembershipOrgUnitDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *MembershipOrgUnitClient) DeleteOne(_m *MembershipOrgUnit) *MembershipOrgUnitDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MembershipOrgUnitClient) DeleteOneID(id uint32) *MembershipOrgUnitDeleteOne {
-	builder := c.Delete().Where(membershiporgunit.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &MembershipOrgUnitDeleteOne{builder}
-}
-
-// Query returns a query builder for MembershipOrgUnit.
-func (c *MembershipOrgUnitClient) Query() *MembershipOrgUnitQuery {
-	return &MembershipOrgUnitQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMembershipOrgUnit},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a MembershipOrgUnit entity by its id.
-func (c *MembershipOrgUnitClient) Get(ctx context.Context, id uint32) (*MembershipOrgUnit, error) {
-	return c.Query().Where(membershiporgunit.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *MembershipOrgUnitClient) GetX(ctx context.Context, id uint32) *MembershipOrgUnit {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *MembershipOrgUnitClient) Hooks() []Hook {
-	return c.hooks.MembershipOrgUnit
-}
-
-// Interceptors returns the client interceptors.
-func (c *MembershipOrgUnitClient) Interceptors() []Interceptor {
-	return c.inters.MembershipOrgUnit
-}
-
-func (c *MembershipOrgUnitClient) mutate(ctx context.Context, m *MembershipOrgUnitMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&MembershipOrgUnitCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&MembershipOrgUnitUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&MembershipOrgUnitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&MembershipOrgUnitDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown MembershipOrgUnit mutation op: %q", m.Op())
-	}
-}
-
-// MembershipPositionClient is a client for the MembershipPosition schema.
-type MembershipPositionClient struct {
-	config
-}
-
-// NewMembershipPositionClient returns a client for the MembershipPosition from the given config.
-func NewMembershipPositionClient(c config) *MembershipPositionClient {
-	return &MembershipPositionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `membershipposition.Hooks(f(g(h())))`.
-func (c *MembershipPositionClient) Use(hooks ...Hook) {
-	c.hooks.MembershipPosition = append(c.hooks.MembershipPosition, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `membershipposition.Intercept(f(g(h())))`.
-func (c *MembershipPositionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MembershipPosition = append(c.inters.MembershipPosition, interceptors...)
-}
-
-// Create returns a builder for creating a MembershipPosition entity.
-func (c *MembershipPositionClient) Create() *MembershipPositionCreate {
-	mutation := newMembershipPositionMutation(c.config, OpCreate)
-	return &MembershipPositionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of MembershipPosition entities.
-func (c *MembershipPositionClient) CreateBulk(builders ...*MembershipPositionCreate) *MembershipPositionCreateBulk {
-	return &MembershipPositionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *MembershipPositionClient) MapCreateBulk(slice any, setFunc func(*MembershipPositionCreate, int)) *MembershipPositionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &MembershipPositionCreateBulk{err: fmt.Errorf("calling to MembershipPositionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*MembershipPositionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &MembershipPositionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for MembershipPosition.
-func (c *MembershipPositionClient) Update() *MembershipPositionUpdate {
-	mutation := newMembershipPositionMutation(c.config, OpUpdate)
-	return &MembershipPositionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *MembershipPositionClient) UpdateOne(_m *MembershipPosition) *MembershipPositionUpdateOne {
-	mutation := newMembershipPositionMutation(c.config, OpUpdateOne, withMembershipPosition(_m))
-	return &MembershipPositionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *MembershipPositionClient) UpdateOneID(id uint32) *MembershipPositionUpdateOne {
-	mutation := newMembershipPositionMutation(c.config, OpUpdateOne, withMembershipPositionID(id))
-	return &MembershipPositionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for MembershipPosition.
-func (c *MembershipPositionClient) Delete() *MembershipPositionDelete {
-	mutation := newMembershipPositionMutation(c.config, OpDelete)
-	return &MembershipPositionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *MembershipPositionClient) DeleteOne(_m *MembershipPosition) *MembershipPositionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MembershipPositionClient) DeleteOneID(id uint32) *MembershipPositionDeleteOne {
-	builder := c.Delete().Where(membershipposition.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &MembershipPositionDeleteOne{builder}
-}
-
-// Query returns a query builder for MembershipPosition.
-func (c *MembershipPositionClient) Query() *MembershipPositionQuery {
-	return &MembershipPositionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMembershipPosition},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a MembershipPosition entity by its id.
-func (c *MembershipPositionClient) Get(ctx context.Context, id uint32) (*MembershipPosition, error) {
-	return c.Query().Where(membershipposition.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *MembershipPositionClient) GetX(ctx context.Context, id uint32) *MembershipPosition {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *MembershipPositionClient) Hooks() []Hook {
-	return c.hooks.MembershipPosition
-}
-
-// Interceptors returns the client interceptors.
-func (c *MembershipPositionClient) Interceptors() []Interceptor {
-	return c.inters.MembershipPosition
-}
-
-func (c *MembershipPositionClient) mutate(ctx context.Context, m *MembershipPositionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&MembershipPositionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&MembershipPositionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&MembershipPositionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&MembershipPositionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown MembershipPosition mutation op: %q", m.Op())
-	}
-}
-
-// MembershipRoleClient is a client for the MembershipRole schema.
-type MembershipRoleClient struct {
-	config
-}
-
-// NewMembershipRoleClient returns a client for the MembershipRole from the given config.
-func NewMembershipRoleClient(c config) *MembershipRoleClient {
-	return &MembershipRoleClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `membershiprole.Hooks(f(g(h())))`.
-func (c *MembershipRoleClient) Use(hooks ...Hook) {
-	c.hooks.MembershipRole = append(c.hooks.MembershipRole, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `membershiprole.Intercept(f(g(h())))`.
-func (c *MembershipRoleClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MembershipRole = append(c.inters.MembershipRole, interceptors...)
-}
-
-// Create returns a builder for creating a MembershipRole entity.
-func (c *MembershipRoleClient) Create() *MembershipRoleCreate {
-	mutation := newMembershipRoleMutation(c.config, OpCreate)
-	return &MembershipRoleCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of MembershipRole entities.
-func (c *MembershipRoleClient) CreateBulk(builders ...*MembershipRoleCreate) *MembershipRoleCreateBulk {
-	return &MembershipRoleCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *MembershipRoleClient) MapCreateBulk(slice any, setFunc func(*MembershipRoleCreate, int)) *MembershipRoleCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &MembershipRoleCreateBulk{err: fmt.Errorf("calling to MembershipRoleClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*MembershipRoleCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &MembershipRoleCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for MembershipRole.
-func (c *MembershipRoleClient) Update() *MembershipRoleUpdate {
-	mutation := newMembershipRoleMutation(c.config, OpUpdate)
-	return &MembershipRoleUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *MembershipRoleClient) UpdateOne(_m *MembershipRole) *MembershipRoleUpdateOne {
-	mutation := newMembershipRoleMutation(c.config, OpUpdateOne, withMembershipRole(_m))
-	return &MembershipRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *MembershipRoleClient) UpdateOneID(id uint32) *MembershipRoleUpdateOne {
-	mutation := newMembershipRoleMutation(c.config, OpUpdateOne, withMembershipRoleID(id))
-	return &MembershipRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for MembershipRole.
-func (c *MembershipRoleClient) Delete() *MembershipRoleDelete {
-	mutation := newMembershipRoleMutation(c.config, OpDelete)
-	return &MembershipRoleDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *MembershipRoleClient) DeleteOne(_m *MembershipRole) *MembershipRoleDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MembershipRoleClient) DeleteOneID(id uint32) *MembershipRoleDeleteOne {
-	builder := c.Delete().Where(membershiprole.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &MembershipRoleDeleteOne{builder}
-}
-
-// Query returns a query builder for MembershipRole.
-func (c *MembershipRoleClient) Query() *MembershipRoleQuery {
-	return &MembershipRoleQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMembershipRole},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a MembershipRole entity by its id.
-func (c *MembershipRoleClient) Get(ctx context.Context, id uint32) (*MembershipRole, error) {
-	return c.Query().Where(membershiprole.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *MembershipRoleClient) GetX(ctx context.Context, id uint32) *MembershipRole {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *MembershipRoleClient) Hooks() []Hook {
-	return c.hooks.MembershipRole
-}
-
-// Interceptors returns the client interceptors.
-func (c *MembershipRoleClient) Interceptors() []Interceptor {
-	return c.inters.MembershipRole
-}
-
-func (c *MembershipRoleClient) mutate(ctx context.Context, m *MembershipRoleMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&MembershipRoleCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&MembershipRoleUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&MembershipRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&MembershipRoleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown MembershipRole mutation op: %q", m.Op())
 	}
 }
 
@@ -5314,8 +4748,7 @@ type (
 	hooks struct {
 		Api, DictEntry, DictEntryI18n, DictType, File, InternalMessage,
 		InternalMessageCategory, InternalMessageRecipient, Language, LoginAuditLog,
-		Membership, MembershipOrgUnit, MembershipPosition, MembershipRole, Menu,
-		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionGroup,
+		Menu, OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionGroup,
 		PermissionMenu, PermissionPolicy, Position, Role, RoleFieldPermission,
 		RoleMetadata, RoleOrgUnit, RolePermission, SysConfig, Task, User,
 		UserCredential, UserOrgUnit, UserPosition, UserRole []ent.Hook
@@ -5323,8 +4756,7 @@ type (
 	inters struct {
 		Api, DictEntry, DictEntryI18n, DictType, File, InternalMessage,
 		InternalMessageCategory, InternalMessageRecipient, Language, LoginAuditLog,
-		Membership, MembershipOrgUnit, MembershipPosition, MembershipRole, Menu,
-		OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionGroup,
+		Menu, OperationAuditLog, OrgUnit, Permission, PermissionApi, PermissionGroup,
 		PermissionMenu, PermissionPolicy, Position, Role, RoleFieldPermission,
 		RoleMetadata, RoleOrgUnit, RolePermission, SysConfig, Task, User,
 		UserCredential, UserOrgUnit, UserPosition, UserRole []ent.Interceptor

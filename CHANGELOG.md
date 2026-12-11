@@ -39,6 +39,11 @@
 
 ### 移除
 
+- 成员关系（Membership）子系统删除（后端）：它是多租户时代"用户在某个租户里的身份"，去租户后没有任何代码读写。
+  删掉四个 ent schema 和生成代码、四个仓储、`identity/service/v1/membership*.proto` 和 `permission/service/v1/membership_role.proto`
+  （没有对外接口，OpenAPI 和 TS 客户端不变）。老库升级：新增升级步骤 v6 `drop_membership_tables`，在自动迁移之后删掉
+  `sys_membership_org_units`、`sys_membership_positions`、`sys_membership_roles`、`sys_memberships` 四张表（不存在则跳过），
+  不查数据、不备份。
 - 租户层整体删除（后端、接口、管理端）：
   - 数据层：26 张表删除 `tenant_id` 列，联合唯一索引 `(tenant_id, …)` 改为不含租户的唯一索引；ent 不再有
     租户隐私规则。岗位的数据范围改为和用户、组织单元一样在仓储层过滤：范围不合法时返回 403（以前 500），
@@ -64,6 +69,9 @@
 
 ### 修复
 
+- 组织类型「子公司」「分支机构」保存失败（后端）：proto 和管理端都有 `SUBSIDIARY`、`BRANCH`，ent 枚举里没有，
+  选这两个类型新建或修改组织单元会被拒绝。ent 枚举补上这两个值；MySQL 的 `type` 列是 ENUM，启动时自动迁移会改列定义，
+  PostgreSQL 是 varchar，不涉及表结构。演示数据里的广州分公司、深圳子公司改回 `SUBSIDIARY`。
 - 一批"写了但从未生效"的暗色适配规则：react 偏好抽屉等 5 个 `.less` 仍用 antd v5 的 cssVar
   名（v6 下整块空转）、页签栏一段死"暗色适配"块、聊天卡上的白 α 投影（§2.3 要求暗色投影走黑 α）。
 - 暗色占位符收回三级档 `#6E7681`（react）：照抄浅色值会让提示语跳到与已输入内容同一优先级上。

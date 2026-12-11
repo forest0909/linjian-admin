@@ -178,7 +178,7 @@ type userServiceEnv struct {
 
 // newUserServiceForTest 白盒复刻 NewUserService 的字段初始化：log 换 NopLogger，
 // ent 仓储用 repo_testkit 构造器，authenticator 经 miniredis + 测试密钥构造，
-// userRepo 用本文件桩；membershipRepo 不再被使用，置 nil。
+// userRepo 用本文件桩。
 // 注意：不经 NewUserService 构造，svc.init()（默认数据播种）仅在专门测试中显式调用。
 func newUserServiceForTest(t *testing.T) *userServiceEnv {
 	t.Helper()
@@ -208,7 +208,6 @@ func newUserServiceForTest(t *testing.T) *userServiceEnv {
 		roleRepo:           data.NewRoleRepoForTest(entClient),
 		positionRepo:       data.NewPositionRepoForTest(entClient),
 		orgUnitRepo:        data.NewOrgUnitRepoForTest(entClient),
-		membershipRepo:     nil,
 		authenticator:      authenticator,
 	}
 
@@ -760,7 +759,6 @@ func newUserServiceWithRealUserRepo(t *testing.T) (*UserService, *ent.Client, co
 			data.NewUserRoleRepo(boot, entClient),
 			data.NewUserOrgUnitRepo(boot, entClient),
 			data.NewUserPositionRepo(boot, entClient),
-			nil,
 		),
 		userCredentialRepo: data.NewUserCredentialRepoForTest(entClient, passwordCrypto, configRepo),
 		roleRepo:           data.NewRoleRepoForTest(entClient),

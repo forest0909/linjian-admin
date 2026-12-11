@@ -160,8 +160,7 @@ type authSvcEnv struct {
 
 // newAuthenticationServiceForTest 白盒复刻 NewAuthenticationService 的字段初始化：
 // log 换 NopLogger，ent 仓储用 repo_testkit 构造器，redis 依赖经 miniredis 假 client
-// 注入，userRepo 用本文件桩；membershipRepo
-// 仅被本批未覆盖的方法（OneToMany 分支为编译期死代码）使用，置 nil。
+// 注入，userRepo 用本文件桩。
 func newAuthenticationServiceForTest(t *testing.T) *authSvcEnv {
 	t.Helper()
 	entClient := enttest.NewEntClientForTest(t)
@@ -199,7 +198,6 @@ func newAuthenticationServiceForTest(t *testing.T) *authSvcEnv {
 		userRepo:                stub,
 		userCredentialRepo:      userCredentialRepo,
 		roleRepo:                data.NewRoleRepoForTest(entClient),
-		membershipRepo:          nil,
 		orgUnitRepo:             data.NewOrgUnitRepoForTest(entClient),
 		roleOrgUnitRepo:         data.NewRoleOrgUnitRepoForTest(entClient),
 		roleFieldPermissionRepo: data.NewRoleFieldPermissionRepoForTest(entClient),

@@ -132,7 +132,7 @@ func newCredWriteEnv(t *testing.T) *credWriteEnv {
 	logger := bLogger.NewHelper(bLogger.NewSlogLogger(slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))))
 
 	userRepo := data.NewUserRepo(boot, entClient,
-		data.NewUserRoleRepo(boot, entClient), data.NewUserOrgUnitRepo(boot, entClient), data.NewUserPositionRepo(boot, entClient), nil)
+		data.NewUserRoleRepo(boot, entClient), data.NewUserOrgUnitRepo(boot, entClient), data.NewUserPositionRepo(boot, entClient))
 	credRepo := data.NewUserCredentialRepoForTest(entClient, password.NewBCryptCrypto(), data.NewConfigRepoForTest(entClient, rdb))
 	roleRepo := data.NewRoleRepoForTest(entClient)
 

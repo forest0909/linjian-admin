@@ -95,11 +95,7 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	userRoleRepo := data.NewUserRoleRepo(ctx, entClient)
 	userOrgUnitRepo := data.NewUserOrgUnitRepo(ctx, entClient)
 	userPositionRepo := data.NewUserPositionRepo(ctx, entClient)
-	membershipRoleRepo := data.NewMembershipRoleRepo(ctx, entClient)
-	membershipPositionRepo := data.NewMembershipPositionRepo(ctx, entClient)
-	membershipOrgUnitRepo := data.NewMembershipOrgUnitRepo(ctx, entClient)
-	membershipRepo := data.NewMembershipRepo(ctx, entClient, membershipRoleRepo, membershipPositionRepo, membershipOrgUnitRepo)
-	userRepo := data.NewUserRepo(ctx, entClient, userRoleRepo, userOrgUnitRepo, userPositionRepo, membershipRepo)
+	userRepo := data.NewUserRepo(ctx, entClient, userRoleRepo, userOrgUnitRepo, userPositionRepo)
 	configRepo := data.NewConfigRepo(ctx, entClient, redisClient)
 	userCredentialRepo := data.NewUserCredentialRepo(ctx, entClient, passwordCrypto, configRepo)
 
@@ -191,10 +187,10 @@ func initApp(ctx *bootstrap.Context) (*kratos.App, func(), error) {
 	bindingRevoker := service.NewBindingRevoker(ctx, userCredentialRepo, authenticator, userRepo, roleRepo)
 
 	// 认证
-	authenticationService := service.NewAuthenticationService(ctx, userRepo, userCredentialRepo, roleRepo, membershipRepo, orgUnitRepo, roleOrgUnitRepo, roleFieldPermissionRepo, permissionRepo, authenticator, clientType, captcha, loginRateLimiter, miniappRuntime)
+	authenticationService := service.NewAuthenticationService(ctx, userRepo, userCredentialRepo, roleRepo, orgUnitRepo, roleOrgUnitRepo, roleFieldPermissionRepo, permissionRepo, authenticator, clientType, captcha, loginRateLimiter, miniappRuntime)
 
 	// 身份与组织
-	userService := service.NewUserService(ctx, userRepo, roleRepo, userCredentialRepo, positionRepo, orgUnitRepo, membershipRepo, authenticator)
+	userService := service.NewUserService(ctx, userRepo, roleRepo, userCredentialRepo, positionRepo, orgUnitRepo, authenticator)
 	userProfileService := service.NewUserProfileService(ctx, userRepo, roleRepo, userCredentialRepo, authenticator, outboundSender, vcodeCache, fileStorage, ctx.GetConfig().GetOss().GetMinio().GetDownloadHost(), transactionalMailer)
 	positionService := service.NewPositionService(ctx, positionRepo, orgUnitRepo)
 	orgUnitService := service.NewOrgUnitService(ctx, orgUnitRepo, userRepo)

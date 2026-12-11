@@ -53,6 +53,9 @@ func (OrgUnit) Fields() []ent.Field {
 				"Committee", "COMMITTEE",
 				"Region", "REGION",
 				"Other", "OTHER",
+				// 后加的值只往末尾追加：MySQL 的原生 ENUM 按位置编号，插在中间会改变已有值的编号、重建整张表。
+				"Subsidiary", "SUBSIDIARY",
+				"Branch", "BRANCH",
 			).
 			Nillable().
 			Default("DEPARTMENT").

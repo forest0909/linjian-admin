@@ -14,10 +14,6 @@ import (
 	"go-wind-admin/app/admin/service/internal/data/ent/internalmessagerecipient"
 	"go-wind-admin/app/admin/service/internal/data/ent/language"
 	"go-wind-admin/app/admin/service/internal/data/ent/loginauditlog"
-	"go-wind-admin/app/admin/service/internal/data/ent/membership"
-	"go-wind-admin/app/admin/service/internal/data/ent/membershiporgunit"
-	"go-wind-admin/app/admin/service/internal/data/ent/membershipposition"
-	"go-wind-admin/app/admin/service/internal/data/ent/membershiprole"
 	"go-wind-admin/app/admin/service/internal/data/ent/menu"
 	"go-wind-admin/app/admin/service/internal/data/ent/operationauditlog"
 	"go-wind-admin/app/admin/service/internal/data/ent/orgunit"
@@ -236,58 +232,6 @@ func init() {
 	loginauditlogDescID := loginauditlogMixinFields0[0].Descriptor()
 	// loginauditlog.IDValidator is a validator for the "id" field. It is called by the builders before save.
 	loginauditlog.IDValidator = loginauditlogDescID.Validators[0].(func(uint32) error)
-	membershipMixin := schema.Membership{}.Mixin()
-	membershipMixinFields0 := membershipMixin[0].Fields()
-	_ = membershipMixinFields0
-	membershipFields := schema.Membership{}.Fields()
-	_ = membershipFields
-	// membershipDescIsPrimary is the schema descriptor for is_primary field.
-	membershipDescIsPrimary := membershipFields[4].Descriptor()
-	// membership.DefaultIsPrimary holds the default value on creation for the is_primary field.
-	membership.DefaultIsPrimary = membershipDescIsPrimary.Default.(bool)
-	// membershipDescID is the schema descriptor for id field.
-	membershipDescID := membershipMixinFields0[0].Descriptor()
-	// membership.IDValidator is a validator for the "id" field. It is called by the builders before save.
-	membership.IDValidator = membershipDescID.Validators[0].(func(uint32) error)
-	membershiporgunitMixin := schema.MembershipOrgUnit{}.Mixin()
-	membershiporgunitMixinFields0 := membershiporgunitMixin[0].Fields()
-	_ = membershiporgunitMixinFields0
-	membershiporgunitFields := schema.MembershipOrgUnit{}.Fields()
-	_ = membershiporgunitFields
-	// membershiporgunitDescIsPrimary is the schema descriptor for is_primary field.
-	membershiporgunitDescIsPrimary := membershiporgunitFields[8].Descriptor()
-	// membershiporgunit.DefaultIsPrimary holds the default value on creation for the is_primary field.
-	membershiporgunit.DefaultIsPrimary = membershiporgunitDescIsPrimary.Default.(bool)
-	// membershiporgunitDescID is the schema descriptor for id field.
-	membershiporgunitDescID := membershiporgunitMixinFields0[0].Descriptor()
-	// membershiporgunit.IDValidator is a validator for the "id" field. It is called by the builders before save.
-	membershiporgunit.IDValidator = membershiporgunitDescID.Validators[0].(func(uint32) error)
-	membershippositionMixin := schema.MembershipPosition{}.Mixin()
-	membershippositionMixinFields0 := membershippositionMixin[0].Fields()
-	_ = membershippositionMixinFields0
-	membershippositionFields := schema.MembershipPosition{}.Fields()
-	_ = membershippositionFields
-	// membershippositionDescIsPrimary is the schema descriptor for is_primary field.
-	membershippositionDescIsPrimary := membershippositionFields[2].Descriptor()
-	// membershipposition.DefaultIsPrimary holds the default value on creation for the is_primary field.
-	membershipposition.DefaultIsPrimary = membershippositionDescIsPrimary.Default.(bool)
-	// membershippositionDescID is the schema descriptor for id field.
-	membershippositionDescID := membershippositionMixinFields0[0].Descriptor()
-	// membershipposition.IDValidator is a validator for the "id" field. It is called by the builders before save.
-	membershipposition.IDValidator = membershippositionDescID.Validators[0].(func(uint32) error)
-	membershiproleMixin := schema.MembershipRole{}.Mixin()
-	membershiproleMixinFields0 := membershiproleMixin[0].Fields()
-	_ = membershiproleMixinFields0
-	membershiproleFields := schema.MembershipRole{}.Fields()
-	_ = membershiproleFields
-	// membershiproleDescIsPrimary is the schema descriptor for is_primary field.
-	membershiproleDescIsPrimary := membershiproleFields[6].Descriptor()
-	// membershiprole.DefaultIsPrimary holds the default value on creation for the is_primary field.
-	membershiprole.DefaultIsPrimary = membershiproleDescIsPrimary.Default.(bool)
-	// membershiproleDescID is the schema descriptor for id field.
-	membershiproleDescID := membershiproleMixinFields0[0].Descriptor()
-	// membershiprole.IDValidator is a validator for the "id" field. It is called by the builders before save.
-	membershiprole.IDValidator = membershiproleDescID.Validators[0].(func(uint32) error)
 	menuMixin := schema.Menu{}.Mixin()
 	menuMixinFields0 := menuMixin[0].Fields()
 	_ = menuMixinFields0

@@ -23,7 +23,6 @@ START TRANSACTION;
 -- 组织架构单元
 -- path 与仓储一致：根节点 "/ID/"，下级 "/父路径/ID/"（带结尾斜杠，否则 UNIT_AND_CHILD 按前缀展开会把 /16/ 这类根误算成 /1 的下级）。
 -- leader_id 只保留服务首次启动后真实存在的用户：只有播种的 admin（id 1），其余留空。
--- 广州分公司、深圳子公司按理是子公司（SUBSIDIARY），但 ent schema 里 type 的枚举没有这个值（proto 和前端有），先记为 COMPANY。
 INSERT INTO sys_org_units (id, parent_id, type, name, code, description, path, sort_order, leader_id, status, created_at)
 VALUES
     (1, NULL, 'COMPANY', 'XX集团总部', 'HEADQUARTERS', '集团核心管理机构，统筹全集团战略规划、业务管控及资源调配', '/1/', 1, 1, 'ON', NOW()),
@@ -32,8 +31,8 @@ VALUES
     (4, 1, 'DIVISION', '人事部', 'HR', '负责人力资源规划、招聘配置、薪酬绩效、员工培训及组织发展', '/1/4/', 4, NULL, 'ON', NOW()),
     (5, 2, 'DEPARTMENT', '研发一部', 'DEV-1', '聚焦新能源领域产品研发、技术迭代及核心模块开发', '/1/2/5/', 1, NULL, 'ON', NOW()),
     (6, 1, 'REGION', '华北大区', 'NORTH', '负责华北区域市场运营、客户维护、销售管理及本地化服务落地', '/1/6/', 3, NULL, 'ON', NOW()),
-    (7, 1, 'COMPANY', '广州分公司', 'GZ', '负责华南区域（广州及周边）业务拓展、客户服务及本地化运营', '/1/7/', 5, NULL, 'ON', NOW()),
-    (8, 1, 'COMPANY', '深圳子公司', 'SZ', '负责深圳区域市场开拓、科技创新业务落地及高端客户对接', '/1/8/', 6, NULL, 'ON', NOW()),
+    (7, 1, 'SUBSIDIARY', '广州分公司', 'GZ', '负责华南区域（广州及周边）业务拓展、客户服务及本地化运营', '/1/7/', 5, NULL, 'ON', NOW()),
+    (8, 1, 'SUBSIDIARY', '深圳子公司', 'SZ', '负责深圳区域市场开拓、科技创新业务落地及高端客户对接', '/1/8/', 6, NULL, 'ON', NOW()),
     (9, 1, 'DIVISION', '销售部', 'SALES', '统筹集团整体销售策略制定、销售团队管理及业绩目标达成', '/1/9/', 7, NULL, 'ON', NOW()),
     (10, 9, 'DEPARTMENT', '海外事业部', 'INTL', '负责海外市场拓展、国际客户合作、跨境业务管理及本地化运营', '/1/9/10/', 1, NULL, 'ON', NOW()),
     (11, 10, 'TEAM', '海外销售组', 'INTL-SALES-1', '具体执行海外市场销售任务，跟进客户需求及订单落地', '/1/9/10/11/', 1, NULL, 'ON', NOW()),

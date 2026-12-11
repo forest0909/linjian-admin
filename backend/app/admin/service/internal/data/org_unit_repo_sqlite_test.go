@@ -219,3 +219,49 @@ func TestOrgUnitRepoSqlite_Delete(t *testing.T) {
 	require.NoError(t, err)
 	require.Zero(t, count, "删除后 org_unit 表计数应归零")
 }
+
+// TestOrgUnitRepoSqlite_AllProtoTypes proto 的每个组织类型（含 SUBSIDIARY、BRANCH）都能经仓储创建、读回、
+// 改成另一个类型、按类型过滤列表。ent 枚举缺值时 Create/Update 会被 ent 的校验拒绝。
+func TestOrgUnitRepoSqlite_AllProtoTypes(t *testing.T) {
+	repo := newOrgUnitRepoSqlite(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	ids := map[identityV1.OrgUnit_Type]uint32{}
+	for v := range identityV1.OrgUnit_Type_name {
+		typ := identityV1.OrgUnit_Type(v)
+		code := "ORG_TYPE_" + typ.String()
+		require.NoError(t, repo.Create(ctx, &identityV1.CreateOrgUnitRequest{
+			Data: &identityV1.OrgUnit{Name: trans.Ptr(code), Code: trans.Ptr(code), Type: typ.Enum()},
+		}), "类型 %s 应能创建", typ)
+		row, err := repo.entClient.Client().OrgUnit.Query().Where(orgunit.CodeEQ(code)).Only(ctx)
+		require.NoError(t, err)
+		ids[typ] = row.ID
+		got, err := repo.Get(ctx, &identityV1.GetOrgUnitRequest{QueryBy: &identityV1.GetOrgUnitRequest_Id{Id: row.ID}})
+		require.NoError(t, err)
+		require.Equal(t, typ, got.GetType(), "类型 %s 应原样读回", typ)
+	}
+
+	// 更新：COMPANY 改成 SUBSIDIARY，读回 SUBSIDIARY
+	companyID := ids[identityV1.OrgUnit_COMPANY]
+	require.NoError(t, repo.Update(ctx, &identityV1.UpdateOrgUnitRequest{
+		Id:         companyID,
+		Data:       &identityV1.OrgUnit{Type: identityV1.OrgUnit_SUBSIDIARY.Enum()},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"type"}},
+	}))
+	got, err := repo.Get(ctx, &identityV1.GetOrgUnitRequest{QueryBy: &identityV1.GetOrgUnitRequest_Id{Id: companyID}})
+	require.NoError(t, err)
+	require.Equal(t, identityV1.OrgUnit_SUBSIDIARY, got.GetType())
+
+	// 列表按类型过滤
+	branches, err := repo.List(ctx, &paginationV1.PagingRequest{
+		FilteringType: &paginationV1.PagingRequest_Query{Query: `{"type":"BRANCH"}`},
+	})
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), branches.Total)
+	require.Equal(t, ids[identityV1.OrgUnit_BRANCH], branches.Items[0].GetId())
+	subs, err := repo.List(ctx, &paginationV1.PagingRequest{
+		FilteringType: &paginationV1.PagingRequest_Query{Query: `{"type":"SUBSIDIARY"}`},
+	})
+	require.NoError(t, err)
+	require.Equal(t, uint64(2), subs.Total, "原有的 SUBSIDIARY 加上改过来的那条")
+}

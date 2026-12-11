@@ -36,18 +36,6 @@ type Language func(*sql.Selector)
 // LoginAuditLog is the predicate function for loginauditlog builders.
 type LoginAuditLog func(*sql.Selector)
 
-// Membership is the predicate function for membership builders.
-type Membership func(*sql.Selector)
-
-// MembershipOrgUnit is the predicate function for membershiporgunit builders.
-type MembershipOrgUnit func(*sql.Selector)
-
-// MembershipPosition is the predicate function for membershipposition builders.
-type MembershipPosition func(*sql.Selector)
-
-// MembershipRole is the predicate function for membershiprole builders.
-type MembershipRole func(*sql.Selector)
-
 // Menu is the predicate function for menu builders.
 type Menu func(*sql.Selector)
 

@@ -199,7 +199,7 @@ from sys_org_units p where c.parent_id = p.id and c.path <> p.path || c.id || '/
 
 ## 8. 边界（不做）
 
-- assignment 级覆盖语义（`user_role.proto` / `membership_role.proto` 的 `data_scope = 80`
+- assignment 级覆盖语义（`user_role.proto` 的 `data_scope = 80`
   为遗留字段，无存储无链路，已注释标记，接入前需完整设计）；
 - 字段级权限与数据范围联动；authz 引擎联动；令牌内容对前端透出；
 - 新建时的范围校验：新建用户/组织单元时不检查所选单元或父单元是否在范围内；

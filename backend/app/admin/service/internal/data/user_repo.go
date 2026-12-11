@@ -103,8 +103,6 @@ type userRepo struct {
 	userRoleRepo     *UserRoleRepo
 	userOrgUnitRepo  *UserOrgUnitRepo
 	userPositionRepo *UserPositionRepo
-
-	membershipRepo *MembershipRepo
 }
 
 func NewUserRepo(
@@ -113,7 +111,6 @@ func NewUserRepo(
 	userRoleRepo *UserRoleRepo,
 	userOrgUnitRepo *UserOrgUnitRepo,
 	userPositionRepo *UserPositionRepo,
-	membershipRepo *MembershipRepo,
 ) UserRepo {
 	repo := &userRepo{
 		log:              ctx.NewLoggerHelper("user/repo/admin-service"),
@@ -124,7 +121,6 @@ func NewUserRepo(
 		userRoleRepo:     userRoleRepo,
 		userOrgUnitRepo:  userOrgUnitRepo,
 		userPositionRepo: userPositionRepo,
-		membershipRepo:   membershipRepo,
 	}
 
 	repo.init()

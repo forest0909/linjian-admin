@@ -79,6 +79,9 @@ DELETE FROM sys_roles WHERE tenant_id <> 0;
 -- sys_login_audit_logs、sys_operation_audit_logs、sys_tasks
 ```
 
+`sys_memberships`、`sys_membership_org_units`、`sys_membership_positions`、`sys_membership_roles` 四张表已经没有代码使用，
+v4 之后的升级步骤 v6 会整表删除，里面的遗留行直接删掉即可，不用逐行判断保留哪些。
+
 处理完重新启动，升级步骤会再检查一遍。
 
 **只靠 tenant_id 区分的重复行。** 如果旧库里有两行除了 `tenant_id` 其他唯一键都相同（例如两个租户下
