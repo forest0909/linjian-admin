@@ -227,3 +227,77 @@ func pgString(t *testing.T, ctx context.Context, db *sql.DB, query string, args 
 	require.NoError(t, db.QueryRowContext(ctx, query, args...).Scan(&v), query)
 	return v
 }
+
+// 在真实 PostgreSQL 上验证 v5 和字典项唯一索引：空 schema 上 v5 是空操作；旧库（没有唯一索引）里有重复值时
+// v5 报错、不记录；人工去重后 v5 通过，Schema.Create 建出唯一索引；之后的重复写入报错带索引名，仓储能认出来。
+func TestUpgradeCheckDictEntryValueDuplicates_Postgres(t *testing.T) {
+	dsn := os.Getenv("GWA_TEST_POSTGRES_DSN")
+	if dsn == "" {
+		t.Skip("GWA_TEST_POSTGRES_DSN not set")
+	}
+	ctx := enttest.NewSystemContext(context.Background())
+	schema := fmt.Sprintf("gwa_upgrade_dict_%d", os.Getpid())
+
+	admin, err := sql.Open("pgx", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = admin.Close() })
+	_, err = admin.ExecContext(ctx, "DROP SCHEMA IF EXISTS "+schema+" CASCADE")
+	require.NoError(t, err)
+	_, err = admin.ExecContext(ctx, "CREATE SCHEMA "+schema)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		if _, dropErr := admin.ExecContext(context.Background(), "DROP SCHEMA IF EXISTS "+schema+" CASCADE"); dropErr != nil {
+			t.Errorf("drop test schema %s: %v", schema, dropErr)
+		}
+	})
+
+	cfg, err := pgx.ParseConfig(dsn)
+	require.NoError(t, err)
+	cfg.RuntimeParams["search_path"] = schema
+	db := stdlib.OpenDB(*cfg)
+	t.Cleanup(func() { _ = db.Close() })
+	drv := entsql.OpenDB(dialect.Postgres, db)
+	client := ent.NewClient(ent.Driver(drv))
+	helper := nopUpgradeLogger()
+
+	// 空 schema：表不存在，v5 不做事、照常记录。
+	runV5 := func() error {
+		return runSchemaUpgrades(ctx, drv, []schemaUpgradeStep{
+			{Version: 5, Name: "check_dict_entry_value_duplicates", Run: upgradeCheckDictEntryValueDuplicates},
+		}, helper)
+	}
+	require.NoError(t, runV5())
+	_, err = db.ExecContext(ctx, "DELETE FROM sys_schema_upgrades")
+	require.NoError(t, err)
+
+	// 旧库形状：没有唯一索引，同一类型下有重复值。
+	require.NoError(t, client.Schema.Create(ctx))
+	_, err = db.ExecContext(ctx, "DROP INDEX uix_sys_dict_entries_type_id_entry_value")
+	require.NoError(t, err)
+	var typeID uint32
+	require.NoError(t, db.QueryRowContext(ctx,
+		"INSERT INTO sys_dict_types (type_code, type_name) VALUES ('pg_uniq', 'pg_uniq') RETURNING id").Scan(&typeID))
+	for _, v := range []string{"a", "a", "b"} {
+		_, err = db.ExecContext(ctx, "INSERT INTO sys_dict_entries (entry_value, type_id) VALUES ($1, $2)", v, typeID)
+		require.NoError(t, err)
+	}
+
+	err = runV5()
+	require.ErrorContains(t, err, fmt.Sprintf(`type_id=%d value="a" count=2`, typeID))
+	var recorded int
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT COUNT(*) FROM sys_schema_upgrades WHERE version = 5").Scan(&recorded))
+	require.Zero(t, recorded, "失败的 v5 不应记录")
+
+	_, err = db.ExecContext(ctx, "UPDATE sys_dict_entries SET entry_value = 'a2' WHERE id = (SELECT MAX(id) FROM sys_dict_entries WHERE entry_value = 'a')")
+	require.NoError(t, err)
+	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, helper))
+	require.NoError(t, client.Schema.Create(ctx))
+	require.Contains(t, pgIndexDef(t, ctx, db, schema, "uix_sys_dict_entries_type_id_entry_value"), "UNIQUE INDEX")
+
+	_, err = client.DictEntry.Create().SetDictTypeID(typeID).SetEntryValue("b").Save(ctx)
+	require.Error(t, err)
+	require.True(t, isDictEntryValueConflict(err), "PostgreSQL 的唯一冲突应被识别：%v", err)
+	_, err = client.DictEntry.Create().SetDictTypeID(typeID + 1000).SetEntryValue("c").Save(ctx)
+	require.True(t, ent.IsConstraintError(err), "外键错误：%v", err)
+	require.False(t, isDictEntryValueConflict(err), "外键错误不应被当成重复值：%v", err)
+}

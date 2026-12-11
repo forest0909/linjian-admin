@@ -10,6 +10,10 @@
 
 ### 变更
 
+- 同一个字典类型下不能再有两个值相同的字典项（react / 后端）：`sys_dict_entries` 加唯一索引
+  `uix_sys_dict_entries_type_id_entry_value`，精确比较、区分大小写；不同类型下可以同值。新建或把值改成同类型下
+  已有的值时返回 409 `DICT_ENTRY_VALUE_DUPLICATE`，管理端提示「该字典类型下已有相同值的字典项」，以前不拦、照样写进去。
+  老库升级：新增升级步骤 v5，库里已有重复值时启动失败并列出重复项，什么都不改，人工去重后重启（见 `docs/backend_deploy.md`「升级」）。
 - 亮色模式首次拥有自己的设计 token（react）：此前浅色整端只有暗色一套 token，亮色全走
   antd `defaultAlgorithm` 的派生值——画布、容器、边框、大圆角没有一处是按规范落的，
   "亮色发平、卡片没有浮起感"的真因就在这里。现补 `lightTheme.ts` 与卡片静止/悬浮两档投影。

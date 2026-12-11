@@ -463,3 +463,111 @@ func TestDictEntryRepoSqlite_Update_UnknownMaskField(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, n, "被拒绝的请求不应新建字典项")
 }
+
+// TestDictEntryRepoSqlite_ValueUniquePerType 同一字典类型下 entry_value 不能重复：
+// 新建重复值、把值改成同类型下已有的值都返回 409 DICT_ENTRY_VALUE_DUPLICATE 且不改数据；
+// 不同类型下可以有相同的值；不改值的更新（包括掩码里带着原值）照常成功。
+func TestDictEntryRepoSqlite_ValueUniquePerType(t *testing.T) {
+	entClient := enttest.NewEntClientForTest(t)
+	repo := newDictEntryRepoSqlite(t, entClient)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	newType := func(code string) uint32 {
+		dt, err := entClient.Client().DictType.Create().
+			SetNillableTypeCode(trans.Ptr(code)).
+			SetNillableTypeName(trans.Ptr(code)).
+			Save(ctx)
+		require.NoError(t, err)
+		return dt.ID
+	}
+	typeA := newType("sqlite_de_uniq_a")
+	typeB := newType("sqlite_de_uniq_b")
+	create := func(typeID uint32, value string) error {
+		return repo.Create(ctx, &dictV1.CreateDictEntryRequest{
+			Data: &dictV1.DictEntry{TypeId: &typeID, EntryValue: trans.Ptr(value)},
+		})
+	}
+	requireDuplicate := func(err error) {
+		t.Helper()
+		require.Equal(t, 409, kerrors.Code(err), "应返回 409：%v", err)
+		require.True(t, dictV1.IsDictEntryValueDuplicate(err), "reason 应为 DICT_ENTRY_VALUE_DUPLICATE：%v", err)
+	}
+
+	require.NoError(t, create(typeA, "male"))
+	require.NoError(t, create(typeA, "female"))
+	require.NoError(t, create(typeB, "male"), "不同类型下可以有相同的值")
+
+	requireDuplicate(create(typeA, "male"))
+	n, err := entClient.Client().DictEntry.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 3, n, "被拒绝的新建不应落库")
+
+	require.NoError(t, create(typeA, "Male"), "比较区分大小写")
+
+	female, err := entClient.Client().DictEntry.Query().
+		Where(dictentry.EntryValueEQ("female"), dictentry.HasDictTypeWith(dicttype.IDEQ(typeA))).
+		Only(ctx)
+	require.NoError(t, err)
+
+	// 把 female 改成同类型下已有的 male：409，值不变
+	err = repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+		Id:         female.ID,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"entryValue", "numeric_value"}},
+		Data:       &dictV1.DictEntry{EntryValue: trans.Ptr("male"), NumericValue: trans.Ptr(int32(5))},
+	})
+	requireDuplicate(err)
+	after, err := entClient.Client().DictEntry.Get(ctx, female.ID)
+	require.NoError(t, err)
+	require.Equal(t, "female", *after.EntryValue)
+	require.Nil(t, after.NumericValue, "被拒绝的更新不应改数据")
+
+	// 掩码里带着原值（编辑表单原样提交）：不算和自己重复
+	require.NoError(t, repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+		Id:         female.ID,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"entry_value", "numeric_value"}},
+		Data:       &dictV1.DictEntry{EntryValue: trans.Ptr("female"), NumericValue: trans.Ptr(int32(6))},
+	}))
+	// 掩码里没有 entry_value：请求体里的值不会写入，也不查重
+	require.NoError(t, repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+		Id:         female.ID,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"numeric_value"}},
+		Data:       &dictV1.DictEntry{EntryValue: trans.Ptr("male"), NumericValue: trans.Ptr(int32(7))},
+	}))
+	after, err = entClient.Client().DictEntry.Get(ctx, female.ID)
+	require.NoError(t, err)
+	require.Equal(t, "female", *after.EntryValue)
+	require.EqualValues(t, 7, *after.NumericValue)
+
+	// 改成别的类型下才有的值：允许
+	require.NoError(t, repo.Update(ctx, &dictV1.UpdateDictEntryRequest{
+		Id:         female.ID,
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"entry_value"}},
+		Data:       &dictV1.DictEntry{EntryValue: trans.Ptr("unknown")},
+	}))
+	require.NoError(t, create(typeB, "unknown"))
+}
+
+// TestDictEntryRepoSqlite_ValueUniqueIndexMapped 查重之后并发写进来的重复值由唯一索引拦下，
+// 也映射成同一个 409；外键错误等其他约束错误不算重复。
+func TestDictEntryRepoSqlite_ValueUniqueIndexMapped(t *testing.T) {
+	entClient := enttest.NewEntClientForTest(t)
+	ctx := enttest.NewSystemContext(context.Background())
+
+	dt, err := entClient.Client().DictType.Create().
+		SetNillableTypeCode(trans.Ptr("sqlite_de_uniq_idx")).
+		SetNillableTypeName(trans.Ptr("唯一索引")).
+		Save(ctx)
+	require.NoError(t, err)
+	_, err = entClient.Client().DictEntry.Create().SetDictTypeID(dt.ID).SetEntryValue("v").Save(ctx)
+	require.NoError(t, err)
+
+	// 绕过仓储的查重直接写，模拟两个请求同时通过查重
+	_, err = entClient.Client().DictEntry.Create().SetDictTypeID(dt.ID).SetEntryValue("v").Save(ctx)
+	require.Error(t, err)
+	require.True(t, isDictEntryValueConflict(err), "唯一索引冲突应被识别：%v", err)
+	require.True(t, dictV1.IsDictEntryValueDuplicate(errDictEntryValueDuplicate()))
+
+	_, err = entClient.Client().DictEntry.Create().SetDictTypeID(dt.ID + 1000).SetEntryValue("w").Save(ctx)
+	require.True(t, ent.IsConstraintError(err), "测试库开了外键，挂到不存在的类型上应报约束错误：%v", err)
+	require.False(t, isDictEntryValueConflict(err), "外键错误不应被当成重复值：%v", err)
+}

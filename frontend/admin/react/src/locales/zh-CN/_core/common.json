@@ -184,6 +184,7 @@
       "CONFLICT": "与已有数据冲突（例如用户名、邮箱或编码已被占用）",
       "MINIAPP_PHONE_AMBIGUOUS": "该手机号对应多个账号，请联系管理员",
       "MINIAPP_BOUND_TO_OTHER": "该微信已绑定其他账号，请先在原账号退出登录，或联系管理员解绑",
+      "DICT_ENTRY_VALUE_DUPLICATE": "该字典类型下已有相同值的字典项，请换一个值",
       "GONE": "资源已删除",
       "LENGTH_REQUIRED": "需要Content-Length",
       "PRECONDITION_FAILED": " precondition失败",

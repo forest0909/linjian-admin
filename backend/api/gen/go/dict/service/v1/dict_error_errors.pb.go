@@ -165,6 +165,20 @@ func ErrorConflict(format string, args ...interface{}) *errors.Error {
 	return errors.New(409, DictErrorReason_CONFLICT.String(), fmt.Sprintf(format, args...))
 }
 
+// 同一字典类型下已有相同值的字典项
+func IsDictEntryValueDuplicate(err error) bool {
+	if err == nil {
+		return false
+	}
+	e := errors.FromError(err)
+	return e.Reason == DictErrorReason_DICT_ENTRY_VALUE_DUPLICATE.String() && e.Code == 409
+}
+
+// 同一字典类型下已有相同值的字典项
+func ErrorDictEntryValueDuplicate(format string, args ...interface{}) *errors.Error {
+	return errors.New(409, DictErrorReason_DICT_ENTRY_VALUE_DUPLICATE.String(), fmt.Sprintf(format, args...))
+}
+
 // 410
 func IsGone(err error) bool {
 	if err == nil {

@@ -184,6 +184,7 @@
       "CONFLICT": "Conflicts with existing data (e.g. the username, email or code is already in use)",
       "MINIAPP_PHONE_AMBIGUOUS": "This phone number matches multiple accounts. Contact your administrator",
       "MINIAPP_BOUND_TO_OTHER": "This WeChat is bound to another account. Sign out of that account first, or ask your administrator to unbind it",
+      "DICT_ENTRY_VALUE_DUPLICATE": "This dictionary type already has an entry with the same value; use a different value",
       "GONE": "Resource has been deleted",
       "LENGTH_REQUIRED": "Content-Length required",
       "PRECONDITION_FAILED": "Precondition failed",

@@ -519,6 +519,9 @@ docker compose restart admin-service
 - PostgreSQL / SQLite 下每一步在一个事务里，失败时这一步的改动整体回滚；MySQL 的 DDL（`DROP TABLE` 等）会隐式提交，
   含 DDL 的步骤失败后可能已经执行了一部分，步骤本身写成可以重复执行，修复原因后直接重启即可；
 - 按错误信息处理（常见是权限不足、锁等待超时、库里有手工改过的结构）后重启；处理不了就用备份恢复到旧版本。
+- `schema upgrade step 5 check_dict_entry_value_duplicates`：同一个字典类型下有值（`entry_value`）相同的字典项，
+  新版本要在 `sys_dict_entries` 上建唯一索引 `uix_sys_dict_entries_type_id_entry_value`（同一类型下值不能重复，区分大小写）。
+  错误信息列出重复的类型 ID、值和行数（最多 20 组）。这一步什么都没改；在字典管理里删掉或改掉多余的那几条后重启。
 
 ## 备份与恢复
 
