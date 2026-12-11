@@ -76,21 +76,21 @@ func TestRunSchemaUpgrades_FreshDB(t *testing.T) {
 }
 
 // TestRunPreMigrateSchemaUpgrades_OnlyPreSteps 自动迁移之前只跑标了 BeforeAutoMigrate 的步骤，
-// 之后只跑其余步骤；v4 drop_tenant_id_columns 属于前一批。
+// 之后只跑其余步骤；v4 drop_tenant_id_columns、v5 check_dict_entry_value_duplicates 属于前一批。
 func TestRunPreMigrateSchemaUpgrades_OnlyPreSteps(t *testing.T) {
 	entClient := enttest.NewEntClientForTest(t)
 	drv := entClient.Driver()
 	ctx := context.Background()
 
 	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, nopUpgradeLogger()))
-	require.Equal(t, []upgradeRecord{{Version: 4, Name: "drop_tenant_id_columns"}}, readUpgradeRecords(t, drv))
+	require.Equal(t, []upgradeRecord{{Version: 4, Name: "drop_tenant_id_columns"}, {Version: 5, Name: "check_dict_entry_value_duplicates"}}, readUpgradeRecords(t, drv))
 
 	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
-	require.Equal(t, []upgradeRecord{{Version: 3, Name: "rewrite_legacy_avatar_urls"}, {Version: 4, Name: "drop_tenant_id_columns"}},
+	require.Equal(t, []upgradeRecord{{Version: 3, Name: "rewrite_legacy_avatar_urls"}, {Version: 4, Name: "drop_tenant_id_columns"}, {Version: 5, Name: "check_dict_entry_value_duplicates"}},
 		readUpgradeRecords(t, drv))
 }
 
-// TestUpgradeDropTenantIDColumns_SQLite SQLite 上 v4 在空库（表都不存在）和新表形上都是空操作，只记一行；
+// TestUpgradeDropTenantIDColumns_SQLite SQLite 上 v4（和 v5）在空库（表都不存在）和新表形上都是空操作，只记一行；
 // 表里还有 tenant_id 时报错（SQLite 只用于全新的测试库，不在这里重建表）。
 func TestUpgradeDropTenantIDColumns_SQLite(t *testing.T) {
 	ctx := context.Background()
@@ -101,7 +101,7 @@ func TestUpgradeDropTenantIDColumns_SQLite(t *testing.T) {
 	empty := entsql.OpenDB(dialect.SQLite, db)
 	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, empty, nopUpgradeLogger()))
 	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, empty, nopUpgradeLogger()))
-	require.Equal(t, []upgradeRecord{{Version: 4, Name: "drop_tenant_id_columns"}}, readUpgradeRecords(t, empty))
+	require.Equal(t, []upgradeRecord{{Version: 4, Name: "drop_tenant_id_columns"}, {Version: 5, Name: "check_dict_entry_value_duplicates"}}, readUpgradeRecords(t, empty))
 	require.False(t, sqliteTableExists(t, empty, "sys_users"), "空库上不建任何业务表")
 
 	db2, err := sql.Open("sqlite", fmt.Sprintf("file:upgrade_legacy_%d?mode=memory&cache=shared", time.Now().UnixNano()))
@@ -257,4 +257,75 @@ func TestUpgradeRewriteLegacyAvatarURLs(t *testing.T) {
 	for _, name := range []string{"external", "other", "host", "nested", "new", "empty"} {
 		require.Equal(t, avatars[name], *avatarOf(name), name)
 	}
+}
+
+// TestUpgradeCheckDictEntryValueDuplicates_SQLite v5：同一 type_id 下有重复 entry_value 时报错退出，
+// 列出重复的组（超过上限只列前若干组）、什么都不改、不写记录；没有重复（不同类型同值、type_id 为 NULL 的行、
+// 只差大小写的值都不算）时通过并记一行；表不存在时同样通过。
+func TestUpgradeCheckDictEntryValueDuplicates_SQLite(t *testing.T) {
+	ctx := context.Background()
+	open := func(name string) *entsql.Driver {
+		db, err := sql.Open("sqlite", fmt.Sprintf("file:upgrade_dict_%s_%d?mode=memory&cache=shared", name, time.Now().UnixNano()))
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = db.Close() })
+		return entsql.OpenDB(dialect.SQLite, db)
+	}
+	createTable := func(drv *entsql.Driver) {
+		require.NoError(t, drv.Exec(ctx,
+			"CREATE TABLE sys_dict_entries (id integer PRIMARY KEY, entry_value text NOT NULL, type_id integer)", []any{}, nil))
+	}
+	insert := func(drv *entsql.Driver, typeID any, value string) {
+		require.NoError(t, drv.Exec(ctx, "INSERT INTO sys_dict_entries (entry_value, type_id) VALUES (?, ?)", []any{value, typeID}, nil))
+	}
+	runV5 := func(drv *entsql.Driver) error {
+		return runSchemaUpgrades(ctx, drv, []schemaUpgradeStep{
+			{Version: 5, Name: "check_dict_entry_value_duplicates", Run: upgradeCheckDictEntryValueDuplicates},
+		}, nopUpgradeLogger())
+	}
+
+	// 表不存在
+	missing := open("missing")
+	require.NoError(t, runV5(missing))
+	require.Equal(t, []upgradeRecord{{Version: 5, Name: "check_dict_entry_value_duplicates"}}, readUpgradeRecords(t, missing))
+
+	// 没有重复
+	clean := open("clean")
+	createTable(clean)
+	insert(clean, 1, "male")
+	insert(clean, 1, "Male")
+	insert(clean, 2, "male")
+	insert(clean, nil, "x")
+	insert(clean, nil, "x")
+	require.NoError(t, runV5(clean))
+	require.Len(t, readUpgradeRecords(t, clean), 1)
+
+	// 有重复：报错列出 (type_id, value, count)，不写记录，数据不动
+	dup := open("dup")
+	createTable(dup)
+	insert(dup, 1, "male")
+	insert(dup, 1, "male")
+	insert(dup, 1, "male")
+	insert(dup, 2, "on")
+	insert(dup, 2, "on")
+	insert(dup, 2, "off")
+	err := runV5(dup)
+	require.ErrorContains(t, err, `type_id=1 value="male" count=3; type_id=2 value="on" count=2`)
+	require.ErrorContains(t, err, "nothing was changed")
+	require.NotContains(t, err.Error(), "more groups")
+	require.NotContains(t, err.Error(), `"off"`)
+	require.Empty(t, readUpgradeRecords(t, dup), "失败的步骤不写记录")
+	n, qerr := queryUpgradeCount(ctx, dup, "SELECT COUNT(*) FROM sys_dict_entries")
+	require.NoError(t, qerr)
+	require.EqualValues(t, 6, n)
+
+	// 重复组超过上限：只列前 dictEntryDuplicateListCap 组
+	many := open("many")
+	createTable(many)
+	for i := 0; i < dictEntryDuplicateListCap+3; i++ {
+		insert(many, i+1, "v")
+		insert(many, i+1, "v")
+	}
+	err = runV5(many)
+	require.ErrorContains(t, err, "more groups not listed")
+	require.Equal(t, dictEntryDuplicateListCap, strings.Count(err.Error(), "type_id="))
 }

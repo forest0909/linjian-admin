@@ -74,6 +74,13 @@ func (DictEntry) Edges() []ent.Edge {
 // Indexes of the DictEntry.
 func (DictEntry) Indexes() []ent.Index {
 	return []ent.Index{
+		// 同一字典类型下 entry_value 不能重复（精确比较，表排序规则是 utf8mb4_bin）。
+		// 名字被 dict_entry_repo.go 用来识别撞索引的错误，升级步骤 v5 在建索引前查重。
+		index.Edges("dict_type").
+			Fields("entry_value").
+			Unique().
+			StorageKey("uix_sys_dict_entries_type_id_entry_value"),
+
 		// 单列索引：按 entry_value 快速查询（全局或模糊搜索）
 		index.Fields("entry_value").
 			StorageKey("idx_sys_dict_entries_entry_value"),

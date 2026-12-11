@@ -97,6 +97,11 @@ var (
 		},
 		Indexes: []*schema.Index{
 			{
+				Name:    "uix_sys_dict_entries_type_id_entry_value",
+				Unique:  true,
+				Columns: []*schema.Column{SysDictEntriesColumns[9], SysDictEntriesColumns[11]},
+			},
+			{
 				Name:    "idx_sys_dict_entries_entry_value",
 				Unique:  false,
 				Columns: []*schema.Column{SysDictEntriesColumns[9]},

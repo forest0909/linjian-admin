@@ -38,6 +38,7 @@ enum DictErrorReason {
 
     // 409
     CONFLICT = 900 [(errors.code) = 409];                   // 冲突
+    DICT_ENTRY_VALUE_DUPLICATE = 901 [(errors.code) = 409]; // 同一字典类型下已有相同值的字典项
 
     // 410
     GONE = 1000 [(errors.code) = 410];                       // 已删除

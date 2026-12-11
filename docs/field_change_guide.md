@@ -49,7 +49,7 @@ A 档纯前端，直接跳 §3。B/C 档先看 §1 的三条前提，能省掉�
 
 | 种类 | 标记 | 什么时候跑 | 用来做 |
 |---|---|---|---|
-| 自动迁移之前 | `BeforeAutoMigrate: true` | `Schema.Create` 之前（`RunPreMigrateSchemaUpgrades`） | 删列、删索引这类必须先于自动迁移的改动。例：v4 `drop_tenant_id_columns` 先删列和含它的旧索引，自动迁移才能建新的唯一索引 |
+| 自动迁移之前 | `BeforeAutoMigrate: true` | `Schema.Create` 之前（`RunPreMigrateSchemaUpgrades`） | 删列、删索引这类必须先于自动迁移的改动。例：v4 `drop_tenant_id_columns` 先删列和含它的旧索引，自动迁移才能建新的唯一索引；v5 `check_dict_entry_value_duplicates` 只查不改，库里已有会撞新唯一索引的重复数据就报错退出、列出重复项，而不是让自动迁移报数据库的原始错误 |
 | 自动迁移之后 | 不标 | `Schema.Create` 之后、默认数据播种之前 | 数据回填、清理旧数据、删表。例：v3 `rewrite_legacy_avatar_urls` |
 
 要求：已发布的步骤不改不删；对全新库也安全（`DROP TABLE IF EXISTS`、按条件删；自动迁移之前的步骤在全新库上

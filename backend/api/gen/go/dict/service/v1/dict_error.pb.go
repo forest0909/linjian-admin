@@ -46,7 +46,8 @@ const (
 	// 408
 	DictErrorReason_REQUEST_TIMEOUT DictErrorReason = 800 // 请求超时
 	// 409
-	DictErrorReason_CONFLICT DictErrorReason = 900 // 冲突
+	DictErrorReason_CONFLICT                   DictErrorReason = 900 // 冲突
+	DictErrorReason_DICT_ENTRY_VALUE_DUPLICATE DictErrorReason = 901 // 同一字典类型下已有相同值的字典项
 	// 410
 	DictErrorReason_GONE DictErrorReason = 1000 // 已删除
 	// 411
@@ -130,6 +131,7 @@ var (
 		700:  "PROXY_AUTHENTICATION_REQUIRED",
 		800:  "REQUEST_TIMEOUT",
 		900:  "CONFLICT",
+		901:  "DICT_ENTRY_VALUE_DUPLICATE",
 		1000: "GONE",
 		1010: "LENGTH_REQUIRED",
 		1020: "PRECONDITION_FAILED",
@@ -178,6 +180,7 @@ var (
 		"PROXY_AUTHENTICATION_REQUIRED":   700,
 		"REQUEST_TIMEOUT":                 800,
 		"CONFLICT":                        900,
+		"DICT_ENTRY_VALUE_DUPLICATE":      901,
 		"GONE":                            1000,
 		"LENGTH_REQUIRED":                 1010,
 		"PRECONDITION_FAILED":             1020,
@@ -247,8 +250,7 @@ var File_dict_service_v1_dict_error_proto protoreflect.FileDescriptor
 
 const file_dict_service_v1_dict_error_proto_rawDesc = "" +
 	"\n" +
-	" dict/service/v1/dict_error.proto\x12\x0fdict.service.v1\x1a\x13errors/errors.proto*\xf9\n" +
-	"\n" +
+	" dict/service/v1/dict_error.proto\x12\x0fdict.service.v1\x1a\x13errors/errors.proto*\xa0\v\n" +
 	"\x0fDictErrorReason\x12\x15\n" +
 	"\vBAD_REQUEST\x10\x00\x1a\x04\xa8E\x90\x03\x12\x16\n" +
 	"\fUNAUTHORIZED\x10d\x1a\x04\xa8E\x91\x03\x12\x1b\n" +
@@ -260,7 +262,8 @@ const file_dict_service_v1_dict_error_proto_rawDesc = "" +
 	"\x0eNOT_ACCEPTABLE\x10\xd8\x04\x1a\x04\xa8E\x96\x03\x12(\n" +
 	"\x1dPROXY_AUTHENTICATION_REQUIRED\x10\xbc\x05\x1a\x04\xa8E\x97\x03\x12\x1a\n" +
 	"\x0fREQUEST_TIMEOUT\x10\xa0\x06\x1a\x04\xa8E\x98\x03\x12\x13\n" +
-	"\bCONFLICT\x10\x84\a\x1a\x04\xa8E\x99\x03\x12\x0f\n" +
+	"\bCONFLICT\x10\x84\a\x1a\x04\xa8E\x99\x03\x12%\n" +
+	"\x1aDICT_ENTRY_VALUE_DUPLICATE\x10\x85\a\x1a\x04\xa8E\x99\x03\x12\x0f\n" +
 	"\x04GONE\x10\xe8\a\x1a\x04\xa8E\x9a\x03\x12\x1a\n" +
 	"\x0fLENGTH_REQUIRED\x10\xf2\a\x1a\x04\xa8E\x9b\x03\x12\x1e\n" +
 	"\x13PRECONDITION_FAILED\x10\xfc\a\x1a\x04\xa8E\x9c\x03\x12\x1c\n" +

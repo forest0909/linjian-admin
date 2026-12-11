@@ -63,6 +63,7 @@ func schemaUpgradeSteps(legacyAvatarHost string) []schemaUpgradeStep {
 		// 版本 1、2 已删除并保留不用，见文件头的说明。
 		{Version: 3, Name: "rewrite_legacy_avatar_urls", Run: upgradeRewriteLegacyAvatarURLs(legacyAvatarHost)},
 		{Version: 4, Name: "drop_tenant_id_columns", BeforeAutoMigrate: true, Run: upgradeDropTenantIDColumns},
+		{Version: 5, Name: "check_dict_entry_value_duplicates", BeforeAutoMigrate: true, Run: upgradeCheckDictEntryValueDuplicates},
 	}
 }
 
@@ -417,6 +418,75 @@ func convertTenantRoleValues(ctx context.Context, drv dialect.Driver, l *bLogger
 		}
 	}
 	return nil
+}
+
+// dictEntryDuplicateListCap v5 报错里最多列出多少组重复。
+const dictEntryDuplicateListCap = 20
+
+// upgradeCheckDictEntryValueDuplicates v5：随后的自动迁移要在 sys_dict_entries 上建唯一索引
+// uix_sys_dict_entries_type_id_entry_value，已有重复值时建索引会失败、只留下数据库的原始报错。
+// 这一步在自动迁移之前查重：有同一 type_id 下 entry_value 相同的行就报错退出，列出前若干组
+// （类型 ID、值、行数），什么都不改、不记录，人工处理后重启再查。只查不改，索引由自动迁移建。
+// type_id 或 entry_value 为 NULL 的行不参与唯一判定（三种数据库的唯一索引都允许多个 NULL），不算重复。
+// 表不存在（全新库）时什么都不做。
+func upgradeCheckDictEntryValueDuplicates(ctx context.Context, _ *ent.Client, drv dialect.Driver, _ *bLogger.Helper) error {
+	const table = "sys_dict_entries"
+	ref, schema, exists, err := resolveUpgradeTable(ctx, drv, table)
+	if err != nil {
+		return fmt.Errorf("resolve table %s: %w", table, err)
+	}
+	if exists {
+		if drv.Dialect() == dialect.SQLite {
+			var columns []string
+			columns, err = queryUpgradeStrings(ctx, drv, "SELECT name FROM pragma_table_info(?) WHERE name = 'type_id'", table)
+			exists = len(columns) > 0
+		} else {
+			exists, err = upgradeColumnExists(ctx, drv, schema, table, "type_id")
+		}
+		if err != nil {
+			return fmt.Errorf("check %s.type_id: %w", table, err)
+		}
+	}
+	if !exists {
+		return nil
+	}
+
+	var rows entsql.Rows
+	query := "SELECT type_id, entry_value, COUNT(*) FROM " + ref +
+		" WHERE type_id IS NOT NULL AND entry_value IS NOT NULL" +
+		" GROUP BY type_id, entry_value HAVING COUNT(*) > 1" +
+		" ORDER BY type_id, entry_value" +
+		fmt.Sprintf(" LIMIT %d", dictEntryDuplicateListCap+1)
+	if err = drv.Query(ctx, query, []any{}, &rows); err != nil {
+		return fmt.Errorf("find duplicate values in %s: %w", table, err)
+	}
+	defer rows.Close()
+	var found []string
+	for rows.Next() {
+		var (
+			typeID int64
+			value  string
+			n      int64
+		)
+		if err = rows.Scan(&typeID, &value, &n); err != nil {
+			return fmt.Errorf("scan duplicate values in %s: %w", table, err)
+		}
+		found = append(found, fmt.Sprintf("type_id=%d value=%q count=%d", typeID, value, n))
+	}
+	if err = rows.Err(); err != nil {
+		return fmt.Errorf("find duplicate values in %s: %w", table, err)
+	}
+	if len(found) == 0 {
+		return nil
+	}
+	more := ""
+	if len(found) > dictEntryDuplicateListCap {
+		found = found[:dictEntryDuplicateListCap]
+		more = "; more groups not listed"
+	}
+	return fmt.Errorf("dict entries with the same value under one dict type exist (%s%s); "+
+		"nothing was changed, the unique index uix_sys_dict_entries_type_id_entry_value cannot be created until they are removed or renamed by hand, then restart",
+		strings.Join(found, "; "), more)
 }
 
 // resolveUpgradeTable 解析表名，返回之后所有语句都要用的引用 ref 和所在 schema。

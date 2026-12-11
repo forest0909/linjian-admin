@@ -1,37 +1,46 @@
--- Description: 初始化测试数据（组织架构/岗位/字典/站内信分类等）- MySQL版
--- Note: 表结构创建完成后执行，执行前备份数据；MySQL需5.7+（支持JSON/COALESCE）
--- 关闭外键检查，避免TRUNCATE关联表报错
+-- Description: 演示数据（组织架构/岗位/字典/站内信分类/站内信）- MySQL 8 版，内容与 postgresql-demo-data.sql 一致
+-- Note: 只是演示数据；系统默认数据（admin 用户、角色、菜单等）由服务启动时在 Go 侧播种。
+--       在服务启动过一次（表结构已由自动迁移建好）之后执行，执行前备份数据。
+--       所有行都写明 id，TRUNCATE 已把自增计数重置为 1，插入显式 id 后 MySQL 会自动把计数推到 MAX(id) + 1，
+--       不需要再改 AUTO_INCREMENT。
+-- 关闭外键检查：TRUNCATE 被外键引用的表、按任意顺序插入都需要
 SET FOREIGN_KEY_CHECKS = 0;
--- 开启事务，保证数据原子性
+
+-- 清空相关表（TRUNCATE 同时重置自增）。MySQL 的 TRUNCATE 会隐式提交、不能回滚，也不像 PostgreSQL 的
+-- TRUNCATE ... CASCADE 那样连带清空引用它的表，所以字典项译文、站内信、站内信收件人逐张列出，放在事务之外。
+TRUNCATE TABLE sys_org_units;
+TRUNCATE TABLE sys_positions;
+TRUNCATE TABLE sys_tasks;
+TRUNCATE TABLE sys_dict_types;
+TRUNCATE TABLE sys_dict_entries;
+TRUNCATE TABLE sys_dict_entry_i18n;
+TRUNCATE TABLE internal_message_categories;
+TRUNCATE TABLE internal_messages;
+TRUNCATE TABLE internal_message_recipients;
+
 START TRANSACTION;
 
--- 一次性清理相关表并重置自增（MySQL无外键级联TRUNCATE，先关外键检查）
-TRUNCATE TABLE sys_org_units AUTO_INCREMENT = 1;
-TRUNCATE TABLE sys_positions AUTO_INCREMENT = 1;
-TRUNCATE TABLE sys_tasks AUTO_INCREMENT = 1;
-TRUNCATE TABLE sys_dict_types AUTO_INCREMENT = 1;
-TRUNCATE TABLE sys_dict_entries AUTO_INCREMENT = 1;
-TRUNCATE TABLE internal_message_categories AUTO_INCREMENT = 1;
-
 -- 组织架构单元
+-- path 与仓储一致：根节点 "/ID/"，下级 "/父路径/ID/"（带结尾斜杠，否则 UNIT_AND_CHILD 按前缀展开会把 /16/ 这类根误算成 /1 的下级）。
+-- leader_id 只保留服务首次启动后真实存在的用户：只有播种的 admin（id 1），其余留空。
+-- 广州分公司、深圳子公司按理是子公司（SUBSIDIARY），但 ent schema 里 type 的枚举没有这个值（proto 和前端有），先记为 COMPANY。
 INSERT INTO sys_org_units (id, parent_id, type, name, code, description, path, sort_order, leader_id, status, created_at)
 VALUES
-    (1, NULL, 'COMPANY', 'XX集团总部', 'HEADQUARTERS', '集团核心管理机构，统筹全集团战略规划、业务管控及资源调配', '/1', 1, 1, 'ON', NOW()),
-    (2, 1, 'DIVISION', '技术部', 'TECH', '负责集团整体技术架构规划、研发管理、系统运维及技术创新', '/1/2', 2, 5, 'ON', NOW()),
-    (3, 1, 'DIVISION', '财务部', 'FIN', '负责集团财务核算、资金管理、税务筹划、预算编制及财务风控', '/1/3', 3, 8, 'ON', NOW()),
-    (4, 1, 'DIVISION', '人事部', 'HR', '负责人力资源规划、招聘配置、薪酬绩效、员工培训及组织发展', '/1/4', 4, 9, 'ON', NOW()),
-    (5, 2, 'DEPARTMENT', '研发一部', 'DEV-1', '聚焦新能源领域产品研发、技术迭代及核心模块开发', '/1/2/5', 1, 6, 'ON', NOW()),
-    (6, 1, 'REGION', '华北大区', 'NORTH', '负责华北区域市场运营、客户维护、销售管理及本地化服务落地', '/1/6', 3, 12, 'ON', NOW()),
-    (7, 1, 'SUBSIDIARY', '广州分公司', 'GZ', '负责华南区域（广州及周边）业务拓展、客户服务及本地化运营', '/1/7', 5, 2, 'ON', NOW()),
-    (8, 1, 'SUBSIDIARY', '深圳子公司', 'SZ', '负责深圳区域市场开拓、科技创新业务落地及高端客户对接', '/1/8', 6, 4, 'ON', NOW()),
-    (9, 1, 'DIVISION', '销售部', 'SALES', '统筹集团整体销售策略制定、销售团队管理及业绩目标达成', '/1/9', 7, 16, 'ON', NOW()),
-    (10, 9, 'DEPARTMENT', '海外事业部', 'INTL', '负责海外市场拓展、国际客户合作、跨境业务管理及本地化运营', '/1/9/10', 1, 17, 'ON', NOW()),
-    (11, 10, 'TEAM', '海外销售组', 'INTL-SALES-1', '具体执行海外市场销售任务，跟进客户需求及订单落地', '/1/9/10/11', 1, 18, 'ON', NOW()),
-    (12, 5, 'PROJECT', '新能源项目组', 'NEO-PROJ', '专项负责新能源项目的研发、落地、运营及成果转化', '/1/2/5/12', 1, 6, 'ON', NOW()),
-    (13, 1, 'COMMITTEE', '审计委员会', 'AUDIT', '独立开展集团内部审计、风控检查、合规监督及问题整改跟进', '/1/13', 8, 12, 'ON', NOW()),
-    (14, 1, 'DEPARTMENT', '客服部', 'CS', '负责全集团客户咨询、投诉处理、售后服务及客户满意度提升', '/1/14', 9, 11, 'ON', NOW()),
-    (15, 14, 'TEAM', '客服一组', 'CS-1', '承接华南区域客户服务、售后问题处理及客户关系维护', '/1/14/15', 1, 20, 'ON', NOW());
-ALTER TABLE sys_org_units AUTO_INCREMENT = (SELECT COALESCE(MAX(id) + 1, 1) FROM sys_org_units);
+    (1, NULL, 'COMPANY', 'XX集团总部', 'HEADQUARTERS', '集团核心管理机构，统筹全集团战略规划、业务管控及资源调配', '/1/', 1, 1, 'ON', NOW()),
+    (2, 1, 'DIVISION', '技术部', 'TECH', '负责集团整体技术架构规划、研发管理、系统运维及技术创新', '/1/2/', 2, NULL, 'ON', NOW()),
+    (3, 1, 'DIVISION', '财务部', 'FIN', '负责集团财务核算、资金管理、税务筹划、预算编制及财务风控', '/1/3/', 3, NULL, 'ON', NOW()),
+    (4, 1, 'DIVISION', '人事部', 'HR', '负责人力资源规划、招聘配置、薪酬绩效、员工培训及组织发展', '/1/4/', 4, NULL, 'ON', NOW()),
+    (5, 2, 'DEPARTMENT', '研发一部', 'DEV-1', '聚焦新能源领域产品研发、技术迭代及核心模块开发', '/1/2/5/', 1, NULL, 'ON', NOW()),
+    (6, 1, 'REGION', '华北大区', 'NORTH', '负责华北区域市场运营、客户维护、销售管理及本地化服务落地', '/1/6/', 3, NULL, 'ON', NOW()),
+    (7, 1, 'COMPANY', '广州分公司', 'GZ', '负责华南区域（广州及周边）业务拓展、客户服务及本地化运营', '/1/7/', 5, NULL, 'ON', NOW()),
+    (8, 1, 'COMPANY', '深圳子公司', 'SZ', '负责深圳区域市场开拓、科技创新业务落地及高端客户对接', '/1/8/', 6, NULL, 'ON', NOW()),
+    (9, 1, 'DIVISION', '销售部', 'SALES', '统筹集团整体销售策略制定、销售团队管理及业绩目标达成', '/1/9/', 7, NULL, 'ON', NOW()),
+    (10, 9, 'DEPARTMENT', '海外事业部', 'INTL', '负责海外市场拓展、国际客户合作、跨境业务管理及本地化运营', '/1/9/10/', 1, NULL, 'ON', NOW()),
+    (11, 10, 'TEAM', '海外销售组', 'INTL-SALES-1', '具体执行海外市场销售任务，跟进客户需求及订单落地', '/1/9/10/11/', 1, NULL, 'ON', NOW()),
+    (12, 5, 'PROJECT', '新能源项目组', 'NEO-PROJ', '专项负责新能源项目的研发、落地、运营及成果转化', '/1/2/5/12/', 1, NULL, 'ON', NOW()),
+    (13, 1, 'COMMITTEE', '审计委员会', 'AUDIT', '独立开展集团内部审计、风控检查、合规监督及问题整改跟进', '/1/13/', 8, NULL, 'ON', NOW()),
+    (14, 1, 'DEPARTMENT', '客服部', 'CS', '负责全集团客户咨询、投诉处理、售后服务及客户满意度提升', '/1/14/', 9, NULL, 'ON', NOW()),
+    (15, 14, 'TEAM', '客服一组', 'CS-1', '承接华南区域客户服务、售后问题处理及客户关系维护', '/1/14/15/', 1, NULL, 'ON', NOW());
 
 -- 岗位数据
 INSERT INTO sys_positions (id, type, name, code, org_unit_id, reports_to_position_id, description, job_family, job_grade, level, headcount, is_key_position, status, sort_order, created_at)
@@ -56,45 +65,100 @@ VALUES
     (18, 'REGULAR', '活动策划专员', 'MKT-EVENT-001', 4, 16, '负责线下活动策划、执行及效果复盘', 'MKT', 3, 3, 1, false, 'ON', 3, NOW()),
     (19, 'REGULAR', '市场调研专员', 'MKT-RESEARCH-001', 4, 16, '负责行业动态调研、竞品分析及市场趋势报告撰写', 'MKT', 4, 3, 1, false, 'ON', 4, NOW()),
     (20, 'REGULAR', '行政助理', 'ADMIN-ASSIST-001', 2, 8, '负责办公用品采购、会议安排等行政工作（已合并至HRBP）', 'ADMIN', 5, 5, 1, false, 'OFF', 5, NOW());
-ALTER TABLE sys_positions AUTO_INCREMENT = (SELECT COALESCE(MAX(id) + 1, 1) FROM sys_positions);
 
--- 字典类型（移除PG的序列重置指令，MySQL TRUNCATE已重置）
-INSERT INTO sys_dict_types(id, type_code, type_name, sort_order, description, is_enabled, created_at)
-VALUES
-    (1, 'USER_STATUS', '用户状态', 10, '系统用户的状态管理，包括正常、冻结、注销', true, NOW()),
-    (2, 'DEVICE_TYPE', '设备类型', 20, 'IoT平台接入的设备品类，新增需同步至设备接入模块', true, NOW()),
-    (3, 'ORDER_STATUS', '订单状态', 30, '电商订单的全生命周期状态', true, NOW()),
-    (4, 'GENDER', '性别', 40, '用户性别枚举，默认未知', true, NOW()),
-    (5, 'PAYMENT_METHOD', '支付方式', 50, '支持的支付渠道，含第三方支付和自有渠道', true, NOW());
-ALTER TABLE sys_dict_types AUTO_INCREMENT = (SELECT COALESCE(MAX(id) + 1, 1) FROM sys_dict_types);
+-- 插入字典类型
+INSERT INTO sys_dict_types (
+    id, type_code, type_name, sort_order, is_enabled, created_at, updated_at
+) VALUES
+      (1, 'USER_STATUS', '用户状态', 10, true, NOW(), NOW()),
+      (2, 'DEVICE_TYPE', '设备类型', 20, true, NOW(), NOW()),
+      (3, 'ORDER_STATUS', '订单状态', 30, true, NOW(), NOW()),
+      (4, 'GENDER', '性别', 40, true, NOW(), NOW()),
+      (5, 'PAYMENT_METHOD', '支付方式', 50, true, NOW(), NOW());
 
--- 字典条目
-INSERT INTO sys_dict_entries(id, type_id, entry_value, entry_label, numeric_value, sort_order, description, is_enabled, created_at)
-VALUES
-    -- 用户状态
-    (1, 0, 'NORMAL', '正常', 1, 1, '用户可正常登录和操作', true, NOW()),
-    (2, 0, 'FROZEN', '冻结', 2, 2, '因违规被临时冻结，需管理员解冻', true, NOW()),
-    (3, 0, 'CANCELED', '注销', 3, 3, '用户主动注销，数据保留但不可登录', true, NOW()),
-    -- 设备类型
-    (4, 2, 'TEMP_SENSOR', '温湿度传感器', 101, 1, '支持温度（-20~80℃）和湿度（0~100%RH）采集', true, NOW()),
-    (5, 2, 'CURRENT_METER', '电流仪表', 102, 2, '交流/直流电流测量，精度0.5级', true, NOW()),
-    (6, 2, 'GAS_DETECTOR', '气体探测器', 103, 3, '暂不支持，待硬件适配（2025Q4计划启用）', false, NOW()),
-    -- 订单状态
-    (7, 3, 'PENDING', '待支付', 1, 1, '下单后未支付，超时自动取消', true, NOW()),
-    (8, 3, 'PAID', '已支付', 2, 2, '支付成功，等待发货', true, NOW()),
-    (9, 3, 'SHIPPED', '已发货', 3, 3, '商品已出库，物流配送中', true, NOW()),
-    (10, 3, 'COMPLETED', '已完成', 4, 4, '用户确认收货，订单结束', true, NOW()),
-    (11, 3, 'CANCELED', '已取消', 5, 5, '用户或系统取消订单', true, NOW()),
-    -- 性别
-    (12, 4, 'MALE', '男', 1, 1, '', true, NOW()),
-    (13, 4, 'FEMALE', '女', 2, 2, '', true, NOW()),
-    (14, 4, 'UNKNOWN', '未知', 0, 3, '用户未填写时默认值', true, NOW()),
-    -- 支付方式
-    (15, 5, 'ALIPAY', '支付宝', 1, 1, '支持花呗、余额宝', true, NOW()),
-    (16, 5, 'WECHAT', '微信支付', 2, 2, '需绑定微信', true, NOW()),
-    (17, 5, 'UNIONPAY', '银联支付', 3, 3, '支持信用卡、储蓄卡', true, NOW()),
-    (18, 5, 'CASH', '现金支付', 4, 4, '线下支付，已废弃（2025-01停用）', false, NOW());
-ALTER TABLE sys_dict_entries AUTO_INCREMENT = (SELECT COALESCE(MAX(id) + 1, 1) FROM sys_dict_entries);
+-- 插入字典条目
+INSERT INTO sys_dict_entries (
+    id, type_id, entry_value, numeric_value, sort_order, is_enabled, created_at, updated_at
+) VALUES
+      -- 用户状态
+      (1, 1, 'NORMAL', 1, 1, true, NOW(), NOW()),
+      (2, 1, 'FROZEN', 2, 2, true, NOW(), NOW()),
+      (3, 1, 'CANCELED', 3, 3, true, NOW(), NOW()),
+      -- 设备类型
+      (4, 2, 'TEMP_SENSOR', 101, 1, true, NOW(), NOW()),
+      (5, 2, 'CURRENT_METER', 102, 2, true, NOW(), NOW()),
+      (6, 2, 'GAS_DETECTOR', 103, 3, false, NOW(), NOW()),
+      -- 订单状态
+      (7, 3, 'PENDING', 1, 1, true, NOW(), NOW()),
+      (8, 3, 'PAID', 2, 2, true, NOW(), NOW()),
+      (9, 3, 'SHIPPED', 3, 3, true, NOW(), NOW()),
+      (10, 3, 'COMPLETED', 4, 4, true, NOW(), NOW()),
+      (11, 3, 'CANCELED', 5, 5, true, NOW(), NOW()),
+      -- 性别
+      (12, 4, 'MALE', 1, 1, true, NOW(), NOW()),
+      (13, 4, 'FEMALE', 2, 2, true, NOW(), NOW()),
+      (14, 4, 'UNKNOWN', 0, 3, true, NOW(), NOW()),
+      -- 支付方式
+      (15, 5, 'ALIPAY', 1, 1, true, NOW(), NOW()),
+      (16, 5, 'WECHAT', 2, 2, true, NOW(), NOW()),
+      (17, 5, 'UNIONPAY', 3, 3, true, NOW(), NOW()),
+      (18, 5, 'CASH', 4, 4, false, NOW(), NOW());
+
+-- 插入字典条目国际化（zh-CN）
+INSERT INTO sys_dict_entry_i18n (
+    id, entry_id, language_code, entry_label, description, sort_order, created_at, updated_at
+) VALUES
+      -- 用户状态
+      (1, 1, 'zh-CN', '正常', '用户可正常登录和操作', 1, NOW(), NOW()),
+      (2, 2, 'zh-CN', '冻结', '因违规被临时冻结，需管理员解冻', 2, NOW(), NOW()),
+      (3, 3, 'zh-CN', '注销', '用户主动注销，数据保留但不可登录', 3, NOW(), NOW()),
+      -- 设备类型
+      (4, 4, 'zh-CN', '温湿度传感器', '支持温度（-20~80℃）和湿度（0~100%RH）采集', 1, NOW(), NOW()),
+      (5, 5, 'zh-CN', '电流仪表', '交流/直流电流测量，精度0.5级', 2, NOW(), NOW()),
+      (6, 6, 'zh-CN', '气体探测器', '暂不支持，待硬件适配（2025Q4计划启用）', 3, NOW(), NOW()),
+      -- 订单状态
+      (7, 7, 'zh-CN', '待支付', '下单后未支付，超时自动取消', 1, NOW(), NOW()),
+      (8, 8, 'zh-CN', '已支付', '支付成功，等待发货', 2, NOW(), NOW()),
+      (9, 9, 'zh-CN', '已发货', '商品已出库，物流配送中', 3, NOW(), NOW()),
+      (10, 10, 'zh-CN', '已完成', '用户确认收货，订单结束', 4, NOW(), NOW()),
+      (11, 11, 'zh-CN', '已取消', '用户或系统取消订单', 5, NOW(), NOW()),
+      -- 性别
+      (12, 12, 'zh-CN', '男', '', 1, NOW(), NOW()),
+      (13, 13, 'zh-CN', '女', '', 2, NOW(), NOW()),
+      (14, 14, 'zh-CN', '未知', '用户未填写时默认值', 3, NOW(), NOW()),
+      -- 支付方式
+      (15, 15, 'zh-CN', '支付宝', '支持花呗、余额宝', 1, NOW(), NOW()),
+      (16, 16, 'zh-CN', '微信支付', '需绑定微信', 2, NOW(), NOW()),
+      (17, 17, 'zh-CN', '银联支付', '支持信用卡、储蓄卡', 3, NOW(), NOW()),
+      (18, 18, 'zh-CN', '现金支付', '线下支付，已废弃（2025-01停用）', 4, NOW(), NOW()),
+
+      -- User Status
+      (19, 1, 'en-US', 'Normal', 'User can log in and operate normally', 1, NOW(), NOW()),
+      (20, 2, 'en-US', 'Frozen', 'Temporarily frozen due to violation; requires admin to unfreeze', 2, NOW(), NOW()),
+      (21, 3, 'en-US', 'Canceled', 'User voluntarily canceled; data retained but login disabled', 3, NOW(), NOW()),
+
+      -- Device Type
+      (22, 4, 'en-US', 'Temperature & Humidity Sensor', 'Supports temperature (-20~80°C) and humidity (0~100% RH) measurement', 1, NOW(), NOW()),
+      (23, 5, 'en-US', 'Current Meter', 'Measures AC/DC current with 0.5-class accuracy', 2, NOW(), NOW()),
+      (24, 6, 'en-US', 'Gas Detector', 'Not supported yet; hardware integration planned for Q4 2025', 3, NOW(), NOW()),
+
+      -- Order Status
+      (25, 7, 'en-US', 'Pending Payment', 'Order placed but not paid; auto-canceled if timeout', 1, NOW(), NOW()),
+      (26, 8, 'en-US', 'Paid', 'Payment successful; awaiting shipment', 2, NOW(), NOW()),
+      (27, 9, 'en-US', 'Shipped', 'Item has left warehouse; in transit', 3, NOW(), NOW()),
+      (28, 10, 'en-US', 'Completed', 'User confirmed receipt; order closed', 4, NOW(), NOW()),
+      (29, 11, 'en-US', 'Canceled', 'Order canceled by user or system', 5, NOW(), NOW()),
+
+      -- Gender
+      (30, 12, 'en-US', 'Male', '', 1, NOW(), NOW()),
+      (31, 13, 'en-US', 'Female', '', 2, NOW(), NOW()),
+      (32, 14, 'en-US', 'Unknown', 'Default value when user does not specify', 3, NOW(), NOW()),
+
+      -- Payment Method
+      (33, 15, 'en-US', 'Alipay', 'Supports Huabei and Yu’ebao', 1, NOW(), NOW()),
+      (34, 16, 'en-US', 'WeChat Pay', 'Requires WeChat account binding', 2, NOW(), NOW()),
+      (35, 17, 'en-US', 'UnionPay', 'Supports credit and debit cards', 3, NOW(), NOW()),
+      (36, 18, 'en-US', 'Cash', 'Offline payment; deprecated as of Jan 2025', 4, NOW(), NOW());
 
 -- 站内信分类（扁平结构，无树形层级）
 INSERT INTO internal_message_categories (id, code, name, remark, sort_order, is_enabled, created_at)
@@ -120,9 +184,24 @@ VALUES
     (401, 'user_login_abnormal', '异地登录', '账号在陌生设备登录的安全提醒', 15, true, NOW()),
     (402, 'user_profile_updated', '资料变更', '用户手机号、邮箱等信息修改后通知', 16, true, NOW()),
     (403, 'user_permission_changed', '权限变更', '账号角色或功能权限调整通知', 17, true, NOW());
-ALTER TABLE internal_message_categories AUTO_INCREMENT = (SELECT COALESCE(MAX(id) + 1, 1) FROM internal_message_categories);
 
--- 提交事务+恢复外键检查
+-- 站内信（状态：DRAFT/PUBLISHED/SCHEDULED/ARCHIVED；类型：NOTIFICATION）
+-- 前两条挂在 id 最小的两个分类上（1 订单通知、2 系统通知），和 PostgreSQL 版的子查询取到的一样。
+INSERT INTO internal_messages (id, title, content, sender_id, category_id, status, type)
+VALUES
+    (1, '平台维护公告', '本周六 02:00-04:00 平台例行维护，期间服务短暂不可用。', 1, 1, 'PUBLISHED', 'NOTIFICATION'),
+    (2, '版本更新说明', '新版工作台已上线，详情见帮助中心。', 1, 2, 'PUBLISHED', 'NOTIFICATION'),
+    (3, '促销活动草稿', '双十一活动方案（草稿，待审批）。', 1, NULL, 'DRAFT', 'NOTIFICATION'),
+    (4, '下月功能预告', '定时发布：下月 1 日 09:00 自动推送。', 1, NULL, 'SCHEDULED', 'NOTIFICATION'),
+    (5, '已归档的旧公告', '2025 年度旧公告，已归档。', 1, NULL, 'ARCHIVED', 'NOTIFICATION');
+
+-- 站内信收件人（状态：RECEIVED/READ；只有已发出的消息有收件人）
+INSERT INTO internal_message_recipients (id, message_id, recipient_user_id, status, received_at, read_at)
+VALUES
+    (1, 1, 1, 'READ', NOW(), NOW()),
+    (2, 5, 1, 'RECEIVED', NOW(), NULL),
+    (3, 2, 1, 'READ', NOW(), NOW());
+
 COMMIT;
 SET FOREIGN_KEY_CHECKS = 1;
 
