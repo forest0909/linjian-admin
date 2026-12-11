@@ -301,3 +301,81 @@ func TestUpgradeCheckDictEntryValueDuplicates_Postgres(t *testing.T) {
 	require.True(t, ent.IsConstraintError(err), "外键错误：%v", err)
 	require.False(t, isDictEntryValueConflict(err), "外键错误不应被当成重复值：%v", err)
 }
+
+// 在真实 PostgreSQL 上验证 v6：旧库里带 tenant_id 的四张 sys_membership* 表，完整启动顺序（v4 先删 tenant_id，
+// Schema.Create，再 v6）后整表删除；同名表放在 search_path 之外的另一个 schema 里不受影响。空 schema 上 v6 是空操作。
+func TestUpgradeDropMembershipTables_Postgres(t *testing.T) {
+	dsn := os.Getenv("GWA_TEST_POSTGRES_DSN")
+	if dsn == "" {
+		t.Skip("GWA_TEST_POSTGRES_DSN not set")
+	}
+	ctx := enttest.NewSystemContext(context.Background())
+	schema := fmt.Sprintf("gwa_upgrade_membership_%d", os.Getpid())
+	other := fmt.Sprintf("gwa_upgrade_membership_other_%d", os.Getpid())
+
+	admin, err := sql.Open("pgx", dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = admin.Close() })
+	for _, s := range []string{schema, other} {
+		_, err = admin.ExecContext(ctx, "DROP SCHEMA IF EXISTS "+s+" CASCADE")
+		require.NoError(t, err)
+		_, err = admin.ExecContext(ctx, "CREATE SCHEMA "+s)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			if _, dropErr := admin.ExecContext(context.Background(), "DROP SCHEMA IF EXISTS "+s+" CASCADE"); dropErr != nil {
+				t.Errorf("drop test schema %s: %v", s, dropErr)
+			}
+		})
+	}
+
+	cfg, err := pgx.ParseConfig(dsn)
+	require.NoError(t, err)
+	cfg.RuntimeParams["search_path"] = schema
+	db := stdlib.OpenDB(*cfg)
+	t.Cleanup(func() { _ = db.Close() })
+	drv := entsql.OpenDB(dialect.Postgres, db)
+	client := ent.NewClient(ent.Driver(drv))
+	helper := nopUpgradeLogger()
+
+	// 空 schema：表不存在，v6 不做事、照常记录。
+	require.NoError(t, runSchemaUpgrades(ctx, drv, []schemaUpgradeStep{
+		{Version: 6, Name: "drop_membership_tables", Run: upgradeDropMembershipTables},
+	}, helper))
+	_, err = db.ExecContext(ctx, "DELETE FROM sys_schema_upgrades")
+	require.NoError(t, err)
+
+	// 旧库形状：业务表 + 带 tenant_id 的 membership 表（tenant_id 都是 0，v4 能通过）。
+	require.NoError(t, client.Schema.Create(ctx))
+	for _, stmt := range []string{
+		"CREATE TABLE sys_memberships (id serial PRIMARY KEY, tenant_id bigint DEFAULT 0, user_id bigint, role_id bigint, is_primary boolean, status varchar)",
+		"CREATE UNIQUE INDEX uix_sys_membership_tenant_user ON sys_memberships (tenant_id, user_id)",
+		"CREATE TABLE sys_membership_roles (id serial PRIMARY KEY, tenant_id bigint DEFAULT 0, membership_id bigint, role_id bigint)",
+		"CREATE TABLE sys_membership_positions (id serial PRIMARY KEY, tenant_id bigint DEFAULT 0, membership_id bigint, position_id bigint)",
+		"CREATE TABLE sys_membership_org_units (id serial PRIMARY KEY, tenant_id bigint DEFAULT 0, membership_id bigint, org_unit_id bigint)",
+		"INSERT INTO sys_memberships (user_id, role_id, is_primary, status) VALUES (1, 1, true, 'ACTIVE')",
+		"INSERT INTO sys_membership_roles (membership_id, role_id) VALUES (1, 1)",
+		"INSERT INTO sys_membership_positions (membership_id, position_id) VALUES (1, 1)",
+		"INSERT INTO sys_membership_org_units (membership_id, org_unit_id) VALUES (1, 1)",
+	} {
+		_, err = db.ExecContext(ctx, stmt)
+		require.NoError(t, err, stmt)
+	}
+	// search_path 之外的同名表不应被删。
+	_, err = admin.ExecContext(ctx, "CREATE TABLE "+other+".sys_memberships (id serial PRIMARY KEY)")
+	require.NoError(t, err)
+
+	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, helper))
+	require.NoError(t, client.Schema.Create(ctx))
+	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", helper))
+	// 再启动一次：已记录的步骤不重复执行。
+	require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, helper))
+	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", helper))
+
+	for _, table := range membershipTables {
+		require.Empty(t, pgString(t, ctx, db, "SELECT COALESCE(to_regclass($1)::text, '')", schema+"."+table), "%s 应已删除", table)
+	}
+	require.NotEmpty(t, pgString(t, ctx, db, "SELECT COALESCE(to_regclass($1)::text, '')", other+".sys_memberships"), "其他 schema 的同名表不动")
+	var recorded int
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT COUNT(*) FROM sys_schema_upgrades WHERE version IN (4, 6)").Scan(&recorded))
+	require.Equal(t, 2, recorded, "v4、v6 各记录一次")
+}

@@ -64,6 +64,7 @@ func schemaUpgradeSteps(legacyAvatarHost string) []schemaUpgradeStep {
 		{Version: 3, Name: "rewrite_legacy_avatar_urls", Run: upgradeRewriteLegacyAvatarURLs(legacyAvatarHost)},
 		{Version: 4, Name: "drop_tenant_id_columns", BeforeAutoMigrate: true, Run: upgradeDropTenantIDColumns},
 		{Version: 5, Name: "check_dict_entry_value_duplicates", BeforeAutoMigrate: true, Run: upgradeCheckDictEntryValueDuplicates},
+		{Version: 6, Name: "drop_membership_tables", Run: upgradeDropMembershipTables},
 	}
 }
 
@@ -487,6 +488,36 @@ func upgradeCheckDictEntryValueDuplicates(ctx context.Context, _ *ent.Client, dr
 	return fmt.Errorf("dict entries with the same value under one dict type exist (%s%s); "+
 		"nothing was changed, the unique index uix_sys_dict_entries_type_id_entry_value cannot be created until they are removed or renamed by hand, then restart",
 		strings.Join(found, "; "), more)
+}
+
+// membershipTables 已删除的成员关系（Membership）子系统的表，依赖表在前。
+// 四张表之间、其他表和它们之间都没有外键（ent schema 里没有边），顺序只是按依赖关系排。
+var membershipTables = []string{
+	"sys_membership_org_units",
+	"sys_membership_positions",
+	"sys_membership_roles",
+	"sys_memberships",
+}
+
+// upgradeDropMembershipTables v6：删掉 Membership 的四张表。Membership 是多租户时代"用户在某个租户里的身份"，
+// 去租户后没有任何代码读写这些表，ent schema 也已删除，自动迁移不会再建它们。
+// 不查数据、不备份（没有生产库）。表不存在（全新库）时什么都不做。
+// 在自动迁移之后执行，排在 v4 之后：旧库上 v4 先删掉这几张表的 tenant_id 列，v6 再整表删除。
+func upgradeDropMembershipTables(ctx context.Context, _ *ent.Client, drv dialect.Driver, l *bLogger.Helper) error {
+	for _, table := range membershipTables {
+		ref, _, exists, err := resolveUpgradeTable(ctx, drv, table)
+		if err != nil {
+			return fmt.Errorf("resolve table %s: %w", table, err)
+		}
+		if !exists {
+			continue
+		}
+		if err = drv.Exec(ctx, "DROP TABLE IF EXISTS "+ref, []any{}, nil); err != nil {
+			return fmt.Errorf("drop table %s: %w", table, err)
+		}
+	}
+	l.Infof(ctx, "[UPGRADE] dropped membership tables where present")
+	return nil
 }
 
 // resolveUpgradeTable 解析表名，返回之后所有语句都要用的引用 ref 和所在 schema。

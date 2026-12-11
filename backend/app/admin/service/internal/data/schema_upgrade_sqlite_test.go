@@ -76,7 +76,8 @@ func TestRunSchemaUpgrades_FreshDB(t *testing.T) {
 }
 
 // TestRunPreMigrateSchemaUpgrades_OnlyPreSteps 自动迁移之前只跑标了 BeforeAutoMigrate 的步骤，
-// 之后只跑其余步骤；v4 drop_tenant_id_columns、v5 check_dict_entry_value_duplicates 属于前一批。
+// 之后只跑其余步骤；v4 drop_tenant_id_columns、v5 check_dict_entry_value_duplicates 属于前一批，
+// v3、v6 drop_membership_tables 属于后一批。
 func TestRunPreMigrateSchemaUpgrades_OnlyPreSteps(t *testing.T) {
 	entClient := enttest.NewEntClientForTest(t)
 	drv := entClient.Driver()
@@ -86,7 +87,8 @@ func TestRunPreMigrateSchemaUpgrades_OnlyPreSteps(t *testing.T) {
 	require.Equal(t, []upgradeRecord{{Version: 4, Name: "drop_tenant_id_columns"}, {Version: 5, Name: "check_dict_entry_value_duplicates"}}, readUpgradeRecords(t, drv))
 
 	require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
-	require.Equal(t, []upgradeRecord{{Version: 3, Name: "rewrite_legacy_avatar_urls"}, {Version: 4, Name: "drop_tenant_id_columns"}, {Version: 5, Name: "check_dict_entry_value_duplicates"}},
+	require.Equal(t, []upgradeRecord{{Version: 3, Name: "rewrite_legacy_avatar_urls"}, {Version: 4, Name: "drop_tenant_id_columns"}, {Version: 5, Name: "check_dict_entry_value_duplicates"},
+		{Version: 6, Name: "drop_membership_tables"}},
 		readUpgradeRecords(t, drv))
 }
 
@@ -328,4 +330,61 @@ func TestUpgradeCheckDictEntryValueDuplicates_SQLite(t *testing.T) {
 	err = runV5(many)
 	require.ErrorContains(t, err, "more groups not listed")
 	require.Equal(t, dictEntryDuplicateListCap, strings.Count(err.Error(), "type_id="))
+}
+
+// TestUpgradeDropMembershipTables_SQLite v6：旧库里的四张 sys_membership* 表（带数据和索引）在完整的启动顺序
+// （自动迁移前的步骤、Schema.Create、自动迁移后的步骤）后被删掉，其他表和数据不动；再启动一次不重复执行。
+// 全新库（表从没建过）上 v6 是空操作、照常记录，见 TestRunSchemaUpgrades_FreshDB 和下面的 missing 分支。
+func TestUpgradeDropMembershipTables_SQLite(t *testing.T) {
+	ctx := context.Background()
+	sysCtx := enttest.NewSystemContext(ctx)
+
+	db, err := sql.Open("sqlite", fmt.Sprintf("file:upgrade_membership_%d?mode=memory&cache=shared&_pragma=foreign_keys(1)", time.Now().UnixNano()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db.Close() })
+	drv := entsql.OpenDB(dialect.SQLite, db)
+	client := ent.NewClient(ent.Driver(drv))
+
+	// 旧库：业务表加上删除前 ent 建出的四张 membership 表（去租户后的表形，SQLite 上没有 tenant_id）。
+	require.NoError(t, client.Schema.Create(sysCtx))
+	for _, stmt := range []string{
+		"CREATE TABLE sys_memberships (id integer PRIMARY KEY AUTOINCREMENT, user_id integer, org_unit_id integer, role_id integer, position_id integer, is_primary bool, status text)",
+		"CREATE UNIQUE INDEX uix_sys_membership_user ON sys_memberships (user_id)",
+		"CREATE TABLE sys_membership_roles (id integer PRIMARY KEY AUTOINCREMENT, membership_id integer, role_id integer, is_primary bool, status text)",
+		"CREATE UNIQUE INDEX uix_sys_membership_role_membership_role ON sys_membership_roles (membership_id, role_id)",
+		"CREATE TABLE sys_membership_positions (id integer PRIMARY KEY AUTOINCREMENT, membership_id integer, position_id integer, is_primary bool, status text)",
+		"CREATE TABLE sys_membership_org_units (id integer PRIMARY KEY AUTOINCREMENT, membership_id integer, org_unit_id integer, position_id integer, role_id integer, is_primary bool, status text)",
+		"INSERT INTO sys_memberships (user_id, role_id, is_primary, status) VALUES (1, 1, 1, 'ACTIVE')",
+		"INSERT INTO sys_membership_roles (membership_id, role_id, is_primary, status) VALUES (1, 1, 1, 'ACTIVE')",
+		"INSERT INTO sys_membership_positions (membership_id, position_id, is_primary, status) VALUES (1, 1, 1, 'ACTIVE')",
+		"INSERT INTO sys_membership_org_units (membership_id, org_unit_id, is_primary, status) VALUES (1, 1, 1, 'ACTIVE')",
+	} {
+		require.NoError(t, drv.Exec(ctx, stmt, []any{}, nil), stmt)
+	}
+	u := client.User.Create().SetUsername("keep-me").SaveX(sysCtx)
+
+	start := func() {
+		require.NoError(t, RunPreMigrateSchemaUpgrades(ctx, drv, nopUpgradeLogger()))
+		require.NoError(t, client.Schema.Create(sysCtx))
+		require.NoError(t, RunSchemaUpgrades(ctx, drv, "", nopUpgradeLogger()))
+	}
+	start()
+	for _, table := range membershipTables {
+		require.False(t, sqliteTableExists(t, drv, table), "%s 应已删除", table)
+	}
+	require.Equal(t, "keep-me", *client.User.GetX(sysCtx, u.ID).Username, "其他表的数据不动")
+	require.Contains(t, readUpgradeRecords(t, drv), upgradeRecord{Version: 6, Name: "drop_membership_tables"})
+
+	start()
+	require.Len(t, readUpgradeRecords(t, drv), len(schemaUpgradeSteps("")), "再启动一次不新增记录")
+
+	// 表从没建过：v6 不做事、照常记录。
+	db2, err := sql.Open("sqlite", fmt.Sprintf("file:upgrade_membership_missing_%d?mode=memory&cache=shared", time.Now().UnixNano()))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = db2.Close() })
+	missing := entsql.OpenDB(dialect.SQLite, db2)
+	require.NoError(t, runSchemaUpgrades(ctx, missing, []schemaUpgradeStep{
+		{Version: 6, Name: "drop_membership_tables", Run: upgradeDropMembershipTables},
+	}, nopUpgradeLogger()))
+	require.Equal(t, []upgradeRecord{{Version: 6, Name: "drop_membership_tables"}}, readUpgradeRecords(t, missing))
 }
